@@ -1,0 +1,271 @@
+/**
+ * newGame and endWeek: the weekly tick.
+ *
+ * End of week order (fixed, so the rng is consumed deterministically):
+ *   1. apply queued changes (each console change may fat-finger)
+ *   2. run due processes, producing evidence
+ *   3. field decay (e.g. patch level falls behind)
+ *   4. money: revenue, salaries and cloud bill for the week
+ *   5. threats roll
+ *   6. tasks: completion and deadlines
+ *   7. game over check
+ *   8. advance the week, or move to the audit
+ *   9. start of new week: deliver events, reserve process toil
+ */
+import { produce } from 'immer';
+import type { ContentPack } from '../content/schemas.ts';
+import { startAuditDraft } from './audit.ts';
+import { applyChange, defaultFields } from './changes.ts';
+import { cloudBill, monthlyRevenue } from './costs.ts';
+import { deliverEvents, checkTasks } from './events.ts';
+import { evaluate, instancesOf } from './predicates.ts';
+import { runDueProcesses, scheduleDueProcesses } from './processes.ts';
+import { createRng, type Rng } from './rng.ts';
+import type { GameState, ResourceInstance, WeekReport } from './state.ts';
+import { rollThreats } from './threats.ts';
+import { log, money } from './util.ts';
+
+export function newGame(content: ContentPack, scenarioId: string, seed: number): GameState {
+  const s = content.scenarios[scenarioId];
+  if (!s) throw new Error(`Unknown scenario "${scenarioId}"`);
+  const resources: Record<string, ResourceInstance> = {};
+  for (const r of s.resources) {
+    const type = content.resources[r.type];
+    if (!type) throw new Error(`Unknown resource type "${r.type}"`);
+    const fields = { ...defaultFields(type) };
+    for (const [k, v] of Object.entries(r.fields)) if (v !== null) fields[k] = v;
+    resources[r.id] = {
+      id: r.id,
+      type: r.type,
+      name: r.name,
+      client: r.client ?? null,
+      fields,
+      setWeek: Object.fromEntries(type.fields.map((f) => [f.id, 1])),
+    };
+  }
+  const state: GameState = {
+    version: 1,
+    scenarioId,
+    seed,
+    rngState: seed | 0,
+    week: 1,
+    phase: 'playing',
+    cash: s.start.cash,
+    revenueMonthly: s.start.revenue_monthly,
+    salariesMonthly: s.start.salaries_monthly,
+    capacityHours: s.start.engineers * s.start.hours_per_engineer,
+    priceMultiplier: 1,
+    hoursSpent: 0,
+    toilHours: 0,
+    dueProcesses: {},
+    resources,
+    resourceOrder: s.resources.map((r) => r.id),
+    pending: [],
+    processes: Object.fromEntries(
+      Object.entries(s.processes).map(([id, cadence]) => [id, { cadence, automated: false }]),
+    ),
+    clients: Object.fromEntries(
+      s.clients.map((c) => [
+        c.id,
+        {
+          id: c.id,
+          name: c.name,
+          trust: c.trust,
+          main: c.main,
+          signed: c.signed,
+          revenueMonthly: c.revenue_monthly,
+        },
+      ]),
+    ),
+    flags: {},
+    inbox: [],
+    firedEvents: [],
+    tasks: [],
+    evidence: [],
+    changes: [],
+    incidents: [],
+    postmortems: [],
+    threats: Object.fromEntries(s.threats.map((t) => [t, { fires: 0, exposed: false }])),
+    log: [],
+    audit: null,
+    auditResult: null,
+    gameOver: null,
+    counter: 0,
+  };
+  log(state, 'start', `${s.name}: week 1 begins with ${money(state.cash)} in the bank.`);
+  startOfWeek(state, content);
+  return state;
+}
+
+function startOfWeek(state: GameState, content: ContentPack): void {
+  state.hoursSpent = 0;
+  deliverEvents(state, content);
+  scheduleDueProcesses(state, content);
+}
+
+function applyPending(state: GameState, content: ContentPack, rng: Rng): void {
+  const scenario = content.scenarios[state.scenarioId]!;
+  const queue = state.pending;
+  state.pending = [];
+  for (const q of queue) {
+    const approver = q.approvalProcessId
+      ? (content.processes[q.approvalProcessId]?.approver ?? 'Engineering lead')
+      : null;
+    const records = applyChange(state, content, q.change, 'console', { approvedBy: approver });
+    for (const rec of records) {
+      if (q.approvalProcessId && rec.ticketId) {
+        state.evidence.push({
+          id: `EV-${rec.ticketId}`,
+          processId: q.approvalProcessId,
+          week: state.week,
+          outcome: 'pass',
+          details: `Ticket ${rec.ticketId}: ${rec.resourceName} ${rec.field === '(created)' ? 'created' : `${rec.field} → ${String(rec.to)}`}. Approved by ${rec.approvedBy}.`,
+          changeId: rec.id,
+        });
+      }
+    }
+    // Fat finger: every console change carries a small chance of a side effect.
+    const roll = rng.next();
+    const pick = rng.next();
+    if (records.length && roll < scenario.fat_finger_chance && scenario.fat_fingers.length) {
+      fatFinger(state, content, pick);
+    }
+  }
+}
+
+function fatFinger(state: GameState, content: ContentPack, pick: number): void {
+  const scenario = content.scenarios[state.scenarioId]!;
+  const candidates = scenario.fat_fingers.flatMap((f) =>
+    instancesOf(state, f.type)
+      .filter((r) => f.value !== null && r.fields[f.field] !== f.value)
+      .map((r) => ({ f, r })),
+  );
+  const chosen = candidates[Math.floor(pick * candidates.length)];
+  if (!chosen || chosen.f.value === null) return;
+  applyChange(
+    state,
+    content,
+    { kind: 'set', resourceId: chosen.r.id, field: chosen.f.field, value: chosen.f.value },
+    'console',
+    {
+      accidental: true,
+    },
+  );
+  const detected = scenario.drift_detected_when
+    ? evaluate(scenario.drift_detected_when, state)
+    : false;
+  const last = state.log[state.log.length - 1]!;
+  last.warn = true;
+  last.data = { ...(last.data ?? {}), detected };
+  last.text = detected
+    ? `Config scanning flagged an unexpected change: ${last.text} ${chosen.f.message.replace('{resource}', chosen.r.name)}`
+    : 'Something changed in your account that nobody intended. You have no tool telling you what.';
+}
+
+function applyDecay(state: GameState, content: ContentPack): void {
+  for (const id of state.resourceOrder) {
+    const r = state.resources[id];
+    const type = r && content.resources[r.type];
+    if (!r || !type) continue;
+    for (const f of type.fields) {
+      if (!f.decays || f.decays.value === null) continue;
+      const last = r.setWeek[f.id] ?? 1;
+      if (state.week - last + 1 >= f.decays.after_weeks && r.fields[f.id] !== f.decays.value) {
+        r.fields[f.id] = f.decays.value;
+        log(
+          state,
+          'field_decay',
+          `${r.name}: ${f.label} is now ${f.options?.find((o) => o.value === f.decays!.value)?.label ?? String(f.decays.value)}.`,
+          {
+            resourceId: r.id,
+            field: f.id,
+          },
+        );
+      }
+    }
+  }
+}
+
+function chargeWeek(state: GameState, content: ContentPack): void {
+  const revenue = monthlyRevenue(state) / 4;
+  const salaries = state.salariesMonthly / 4;
+  const cloud = cloudBill(state, content).total / 4;
+  state.cash += revenue - salaries - cloud;
+  log(
+    state,
+    'money',
+    `Revenue ${money(revenue)}, salaries ${money(-salaries)}, cloud bill ${money(-cloud)}.`,
+    {
+      revenue,
+      salaries,
+      cloud,
+      net: revenue - salaries - cloud,
+    },
+  );
+}
+
+function checkGameOver(state: GameState): void {
+  if (state.cash < 0) state.gameOver = { reason: 'You ran out of cash.' };
+  const main = Object.values(state.clients).find((c) => c.main);
+  if (main && main.trust <= 0) state.gameOver = { reason: `${main.name} lost all trust in you.` };
+  if (state.gameOver) {
+    state.phase = 'ended';
+    log(state, 'game_over', `Game over: ${state.gameOver.reason}`, undefined, true);
+  }
+}
+
+export function endWeek(
+  state: GameState,
+  content: ContentPack,
+): { state: GameState; report: WeekReport } {
+  if (state.phase !== 'playing')
+    return {
+      state,
+      report: {
+        week: state.week,
+        cashBefore: state.cash,
+        cashAfter: state.cash,
+        entries: [],
+        warnings: [],
+      },
+    };
+  const scenario = content.scenarios[state.scenarioId]!;
+  const seqBefore = state.log.length;
+  const week = state.week;
+  const next = produce(state, (d) => {
+    const rng = createRng(d.rngState);
+    applyPending(d, content, rng);
+    runDueProcesses(d, content);
+    applyDecay(d, content);
+    chargeWeek(d, content);
+    rollThreats(d, content, rng);
+    checkTasks(d, content);
+    checkGameOver(d);
+    d.rngState = rng.state;
+    if (d.phase !== 'playing') return;
+    const audit = scenario.audit ? content.audits[scenario.audit] : undefined;
+    if (week >= scenario.weeks || (audit && week >= audit.fieldwork_week)) {
+      if (audit) {
+        d.phase = 'audit';
+        startAuditDraft(d, content, audit.id);
+      } else {
+        d.phase = 'ended';
+      }
+      return;
+    }
+    d.week += 1;
+    log(d, 'start', `Week ${d.week} begins.`);
+    startOfWeek(d, content);
+  });
+  const entries = next.log.slice(seqBefore).filter((e) => e.kind !== 'exposure');
+  return {
+    state: next,
+    report: {
+      week,
+      cashBefore: state.cash,
+      cashAfter: next.cash,
+      entries,
+      warnings: entries.filter((e) => e.warn),
+    },
+  };
+}

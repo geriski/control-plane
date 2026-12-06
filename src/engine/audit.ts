@@ -1,0 +1,479 @@
+/**
+ * The audit (section 4.8). Tests whether controls operated over the period,
+ * using samples drawn with the seeded rng. Answers are judged against the
+ * evidence and change records in state, never recomputed history.
+ */
+import { produce } from 'immer';
+import type { Audit, AuditTest, Auditor, ContentPack } from '../content/schemas.ts';
+import { fieldDef, formatValue } from './changes.ts';
+import { applyEffects } from './effects.ts';
+import { evaluate } from './predicates.ts';
+import { addPostmortem, mergeRefs } from './postmortem.ts';
+import { periodIndex, periodRange } from './processes.ts';
+import { createRng, sample, type Rng } from './rng.ts';
+import type {
+  AuditAnswer,
+  AuditRequest,
+  AuditResult,
+  AuditState,
+  AuditVerdict,
+  GameState,
+  Opinion,
+  TimelineEntry,
+} from './state.ts';
+import { clamp, log, template } from './util.ts';
+
+export const CREDIBILITY_EXCEPTION = 10;
+export const CREDIBILITY_MISLEADING = 25;
+export const LOW_CREDIBILITY = 50;
+export const ADVERSE_CREDIBILITY = 25;
+
+export function controlName(content: ContentPack, test: AuditTest): string {
+  return test.name ?? content.processes[test.control]?.name ?? test.control.replace(/_/g, ' ');
+}
+
+/** All periods (as "index" strings) of a cadence that overlap the audit period. */
+function periodsIn(audit: Audit, cadence: 'monthly' | 'quarterly'): string[] {
+  const first = periodIndex(cadence, audit.period.from_week)!;
+  const last = periodIndex(cadence, audit.period.to_week)!;
+  const out: string[] = [];
+  for (let i = first; i <= last; i++) out.push(String(i));
+  return out;
+}
+
+function population(state: GameState, audit: Audit, testIndex: number, test: AuditTest): string[] {
+  if (test.type === 'periodic_evidence') return periodsIn(audit, test.required_cadence);
+  if (test.type === 'population_sample')
+    return state.changes
+      .filter((c) => c.week >= audit.period.from_week && c.week <= audit.period.to_week)
+      .map((c) => c.id);
+  return [String(testIndex)];
+}
+
+function makeRequest(
+  test: AuditTest,
+  testIndex: number,
+  key: string,
+  n: number,
+  expansion: boolean,
+  audit: Audit,
+): AuditRequest {
+  const id = `R${testIndex + 1}.${n}`;
+  if (test.type === 'periodic_evidence') {
+    const r = periodRange(test.required_cadence, Number(key));
+    return {
+      id,
+      testIndex,
+      kind: 'periodic',
+      control: test.control,
+      period: {
+        from: Math.max(r.from, audit.period.from_week),
+        to: Math.min(r.to, audit.period.to_week),
+      },
+      expansion,
+    };
+  }
+  if (test.type === 'population_sample')
+    return { id, testIndex, kind: 'sample', control: test.control, changeId: key, expansion };
+  return { id, testIndex, kind: 'inspection', control: test.control, expansion: false };
+}
+
+/** Draw `count` more unsampled items for a test. */
+function drawMore(
+  state: GameState,
+  audit: Audit,
+  a: AuditState,
+  testIndex: number,
+  count: number,
+  rng: Rng,
+  expansion: boolean,
+): AuditRequest[] {
+  const test = audit.tests[testIndex]!;
+  if (test.type === 'config_inspection') return [];
+  const taken = a.sampled[testIndex] ?? [];
+  const pool = population(state, audit, testIndex, test).filter((k) => !taken.includes(k));
+  const picked = sample(rng, pool, count);
+  a.sampled[testIndex] = [...taken, ...picked];
+  const already = a.requests.filter((r) => r.testIndex === testIndex).length;
+  // Keep periods in week order so the conversation reads naturally.
+  const ordered =
+    test.type === 'periodic_evidence' ? [...picked].sort((x, y) => Number(x) - Number(y)) : picked;
+  return ordered.map((k, i) => makeRequest(test, testIndex, k, already + i + 1, expansion, audit));
+}
+
+export function startAuditDraft(state: GameState, content: ContentPack, auditId: string): void {
+  const audit = content.audits[auditId];
+  const auditor = audit && content.auditors[audit.auditor];
+  if (!audit || !auditor) return;
+  const rng = createRng(state.rngState);
+  const a: AuditState = {
+    auditId,
+    requests: [],
+    answers: [],
+    credibility: 100,
+    lowCredibilityApplied: false,
+    sampled: {},
+    dialogue: [{ speaker: 'auditor', text: auditor.lines.intro }],
+  };
+  audit.tests.forEach((test, i) => {
+    if (test.type === 'config_inspection') {
+      a.requests.push(makeRequest(test, i, String(i), 1, false, audit));
+      a.sampled[i] = [String(i)];
+    } else {
+      a.requests.push(...drawMore(state, audit, a, i, test.sample_size, rng, false));
+    }
+  });
+  state.rngState = rng.state;
+  state.audit = a;
+  state.phase = 'audit';
+  log(state, 'audit', `${audit.name} fieldwork begins with ${auditor.name}.`, { auditId });
+  const first = a.requests[0];
+  if (first) a.dialogue.push({ speaker: 'auditor', text: requestText(state, content, first) });
+}
+
+export function startAudit(state: GameState, content: ContentPack, auditId: string): GameState {
+  return produce(state, (d) => startAuditDraft(d, content, auditId));
+}
+
+function auditorFor(
+  state: GameState,
+  content: ContentPack,
+): { audit: Audit; auditor: Auditor } | null {
+  const audit = state.audit ? content.audits[state.audit.auditId] : undefined;
+  const auditor = audit ? content.auditors[audit.auditor] : undefined;
+  return audit && auditor ? { audit, auditor } : null;
+}
+
+export function describeChange(state: GameState, content: ContentPack, changeId: string): string {
+  const c = state.changes.find((x) => x.id === changeId);
+  if (!c) return changeId;
+  if (c.field === '(created)') return `the creation of ${c.resourceName} in week ${c.week}`;
+  const r = state.resources[c.resourceId];
+  const def = r ? fieldDef(content, r.type, c.field) : undefined;
+  return `the change to ${c.resourceName} (${def?.label ?? c.field}: ${formatValue(def, c.from)} → ${formatValue(def, c.to)}) in week ${c.week}`;
+}
+
+export function requestText(state: GameState, content: ContentPack, req: AuditRequest): string {
+  const ctx = auditorFor(state, content);
+  if (!ctx) return '';
+  const test = ctx.audit.tests[req.testIndex]!;
+  const control = controlName(content, test);
+  if (req.kind === 'periodic')
+    return template(ctx.auditor.lines.request_periodic, {
+      control,
+      week: req.period.from,
+      from: req.period.from,
+      to: req.period.to,
+      period:
+        req.period.from === req.period.to
+          ? `week ${req.period.from}`
+          : `weeks ${req.period.from}–${req.period.to}`,
+    });
+  if (req.kind === 'sample')
+    return template(ctx.auditor.lines.request_sample, {
+      control,
+      change: describeChange(state, content, req.changeId),
+    });
+  return template(ctx.auditor.lines.request_inspection, {
+    control,
+    description: test.type === 'config_inspection' ? (test.description ?? control) : control,
+  });
+}
+
+export function currentRequest(state: GameState): AuditRequest | null {
+  const a = state.audit;
+  if (!a) return null;
+  return a.requests.find((r) => !a.answers.some((x) => x.requestId === r.id)) ?? null;
+}
+
+interface Judgement {
+  verdict: AuditVerdict;
+  reason: string;
+  week?: number;
+}
+
+function judge(
+  state: GameState,
+  audit: Audit,
+  req: AuditRequest,
+  evidenceIds: string[] | 'none',
+  disclosed: boolean,
+): Judgement {
+  const test = audit.tests[req.testIndex]!;
+  if (req.kind === 'inspection') {
+    if (test.type !== 'config_inspection')
+      return { verdict: 'exception', reason: 'Not inspectable.' };
+    return evaluate(test.check, state)
+      ? { verdict: 'pass', reason: 'The configuration met the requirement on inspection.' }
+      : {
+          verdict: 'exception',
+          reason: 'The configuration did not meet the requirement on inspection.',
+        };
+  }
+  if (evidenceIds === 'none' || evidenceIds.length === 0)
+    return { verdict: 'exception', reason: 'You told the auditor you had no evidence.' };
+  const records = evidenceIds.map((id) => state.evidence.find((e) => e.id === id));
+  if (records.some((r) => !r))
+    return { verdict: 'misleading', reason: 'You presented a record that does not exist.' };
+  const evs = records as NonNullable<(typeof records)[number]>[];
+
+  if (req.kind === 'sample') {
+    const wrong = evs.find((e) => e.processId !== req.control || e.changeId !== req.changeId);
+    if (wrong)
+      return {
+        verdict: 'misleading',
+        reason: `You presented ${wrong.id}, which is not the approval for the sampled change.`,
+        week: wrong.week,
+      };
+    return { verdict: 'pass', reason: 'The change had a ticket and a recorded approval.' };
+  }
+
+  const wrongControl = evs.find((e) => e.processId !== req.control || e.changeId !== undefined);
+  if (wrongControl)
+    return {
+      verdict: 'misleading',
+      reason: `You presented ${wrongControl.id}, which is evidence of a different control.`,
+      week: wrongControl.week,
+    };
+  const outside = evs.find((e) => e.week < req.period.from || e.week > req.period.to);
+  if (outside)
+    return {
+      verdict: 'misleading',
+      reason: `You presented ${outside.id} from week ${outside.week}, outside the period asked about.`,
+      week: outside.week,
+    };
+  const exceptionRec = evs.find((e) => e.outcome === 'exception');
+  if (evs.some((e) => e.outcome === 'pass')) {
+    if (exceptionRec && !disclosed)
+      return {
+        verdict: 'misleading',
+        reason: `${exceptionRec.id} records an exception, but you presented it as a pass.`,
+        week: exceptionRec.week,
+      };
+    return { verdict: 'pass', reason: 'The control ran in the period and the record supports it.' };
+  }
+  if (!disclosed && exceptionRec)
+    return {
+      verdict: 'misleading',
+      reason: `${exceptionRec.id} records an exception, but you presented it as a pass.`,
+      week: exceptionRec.week,
+    };
+  const first = exceptionRec!;
+  const remediated = state.evidence.some(
+    (e) =>
+      e.processId === req.control &&
+      e.changeId === undefined &&
+      e.outcome === 'pass' &&
+      e.week > first.week &&
+      e.week <= audit.period.to_week,
+  );
+  return remediated
+    ? {
+        verdict: 'pass',
+        reason:
+          'The control ran and found an issue, which was fixed and passed on a later run. That is the control working.',
+      }
+    : {
+        verdict: 'minor_exception',
+        reason:
+          'The control ran and found an issue, and you disclosed it, but there is no record of it being fixed in the period.',
+      };
+}
+
+export function answerAuditRequest(
+  state: GameState,
+  content: ContentPack,
+  requestId: string,
+  evidenceIds: string[] | 'none',
+  disclosed = false,
+): GameState {
+  const ctx = auditorFor(state, content);
+  const req = currentRequest(state);
+  if (!ctx || !req || req.id !== requestId || state.phase !== 'audit') return state;
+  const { audit, auditor } = ctx;
+  const j = judge(state, audit, req, evidenceIds, disclosed);
+  return produce(state, (d) => {
+    const a = d.audit!;
+    const rng = createRng(d.rngState);
+    const L = auditor.lines;
+    let reply: string;
+    if (j.verdict === 'pass') reply = L.pass;
+    else if (j.verdict === 'misleading')
+      reply = template(L.misleading, { week: j.week ?? '?' }) + ' ' + L.exception;
+    else if (j.verdict === 'minor_exception') reply = L.disclosed ?? L.exception;
+    else reply = evidenceIds === 'none' ? (L.honest_none ?? L.exception) : L.exception;
+    const answer: AuditAnswer = {
+      requestId,
+      evidenceIds,
+      disclosed,
+      verdict: j.verdict,
+      reply,
+      reason: j.reason,
+    };
+    a.answers.push(answer);
+    const said =
+      req.kind === 'inspection'
+        ? 'Of course. Here is the console.'
+        : evidenceIds === 'none'
+          ? "We don't have evidence for that."
+          : `Here you are: ${evidenceIds.join(', ')}${disclosed ? '. I should point out that it records an exception.' : '.'}`;
+    a.dialogue.push({ speaker: 'player', text: said }, { speaker: 'auditor', text: reply });
+
+    if (j.verdict === 'exception') a.credibility -= CREDIBILITY_EXCEPTION;
+    if (j.verdict === 'misleading') a.credibility -= CREDIBILITY_MISLEADING;
+    a.credibility = clamp(a.credibility, 0, 100);
+    log(d, 'audit', `${req.id}: ${j.verdict.replace('_', ' ')}. ${j.reason}`, {
+      requestId,
+      verdict: j.verdict,
+    });
+
+    // Sample expansion, inserted straight after this request.
+    const test = audit.tests[req.testIndex]!;
+    if (j.verdict !== 'pass' && test.type !== 'config_inspection' && test.expand_on_exception > 0) {
+      const more = drawMore(d, audit, a, req.testIndex, test.expand_on_exception, rng, true);
+      if (more.length) {
+        const at = a.requests.findIndex((r) => r.id === req.id) + 1;
+        a.requests.splice(at, 0, ...more);
+        a.dialogue.push({ speaker: 'auditor', text: L.expand });
+      }
+    }
+    // Low credibility: every test with requests still to come gets one more sample.
+    if (a.credibility < LOW_CREDIBILITY && !a.lowCredibilityApplied) {
+      a.lowCredibilityApplied = true;
+      if (L.credibility_low) a.dialogue.push({ speaker: 'auditor', text: L.credibility_low });
+      const answered = new Set(a.answers.map((x) => x.requestId));
+      audit.tests.forEach((t, i) => {
+        if (t.type === 'config_inspection') return;
+        const own = a.requests.filter((r) => r.testIndex === i);
+        const remaining =
+          own.some((r) => !answered.has(r.id)) || !a.requests.some((r) => r.testIndex === i);
+        if (!remaining) return;
+        const more = drawMore(d, audit, a, i, 1, rng, true);
+        const lastIdx = Math.max(...a.requests.map((r, idx) => (r.testIndex === i ? idx : -1)));
+        a.requests.splice(lastIdx + 1, 0, ...more);
+      });
+    }
+    d.rngState = rng.state;
+    const next = currentRequest(d);
+    a.dialogue.push({ speaker: 'auditor', text: next ? requestText(d, content, next) : L.outro });
+  });
+}
+
+/** Compute the opinion from the answers so far (pure). */
+export function auditOpinion(
+  state: GameState,
+  content: ContentPack,
+): Omit<AuditResult, 'outcomeText'> | null {
+  const ctx = auditorFor(state, content);
+  const a = state.audit;
+  if (!ctx || !a) return null;
+  const major = new Set<string>();
+  const minor = new Set<string>();
+  for (const ans of a.answers) {
+    const req = a.requests.find((r) => r.id === ans.requestId);
+    if (!req || ans.verdict === 'pass') continue;
+    const test = ctx.audit.tests[req.testIndex]!;
+    const name = controlName(content, test);
+    if (test.minor || ans.verdict === 'minor_exception') minor.add(name);
+    else major.add(name);
+  }
+  for (const m of major) minor.delete(m);
+  let opinion: Opinion =
+    major.size === 0 ? 'unqualified' : major.size <= 2 ? 'qualified' : 'adverse';
+  if (a.credibility < ADVERSE_CREDIBILITY) opinion = 'adverse';
+  return {
+    opinion,
+    credibility: a.credibility,
+    controlsWithExceptions: [...major],
+    minorControls: [...minor],
+  };
+}
+
+export function finishAudit(
+  state: GameState,
+  content: ContentPack,
+): { state: GameState; result: AuditResult } {
+  const base = auditOpinion(state, content);
+  const scenario = content.scenarios[state.scenarioId];
+  if (!base || !state.audit || currentRequest(state)) {
+    throw new Error('The audit is not finished: answer every request first.');
+  }
+  const outcome = scenario?.audit_outcomes?.[base.opinion];
+  const result: AuditResult = { ...base, outcomeText: outcome?.text ?? '' };
+  const next = produce(state, (d) => {
+    const ctx = auditorFor(d, content)!;
+    addAuditPostmortems(d, content, ctx.audit);
+    applyEffects(d, content, outcome?.effects, `Audit opinion: ${base.opinion}`);
+    d.auditResult = result;
+    d.phase = 'ended';
+    log(d, 'audit', `Audit complete: ${base.opinion} opinion. Credibility ${base.credibility}.`, {
+      opinion: base.opinion,
+    });
+  });
+  return { state: next, result };
+}
+
+function addAuditPostmortems(state: GameState, content: ContentPack, audit: Audit): void {
+  const a = state.audit!;
+  audit.tests.forEach((test, i) => {
+    const answers = a.answers.filter(
+      (x) => a.requests.find((r) => r.id === x.requestId)?.testIndex === i,
+    );
+    const bad = answers.filter((x) => x.verdict !== 'pass');
+    if (!bad.length) return;
+    const name = controlName(content, test);
+    const proc = content.processes[test.control];
+    const timeline: TimelineEntry[] = [];
+    for (const e of state.log) {
+      if (e.kind === 'process_set' && e.data?.processId === test.control)
+        timeline.push({ week: e.week, text: e.text });
+      if (e.kind === 'process_automated' && e.data?.processId === test.control)
+        timeline.push({ week: e.week, text: e.text });
+    }
+    for (const ev of state.evidence) {
+      if (ev.processId === test.control && ev.changeId === undefined)
+        timeline.push({
+          week: ev.week,
+          text: `${ev.id}: ${proc?.name ?? name} ran (${ev.outcome}).`,
+        });
+    }
+    for (const x of bad) {
+      const req = a.requests.find((r) => r.id === x.requestId)!;
+      const what =
+        req.kind === 'periodic'
+          ? `weeks ${req.period.from}–${req.period.to}`
+          : req.kind === 'sample'
+            ? describeChange(state, content, req.changeId)
+            : 'the configuration';
+      timeline.push({
+        week: audit.fieldwork_week,
+        text: `Auditor asked about ${what}: ${x.verdict.replace('_', ' ')}. ${x.reason}`,
+      });
+    }
+    let summary: string;
+    if (test.type === 'periodic_evidence')
+      summary = `The auditor expected ${name.toLowerCase()} to run ${test.required_cadence} throughout weeks ${audit.period.from_week}–${audit.period.to_week}, and sampled periods to check. Switching a control on late creates no evidence for the weeks before it.`;
+    else if (test.type === 'population_sample')
+      summary = `The auditor sampled changes made during the period and asked for the ticket and approval behind each one. Changes made without the approval process leave nothing to show.`;
+    else
+      summary = `The auditor inspected the configuration and it did not meet the requirement: ${test.description ?? name}.`;
+    const sampledOf =
+      test.type === 'config_inspection'
+        ? null
+        : `The auditor sampled ${a.sampled[i]?.length ?? 0} of ${population(state, audit, i, test).length} ${test.type === 'periodic_evidence' ? 'periods' : 'changes'} (sample size ${test.sample_size}, +${test.expand_on_exception} for each exception${a.lowCredibilityApplied ? ', +1 for low credibility' : ''}).`;
+    addPostmortem(state, {
+      kind: 'audit_exception',
+      week: audit.fieldwork_week,
+      title: `Audit exception: ${name}`,
+      summary,
+      timeline,
+      odds: sampledOf,
+      prevention:
+        test.prevention ??
+        (proc
+          ? `Run ${proc.name.toLowerCase()} on the required cadence from week 1 and keep the records. Automating it makes that cheap.`
+          : 'Fix the configuration before fieldwork, and keep it that way.'),
+      refs: mergeRefs(proc?.refs, test.refs),
+    });
+  });
+}

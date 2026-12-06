@@ -1,0 +1,218 @@
+/**
+ * Processes (controls). A process with a monthly or quarterly cadence runs
+ * once per period: its hours are reserved as ops toil at the start of the
+ * first week it is due, and it runs at the end of that week, producing an
+ * evidence record.
+ */
+import { produce } from 'immer';
+import type { Cadence, ContentPack, Process } from '../content/schemas.ts';
+import { evaluate, instancesOf } from './predicates.ts';
+import type { GameState, Result } from './state.ts';
+import { fail, ok } from './state.ts';
+import { hours, hoursLeft, log, nextId, template } from './util.ts';
+
+export const PERIOD_WEEKS: Record<'monthly' | 'quarterly', number> = { monthly: 4, quarterly: 12 };
+
+/** Index of the period containing `week` (0-based), or null for non-periodic cadences. */
+export function periodIndex(cadence: Cadence, week: number): number | null {
+  if (cadence !== 'monthly' && cadence !== 'quarterly') return null;
+  return Math.floor((week - 1) / PERIOD_WEEKS[cadence]);
+}
+
+export function periodRange(
+  cadence: 'monthly' | 'quarterly',
+  index: number,
+): { from: number; to: number } {
+  const len = PERIOD_WEEKS[cadence];
+  return { from: index * len + 1, to: (index + 1) * len };
+}
+
+export function runHours(def: Process, automated: boolean): number {
+  return automated && def.automation ? def.automation.hours_per_run : def.manual_hours;
+}
+
+/** Whether an optional process is currently relevant (some field option adds it). */
+export function processAvailable(
+  state: GameState,
+  content: ContentPack,
+  processId: string,
+): boolean {
+  const def = content.processes[processId];
+  if (!def) return false;
+  if (!def.optional) return true;
+  return Object.values(state.resources).some((r) =>
+    content.resources[r.type]?.fields.some((f) =>
+      f.options?.some((o) => o.adds_process === processId && r.fields[f.id] === o.value),
+    ),
+  );
+}
+
+/** Has this process already produced evidence in the current period? */
+export function ranThisPeriod(state: GameState, processId: string, cadence: Cadence): boolean {
+  const idx = periodIndex(cadence, state.week);
+  if (idx === null) return false;
+  return state.evidence.some(
+    (e) =>
+      e.processId === processId && e.changeId === undefined && periodIndex(cadence, e.week) === idx,
+  );
+}
+
+/** Reserve toil for every process due this week. Called at the start of each week. */
+export function scheduleDueProcesses(state: GameState, content: ContentPack): void {
+  state.dueProcesses = {};
+  state.toilHours = 0;
+  for (const [id, ps] of Object.entries(state.processes)) {
+    const def = content.processes[id];
+    if (!def || ps.cadence === 'none' || ps.cadence === 'per_change') continue;
+    if (!processAvailable(state, content, id)) continue;
+    if (ranThisPeriod(state, id, ps.cadence)) continue;
+    const h = runHours(def, ps.automated);
+    if (h > hoursLeft(state)) {
+      log(
+        state,
+        'process_skipped',
+        `${def.name} is due but there aren't enough engineer hours this week (needs ${hours(h)}).`,
+        { processId: id },
+        true,
+      );
+      continue;
+    }
+    state.dueProcesses[id] = h;
+    state.toilHours += h;
+  }
+}
+
+/** Run due processes at the end of the week, creating evidence. */
+export function runDueProcesses(state: GameState, content: ContentPack): void {
+  for (const id of Object.keys(state.dueProcesses)) {
+    const def = content.processes[id];
+    if (!def) continue;
+    const exception = def.outcome.exception_when
+      ? evaluate(def.outcome.exception_when, state)
+      : false;
+    const vars = { week: state.week };
+    const details = exception
+      ? template(def.outcome.exception_details ?? `${def.name} found an issue.`, vars)
+      : template(def.outcome.pass_details ?? `${def.name} completed with no issues.`, vars);
+    const ev = {
+      id: nextId(state, 'EV'),
+      processId: id,
+      week: state.week,
+      outcome: exception ? ('exception' as const) : ('pass' as const),
+      details,
+    };
+    state.evidence.push(ev);
+    log(
+      state,
+      'process_run',
+      `${def.name} ran: ${exception ? 'exception noted' : 'pass'}. ${details}`,
+      {
+        processId: id,
+        evidenceId: ev.id,
+        outcome: ev.outcome,
+      },
+      exception,
+    );
+    for (const eff of def.run_effects ?? []) {
+      for (const r of instancesOf(state, eff.type)) {
+        if (eff.value === null || r.fields[eff.field] === eff.value) {
+          r.setWeek[eff.field] = state.week;
+          continue;
+        }
+        r.fields[eff.field] = eff.value;
+        r.setWeek[eff.field] = state.week;
+        log(state, 'process_run', `${def.name} updated ${r.name}.`, {
+          processId: id,
+          resourceId: r.id,
+        });
+      }
+    }
+  }
+  state.dueProcesses = {};
+  state.toilHours = 0;
+}
+
+export function setProcessCadence(
+  state: GameState,
+  content: ContentPack,
+  processId: string,
+  cadence: Cadence,
+): Result<GameState> {
+  const def = content.processes[processId];
+  const ps = state.processes[processId];
+  if (!def || !ps) return fail(`Unknown process "${processId}".`);
+  if (!def.cadences.includes(cadence))
+    return fail(`${def.name} can't run ${cadence.replace('_', ' ')}.`);
+  if (state.phase !== 'playing') return fail('The game is not in the playing phase.');
+  if (ps.cadence === cadence) return ok(state);
+  return ok(
+    produce(state, (d) => {
+      const p = d.processes[processId]!;
+      const reserved = d.dueProcesses[processId];
+      if (reserved !== undefined) {
+        delete d.dueProcesses[processId];
+        d.toilHours -= reserved;
+      }
+      p.cadence = cadence;
+      log(d, 'process_set', `${def.name} set to ${cadence.replace('_', ' ')}.`, {
+        processId,
+        cadence,
+      });
+      if (cadence === 'monthly' || cadence === 'quarterly') {
+        if (!ranThisPeriod(d, processId, cadence) && processAvailable(d, content, processId)) {
+          const h = runHours(def, p.automated);
+          if (h <= hoursLeft(d)) {
+            d.dueProcesses[processId] = h;
+            d.toilHours += h;
+          } else {
+            log(
+              d,
+              'process_skipped',
+              `Not enough hours to run ${def.name} this week; it will run when hours allow.`,
+              { processId },
+              true,
+            );
+          }
+        }
+      }
+    }),
+  );
+}
+
+export function automateProcess(
+  state: GameState,
+  content: ContentPack,
+  processId: string,
+): Result<GameState> {
+  const def = content.processes[processId];
+  const ps = state.processes[processId];
+  if (!def || !ps) return fail(`Unknown process "${processId}".`);
+  if (!def.automation) return fail(`${def.name} can't be automated.`);
+  if (ps.automated) return fail(`${def.name} is already automated.`);
+  if (state.phase !== 'playing') return fail('The game is not in the playing phase.');
+  const cost = def.automation.unlock_hours;
+  if (cost > hoursLeft(state))
+    return fail(
+      `Automating ${def.name} takes ${hours(cost)}; you have ${hours(hoursLeft(state))} left this week.`,
+    );
+  return ok(
+    produce(state, (d) => {
+      d.hoursSpent += cost;
+      d.processes[processId]!.automated = true;
+      const reserved = d.dueProcesses[processId];
+      if (reserved !== undefined) {
+        const h = runHours(def, true);
+        d.toilHours += h - reserved;
+        d.dueProcesses[processId] = h;
+      }
+      log(d, 'process_automated', `Automated ${def.name} (${hours(cost)}).`, { processId });
+    }),
+  );
+}
+
+/** Weekly toil a cadence implies, averaged over its period (for the processes screen). */
+export function averageToil(def: Process, cadence: Cadence, automated: boolean): number {
+  if (cadence === 'monthly') return runHours(def, automated) / 4;
+  if (cadence === 'quarterly') return runHours(def, automated) / 12;
+  return 0;
+}

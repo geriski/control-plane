@@ -1,0 +1,160 @@
+/**
+ * Scripted player strategies, used by the headless playthrough tests and
+ * (later) the balance script. Each takes the state at the start of a week
+ * and returns the state after the player's actions for that week.
+ */
+import type { ContentPack } from '../content/schemas.ts';
+import {
+  ACKNOWLEDGE,
+  answerAuditRequest,
+  automateProcess,
+  currentRequest,
+  endWeek,
+  finishAudit,
+  newGame,
+  queueChange,
+  respondToEvent,
+  setProcessCadence,
+  type ConfigChange,
+  type GameState,
+  type AuditResult,
+} from '../engine/index.ts';
+
+export type Strategy = (s: GameState, content: ContentPack) => GameState;
+
+function tryApply(
+  s: GameState,
+  r: { ok: true; value: GameState } | { ok: false; error: string },
+): GameState {
+  return r.ok ? r.value : s;
+}
+
+function answerInbox(
+  s: GameState,
+  content: ContentPack,
+  prefer: Record<string, string> = {},
+): GameState {
+  for (const item of s.inbox) {
+    if (item.status !== 'pending') continue;
+    const ev = content.events[item.eventId]!;
+    const choice = prefer[item.eventId] ?? ev.choices[0]?.id ?? ACKNOWLEDGE;
+    s = tryApply(s, respondToEvent(s, content, item.eventId, choice));
+  }
+  return s;
+}
+
+export const doNothing: Strategy = (s, content) =>
+  answerInbox(s, content, { sales_export_feature: 'decline' });
+
+function queueAll(s: GameState, content: ContentPack, changes: ConfigChange[]): GameState {
+  for (const c of changes) s = tryApply(s, queueChange(s, content, c));
+  return s;
+}
+
+const set = (
+  resourceId: string,
+  field: string,
+  value: string | number | boolean,
+): ConfigChange => ({ kind: 'set', resourceId, field, value });
+
+/** Fix the riskiest config in week 1, then everything else, ignoring processes. */
+export const fixEverythingAtOnce: Strategy = (s, content) => {
+  s = answerInbox(s, content, { sales_export_feature: 'decline' });
+  return queueAll(s, content, [
+    set('customer-exports', 'public_access', false),
+    set('identity', 'mfa', 'everyone'),
+    set('network', 'admin_access', 'vpn'),
+    set('network', 'db_exposure', 'private'),
+    set('core-db', 'backup_retention', '7'),
+    set('core-db', 'encryption', 'provider'),
+    set('customer-exports', 'encryption', 'provider'),
+    set('web-assets', 'encryption', 'provider'),
+    set('settings', 'log_retention', '90'),
+    set('core-db', 'multi_zone', true),
+    set('core-db', 'region', 'uk-south'),
+    set('customer-exports', 'region', 'uk-south'),
+  ]);
+};
+
+/** Processes on from week 1 (with change approval), then fix config steadily. */
+export const processesFirst: Strategy = (s, content) => {
+  s = answerInbox(s, content, { sales_export_feature: 'decline' });
+  if (s.week === 1) {
+    s = tryApply(s, setProcessCadence(s, content, 'change_approval', 'per_change'));
+    s = tryApply(s, setProcessCadence(s, content, 'access_review', 'monthly'));
+    s = tryApply(s, setProcessCadence(s, content, 'patching', 'monthly'));
+    s = tryApply(s, setProcessCadence(s, content, 'backup_restore_test', 'quarterly'));
+    s = tryApply(s, automateProcess(s, content, 'change_approval'));
+  }
+  return queueAll(s, content, [
+    set('customer-exports', 'public_access', false),
+    set('identity', 'mfa', 'everyone'),
+    set('identity', 'admin_users', 2),
+    set('core-db', 'backup_retention', '7'),
+    set('network', 'db_exposure', 'private'),
+    set('settings', 'log_retention', '90'),
+    set('core-db', 'encryption', 'provider'),
+    set('customer-exports', 'encryption', 'provider'),
+    set('web-assets', 'encryption', 'provider'),
+    set('settings', 'config_scanning', true),
+    set('network', 'admin_access', 'allowlist'),
+    set('core-db', 'region', 'uk-south'),
+    set('customer-exports', 'region', 'uk-south'),
+    set('core-db', 'multi_zone', true),
+  ]);
+};
+
+/** Honest audit answers: best matching evidence for each request, or "none". */
+export function answerAuditHonestly(s: GameState, content: ContentPack): GameState {
+  for (let guard = 0; guard < 200; guard++) {
+    const req = currentRequest(s);
+    if (!req) break;
+    let ids: string[] | 'none' = 'none';
+    let disclosed = false;
+    if (req.kind === 'periodic') {
+      const inPeriod = s.evidence.filter(
+        (e) =>
+          e.processId === req.control &&
+          e.changeId === undefined &&
+          e.week >= req.period.from &&
+          e.week <= req.period.to,
+      );
+      const pass = inPeriod.find((e) => e.outcome === 'pass');
+      const exc = inPeriod.find((e) => e.outcome === 'exception');
+      if (pass) ids = [pass.id];
+      else if (exc) {
+        ids = [exc.id];
+        disclosed = true;
+      }
+    } else if (req.kind === 'sample') {
+      const ev = s.evidence.find((e) => e.changeId === req.changeId);
+      if (ev) ids = [ev.id];
+    } else {
+      ids = [];
+    }
+    s = answerAuditRequest(s, content, req.id, ids, disclosed);
+  }
+  return s;
+}
+
+export interface PlayResult {
+  state: GameState;
+  audit: AuditResult | null;
+}
+
+export function playGame(
+  content: ContentPack,
+  scenarioId: string,
+  seed: number,
+  strategy: Strategy,
+): PlayResult {
+  let s = newGame(content, scenarioId, seed);
+  for (let guard = 0; guard < 100 && s.phase === 'playing'; guard++) {
+    s = strategy(s, content);
+    s = endWeek(s, content).state;
+  }
+  if (s.phase !== 'audit') return { state: s, audit: null };
+  s = answerAuditHonestly(s, content);
+  const done = finishAudit(s, content);
+  return { state: done.state, audit: done.result };
+}

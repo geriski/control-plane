@@ -1,0 +1,41 @@
+/**
+ * Public engine API. Pure functions: state in, new state out.
+ * Functions that need content take it as the second argument
+ * (see docs/decisions.md).
+ */
+export type * from './state.ts';
+export { ok, fail } from './state.ts';
+export { newGame, endWeek } from './week.ts';
+export {
+  applyChange,
+  queueChange,
+  cancelChange,
+  approvalProcess,
+  pendingValue,
+  formatValue,
+  fieldDef,
+  pendingHours,
+} from './changes.ts';
+export {
+  setProcessCadence,
+  automateProcess,
+  processAvailable,
+  runHours,
+  averageToil,
+  ranThisPeriod,
+  periodIndex,
+} from './processes.ts';
+export { respondToEvent, ACKNOWLEDGE } from './events.ts';
+export {
+  startAudit,
+  answerAuditRequest,
+  finishAudit,
+  currentRequest,
+  requestText,
+  auditOpinion,
+  controlName,
+  describeChange,
+} from './audit.ts';
+export { cloudBill, resourceCost, burn, monthlyRevenue, fieldCost } from './costs.ts';
+export { evaluate, resolvePath, instancesOf } from './predicates.ts';
+export { hoursLeft, money, hours, pct } from './util.ts';

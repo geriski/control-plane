@@ -1,0 +1,281 @@
+/**
+ * GameState and related types. Everything here must be plain JSON so it can
+ * be saved to localStorage and exported to a file.
+ */
+import type { Cadence, Effects, Predicate, Refs, Scalar } from '../content/schemas.ts';
+
+export type FieldValue = string | number | boolean;
+export type ChangeSource = 'console' | 'iac' | 'pipeline';
+export type Phase = 'playing' | 'audit' | 'ended';
+
+export interface ResourceInstance {
+  id: string;
+  type: string;
+  name: string;
+  client: string | null;
+  fields: Record<string, FieldValue>;
+  /** Week each field was last set (by a change or a process), for decay rules. */
+  setWeek: Record<string, number>;
+}
+
+/** A change the player (or later, code or a pipeline) asks for. */
+export type ConfigChange =
+  | { kind: 'set'; resourceId: string; field: string; value: FieldValue }
+  | {
+      kind: 'create';
+      type: string;
+      resourceId: string;
+      name: string;
+      client?: string | null;
+      fields?: Record<string, FieldValue>;
+    };
+
+export interface QueuedChange {
+  id: string;
+  change: ConfigChange;
+  /** Hours reserved for the change itself (excluding any approval hours). */
+  hours: number;
+  /** Hours reserved for change approval, if the process was on when queued. */
+  approvalHours: number;
+  /** The approval process that will ticket this change, if one was on when queued. */
+  approvalProcessId: string | null;
+}
+
+export interface ProcessState {
+  cadence: Cadence;
+  automated: boolean;
+}
+
+export interface ClientState {
+  id: string;
+  name: string;
+  trust: number;
+  main: boolean;
+  signed: boolean;
+  revenueMonthly: number;
+}
+
+export interface EvidenceRecord {
+  id: string;
+  processId: string;
+  week: number;
+  outcome: 'pass' | 'exception';
+  details: string;
+  /** For change-approval evidence: the change record it supports. */
+  changeId?: string;
+}
+
+export interface ChangeRecord {
+  id: string;
+  week: number;
+  resourceId: string;
+  resourceName: string;
+  field: string;
+  from: FieldValue | null;
+  to: FieldValue;
+  source: ChangeSource;
+  ticketId: string | null;
+  approvedBy: string | null;
+  accidental: boolean;
+}
+
+export interface InboxItem {
+  eventId: string;
+  arrivedWeek: number;
+  status: 'pending' | 'resolved';
+  choiceId: string | null;
+  checkResults: { checkId: string; label: string; passed: boolean }[];
+}
+
+export interface Task {
+  id: string;
+  eventId: string;
+  title: string;
+  description: string | null;
+  createdWeek: number;
+  deadlineWeek: number;
+  doneWhen: Predicate;
+  onMiss: Effects;
+  onDone: Effects | null;
+  status: 'open' | 'done' | 'missed';
+  closedWeek: number | null;
+  prevention: string | null;
+  refs: Refs | null;
+}
+
+export interface TimelineEntry {
+  week: number;
+  text: string;
+}
+
+export interface Postmortem {
+  id: string;
+  kind: 'incident' | 'audit_exception' | 'review_failure' | 'missed_deadline';
+  week: number;
+  title: string;
+  summary: string;
+  timeline: TimelineEntry[];
+  odds: string | null;
+  prevention: string;
+  refs: Refs;
+}
+
+export interface Incident {
+  id: string;
+  threatId: string;
+  week: number;
+  name: string;
+  chance: number;
+  postmortemId: string;
+}
+
+export interface ThreatState {
+  fires: number;
+  exposed: boolean;
+}
+
+export type LogKind =
+  | 'start'
+  | 'change'
+  | 'change_failed'
+  | 'fat_finger'
+  | 'process_run'
+  | 'process_skipped'
+  | 'process_set'
+  | 'process_automated'
+  | 'field_decay'
+  | 'money'
+  | 'exposure'
+  | 'incident'
+  | 'event'
+  | 'event_response'
+  | 'check'
+  | 'task_created'
+  | 'task_done'
+  | 'task_missed'
+  | 'effects'
+  | 'audit'
+  | 'game_over';
+
+export interface LogEntry {
+  seq: number;
+  week: number;
+  kind: LogKind;
+  text: string;
+  /** Machine-readable details: ids, values, odds. */
+  data?: Record<string, Scalar | Scalar[]>;
+  /** Shown as a warning in the week report. */
+  warn?: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Audit
+// ---------------------------------------------------------------------------
+
+export type AuditRequest =
+  | {
+      id: string;
+      testIndex: number;
+      kind: 'periodic';
+      control: string;
+      period: { from: number; to: number };
+      expansion: boolean;
+    }
+  | {
+      id: string;
+      testIndex: number;
+      kind: 'sample';
+      control: string;
+      changeId: string;
+      expansion: boolean;
+    }
+  | { id: string; testIndex: number; kind: 'inspection'; control: string; expansion: false };
+
+export type AuditVerdict = 'pass' | 'exception' | 'minor_exception' | 'misleading';
+
+export interface AuditAnswer {
+  requestId: string;
+  evidenceIds: string[] | 'none';
+  disclosed: boolean;
+  verdict: AuditVerdict;
+  /** What the auditor says back. */
+  reply: string;
+  reason: string;
+}
+
+export interface AuditState {
+  auditId: string;
+  /** Requests in the order they will be asked. */
+  requests: AuditRequest[];
+  answers: AuditAnswer[];
+  credibility: number;
+  lowCredibilityApplied: boolean;
+  /** Per test: the periods/changes already sampled (to expand without repeats). */
+  sampled: Record<number, string[]>;
+  dialogue: { speaker: 'auditor' | 'player'; text: string }[];
+}
+
+export type Opinion = 'unqualified' | 'qualified' | 'adverse';
+
+export interface AuditResult {
+  opinion: Opinion;
+  credibility: number;
+  controlsWithExceptions: string[];
+  minorControls: string[];
+  outcomeText: string;
+}
+
+// ---------------------------------------------------------------------------
+// The game
+// ---------------------------------------------------------------------------
+
+export interface GameState {
+  version: 1;
+  scenarioId: string;
+  seed: number;
+  rngState: number;
+  week: number;
+  phase: Phase;
+  cash: number;
+  revenueMonthly: number;
+  salariesMonthly: number;
+  capacityHours: number;
+  priceMultiplier: number;
+  /** Hours already committed this week (changes, responses, automation). */
+  hoursSpent: number;
+  /** Hours reserved this week for process runs (ops toil). */
+  toilHours: number;
+  /** Processes due to run at the end of this week, with their reserved hours. */
+  dueProcesses: Record<string, number>;
+  resources: Record<string, ResourceInstance>;
+  resourceOrder: string[];
+  pending: QueuedChange[];
+  processes: Record<string, ProcessState>;
+  clients: Record<string, ClientState>;
+  flags: Record<string, Scalar>;
+  inbox: InboxItem[];
+  firedEvents: string[];
+  tasks: Task[];
+  evidence: EvidenceRecord[];
+  changes: ChangeRecord[];
+  incidents: Incident[];
+  postmortems: Postmortem[];
+  threats: Record<string, ThreatState>;
+  log: LogEntry[];
+  audit: AuditState | null;
+  auditResult: AuditResult | null;
+  gameOver: { reason: string } | null;
+  counter: number;
+}
+
+export interface WeekReport {
+  week: number;
+  cashBefore: number;
+  cashAfter: number;
+  entries: LogEntry[];
+  warnings: LogEntry[];
+}
+
+export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
+export const ok = <T>(value: T): Result<T> => ({ ok: true, value });
+export const fail = <T>(error: string): Result<T> => ({ ok: false, error });

@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest';
+import { calmContent, SCENARIO } from '../testing/content.ts';
+import { must } from '../testing/helpers.ts';
+import { queueChange } from './changes.ts';
+import { automateProcess, periodIndex, processAvailable, setProcessCadence } from './processes.ts';
+import { endWeek, newGame } from './week.ts';
+import { hoursLeft } from './util.ts';
+import type { GameState } from './state.ts';
+
+const content = calmContent();
+const start = () => newGame(content, SCENARIO, 1);
+const runWeeks = (s: GameState, n: number) => {
+  for (let i = 0; i < n; i++) s = endWeek(s, content).state;
+  return s;
+};
+
+describe('periods', () => {
+  it('maps weeks to monthly and quarterly periods', () => {
+    expect([1, 4, 5, 8, 9, 12].map((w) => periodIndex('monthly', w))).toEqual([0, 0, 1, 1, 2, 2]);
+    expect([1, 12, 13].map((w) => periodIndex('quarterly', w))).toEqual([0, 0, 1]);
+    expect(periodIndex('none', 3)).toBeNull();
+  });
+});
+
+describe('process runs', () => {
+  it('a monthly process reserves toil and runs once per month', () => {
+    let s = start();
+    const h = hoursLeft(s);
+    s = must(setProcessCadence(s, content, 'access_review', 'monthly'));
+    expect(s.toilHours).toBe(4);
+    expect(hoursLeft(s)).toBe(h - 4);
+    s = runWeeks(s, 1);
+    expect(s.evidence.filter((e) => e.processId === 'access_review').map((e) => e.week)).toEqual([
+      1,
+    ]);
+    expect(s.toilHours).toBe(0); // already ran this month
+    s = runWeeks(s, 11);
+    expect(s.evidence.filter((e) => e.processId === 'access_review').map((e) => e.week)).toEqual([
+      1, 5, 9,
+    ]);
+  });
+
+  it('switching on late creates no evidence for earlier periods', () => {
+    let s = runWeeks(start(), 9); // now week 10
+    s = must(setProcessCadence(s, content, 'access_review', 'monthly'));
+    s = runWeeks(s, 3);
+    expect(s.evidence.filter((e) => e.processId === 'access_review').map((e) => e.week)).toEqual([
+      10,
+    ]);
+  });
+
+  it('outcome depends on state: too many admins is an exception', () => {
+    let s = must(setProcessCadence(start(), content, 'access_review', 'monthly'));
+    s = runWeeks(s, 1);
+    expect(s.evidence[0]!.outcome).toBe('exception');
+    s = must(
+      queueChange(s, content, {
+        kind: 'set',
+        resourceId: 'identity',
+        field: 'admin_users',
+        value: 2,
+      }),
+    );
+    s = runWeeks(s, 4); // runs again in week 5
+    expect(s.evidence.at(-1)).toMatchObject({ week: 5, outcome: 'pass' });
+  });
+
+  it('backup restore test fails with no backups', () => {
+    let s = must(setProcessCadence(start(), content, 'backup_restore_test', 'quarterly'));
+    s = runWeeks(s, 1);
+    expect(s.evidence[0]).toMatchObject({ processId: 'backup_restore_test', outcome: 'exception' });
+  });
+
+  it('patching sets patch level, which decays later', () => {
+    let s = must(setProcessCadence(start(), content, 'patching', 'quarterly'));
+    s = runWeeks(s, 1);
+    expect(s.resources['core-db']!.fields.patch_level).toBe('current');
+    s = runWeeks(s, 5); // decays 6 weeks after week 1
+    expect(s.resources['core-db']!.fields.patch_level).toBe('behind');
+  });
+
+  it('turning a process off releases its reserved hours', () => {
+    let s = must(setProcessCadence(start(), content, 'patching', 'monthly'));
+    const h = hoursLeft(s);
+    s = must(setProcessCadence(s, content, 'patching', 'none'));
+    expect(hoursLeft(s)).toBe(h + 5);
+  });
+
+  it('rejects cadences a process does not support', () => {
+    expect(setProcessCadence(start(), content, 'change_approval', 'monthly').ok).toBe(false);
+    expect(setProcessCadence(start(), content, 'access_review', 'per_change').ok).toBe(false);
+  });
+});
+
+describe('automation', () => {
+  it('costs unlock hours once and makes runs cheaper', () => {
+    let s = must(setProcessCadence(start(), content, 'access_review', 'monthly'));
+    const h = hoursLeft(s);
+    s = must(automateProcess(s, content, 'access_review'));
+    // spent 14 to unlock, toil drops from 4 to 0.5
+    expect(hoursLeft(s)).toBe(h - 14 + 3.5);
+    expect(automateProcess(s, content, 'access_review').ok).toBe(false);
+  });
+});
+
+describe('optional processes', () => {
+  it('key rotation is only available with a customer-managed key', () => {
+    let s = start();
+    expect(processAvailable(s, content, 'key_rotation')).toBe(false);
+    s = must(
+      queueChange(s, content, {
+        kind: 'set',
+        resourceId: 'core-db',
+        field: 'encryption',
+        value: 'customer',
+      }),
+    );
+    s = runWeeks(s, 1);
+    expect(processAvailable(s, content, 'key_rotation')).toBe(true);
+  });
+});
