@@ -1,0 +1,108 @@
+# Decisions
+
+Decisions made where SPEC.md was ambiguous or where the build deviates from it. Newest last.
+
+## Process and tooling
+
+1. **Milestones M0–M4 built in one pass.** The spec says to stop after each milestone. The owner then
+   asked for "a playable engine" with placeholder content, so M0–M4 were built together, plus the M5
+   balance script and saves. Each milestone still has its own commit. M5's content and tuning pass is
+   left for the real content.
+2. **TypeScript is pinned to 6.0.x.** `typescript-eslint` doesn't support TypeScript 7 yet.
+3. **Scripts run with Node's built-in type stripping** (`node scripts/x.ts`, Node ≥ 23.6) instead of
+   adding `tsx`. That's why source files import each other with `.ts` extensions
+   (`allowImportingTsExtensions`) and avoid non-erasable syntax (`erasableSyntaxOnly`).
+4. **Tooling packages beyond the listed stack**, all standard glue for that stack:
+   `@vitejs/plugin-react`, `@tailwindcss/vite`, `typescript-eslint`, `@eslint/js`,
+   `eslint-plugin-react-hooks`, `globals`, `@types/react`, `@types/react-dom`, `@types/node`.
+   No runtime dependencies beyond the list.
+5. **No `remark-gfm`**, so markdown tables don't render. The contract's service-credit table is a
+   list. Ask before adding it.
+6. **The engine purity rule is lint-enforced.** ESLint bans React, the store, DOM globals,
+   `Math.random` and `Date.now` in `src/engine`.
+
+## Engine API
+
+7. **Content is the second argument** of engine functions that need it:
+   `queueChange(state, content, change)`, `endWeek(state, content)` and so on. The engine is pure,
+   and content isn't part of the saved state.
+8. **`respondToEvent` takes the event id.** Each event fires at most once per game. Events with no
+   choices are acknowledged with the choice id `ack`.
+9. **`answerAuditRequest(state, content, requestId, evidenceIds | 'none', disclosed)`.** The extra
+   `disclosed` flag lets the player present an exception record honestly ("present, disclosing
+   findings") rather than as a pass. That makes the spec's "an exception record presented as a
+   pass" a choice the player can actually make.
+10. **The audit starts automatically** when the player ends `fieldwork_week`. The period covers the
+    whole of that week. `startAudit` is still exported.
+11. **`applyChange(state, content, change, source, opts)` mutates the state it is given** (an Immer
+    draft inside the engine). Every config change goes through it: console changes at the end of the
+    week, fat fingers, and attacker `set_fields` effects. Public functions that queue changes return
+    new state.
+
+## Game model
+
+12. **Account settings, identity and network are singleton resource types** (`kind: account`) with
+    instance ids `settings`, `identity` and `network`. They share the console, costs and
+    `applyChange` path with everything else.
+13. **Predicate paths** resolve in this order: `$.field` (the current instance in `for_each`; fields,
+    then `id`/`type`/`name`/`client`), `resources.<id>.<field>`, top-level values (`week`, `cash`,
+    `flags.x`, `trust.<client>`, `clients.<id>.signed`, `processes.<id>.cadence`), and finally the
+    shorthand `<resourceId>.<field>`. Missing values compare as `null`. Numeric operators on
+    non-numbers are false.
+14. **`for_each`** needs exactly one of `require` (every matching instance; true if there are none) or
+    `require_any` (at least one). `where` filters instances first. `type` may be a list.
+15. **Process timing.** A monthly process covers weeks 1–4, 5–8 and 9–12; a quarterly one covers weeks
+    1–12. It runs once per period, at the end of the first week it is due. Its hours are reserved as
+    toil at the start of that week, or straight away if it's switched on mid-week. If there aren't
+    enough hours, it waits for a week that has them.
+16. **Change approval is any process set to `per_change`.** Whether a change is ticketed is fixed when
+    it is queued. Each ticket also creates an evidence record linked to the change record
+    (`changeId`).
+17. **Process `run_effects` aren't config changes** (for example, patching sets `patch_level`). They
+    don't go through `applyChange` and don't create change records, so the auditor never samples
+    them as unapproved changes.
+18. **Field decay.** `decays: { value, after_weeks }` sets a field back to `value` once nothing has set
+    it for that many weeks. Patch level uses this.
+19. **Fat fingers.** Each console change rolls once. On a hit, it picks one of the scenario's
+    `fat_fingers` entries whose value would actually change something. The result is a real change
+    record (no ticket, `accidental: true`), so it shows in the change log and can be sampled by the
+    auditor. The week report names it only when the scenario's `drift_detected_when` holds (config
+    scanning); otherwise it says "something changed".
+20. **Threats.** Every scenario threat draws from the rng each week, exposed or not, so one threat's
+    exposure never shifts another's dice. `max_fires` defaults to 1. Exposure changes are logged as
+    `exposure` entries, hidden from week reports, and post-mortems read them for "exposed for N
+    weeks".
+21. **Trust effects can target `main`**, meaning the scenario's main client. Shared threat files
+    then work in any scenario.
+22. **Task refs.** An inline task needs an `id`. Another choice in the same event can reuse it with
+    `{ ref: <id>, deadline_week }`.
+23. **Game over** happens when cash drops below £0 or the main client's trust reaches 0, checked at
+    the end of each week.
+
+## Audit
+
+24. **Verdicts.**
+    - `pass`: right control, right period, a pass record. A disclosed exception record that a
+      later pass in the audit period fixed also counts as `pass`, since that is the control working.
+    - `minor_exception`: a disclosed exception record that was never fixed. It costs no credibility
+      and doesn't count towards the opinion.
+    - `exception`: answering "we don't have this", or a failed inspection. It costs 10 credibility.
+    - `misleading`: wrong control, outside the period, a ticket for a different change, or an
+      exception record presented as a pass. It costs 25 credibility in total, not 10 + 25.
+25. **Sample expansion** inserts the extra samples straight after the request that caused them. The
+    low-credibility widening (below 50) applies once, adding one sample to each test that still has
+    requests to come. Samples are never repeated; when the population runs out, no more are drawn.
+26. **An empty population** (no changes in the period) gives that test no requests, so it passes.
+27. **Opinion:** 0 controls with non-minor exceptions is unqualified, 1–2 is qualified, and 3 or more
+    (or credibility below 25) is adverse. A test marked `minor: true` never counts towards the
+    opinion.
+
+## Content
+
+28. **All content is placeholder.** The main scenario follows SPEC §6. The second scenario ("Tabletop
+    drill") is adapted from common public tabletop-exercise themes (CIS's six tabletop exercises, and
+    insider-threat and misconfigured-storage templates). Names are placeholders and haven't been
+    checked against real companies. Framework references marked `# TODO verify` are unconfirmed;
+    the rest also need the owner's check before publishing.
+29. **Numbers aren't balanced yet.** See `npm run balance`: careful play currently ends with too
+    much cash and a clean opinion more than 90% of the time.
