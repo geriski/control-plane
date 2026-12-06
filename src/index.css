@@ -1,0 +1,42 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  min-width: 1280px;
+}
+
+/* Requirement documents and event bodies rendered from markdown. */
+.doc h1 {
+  @apply mb-1 text-2xl font-semibold text-slate-900;
+}
+.doc h2 {
+  @apply mt-6 mb-2 text-lg font-semibold text-slate-900;
+}
+.doc h3 {
+  @apply mt-4 mb-1 font-semibold;
+}
+.doc p {
+  @apply my-2 leading-relaxed text-slate-700;
+}
+.doc ul {
+  @apply my-2 list-disc pl-6 text-slate-700;
+}
+.doc ol {
+  @apply my-2 list-decimal pl-6 text-slate-700;
+}
+.doc strong {
+  @apply font-semibold text-slate-900;
+}
+.doc em {
+  @apply text-slate-500;
+}
+.doc code {
+  @apply rounded bg-slate-100 px-1 font-mono text-sm;
+}
