@@ -1,0 +1,18 @@
+id: marketing_site
+week: 5
+from: Lena Kowalski — marketing
+title: Can the website assets bucket stay public?
+body: |
+  Someone told me public buckets are bad. Our website images live in one. Do I need to worry?
+
+  (They're logos and screenshots, nothing private.)
+choices:
+  - id: explain
+    label: "Public is fine for public assets: make sure it's classified as public"
+    hours: 0.5
+    result: Lena is reassured. Public access is a decision, not a sin; the danger is customer data in a public bucket.
+  - id: lock_down
+    label: Make it private anyway
+    hours: 3
+    effects: { revenue_monthly: -300 }
+    result: The website loses its images for a few days while marketing re-uploads them elsewhere. A small customer churns.

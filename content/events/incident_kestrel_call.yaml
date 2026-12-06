@@ -1,0 +1,14 @@
+id: incident_kestrel_call
+when: { path: trust.kestrel, lt: 35 }
+from: Kestrel Freight — procurement
+title: We have concerns
+body: |
+  Recent events have shaken our confidence. We're still minded to proceed, but the audit result will
+  now carry a great deal of weight.
+choices:
+  - id: call
+    label: Offer a call with Priya to explain the remediation plan
+    hours: 2
+    effects: { trust: { kestrel: 8 } }
+  - id: email
+    label: Send a short apology

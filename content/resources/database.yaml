@@ -1,0 +1,87 @@
+id: database
+name: Database
+description: Managed relational database.
+base_monthly: 900
+create_hours: 6
+fields:
+  - id: region
+    label: Region
+    type: enum
+    change_hours: 12 # a migration with a maintenance window
+    default: us-east
+    options:
+      - { value: uk-south, label: "UK South", cost_add: 180 }
+      - { value: eu-west, label: "EU West", cost_add: 90 }
+      - { value: us-east, label: "US East", cost_add: 0 }
+  - id: size
+    label: Size
+    type: enum
+    change_hours: 3
+    default: small
+    options:
+      - { value: small, label: "Small", cost_add: 0 }
+      - { value: medium, label: "Medium", cost_add: 900 }
+      - { value: large, label: "Large", cost_add: 2700 }
+  - id: multi_zone
+    label: Multi-zone
+    type: bool
+    description: Keep a standby copy in a second zone that takes over automatically.
+    change_hours: 4
+    default: false
+    options:
+      - { value: true, label: "On", cost_add: 900 }
+      - { value: false, label: "Off" }
+    refs:
+      iso27001_2022: ["A.8.14"]
+      soc2: ["A1.2"]
+  - id: backup_retention
+    label: Backup retention
+    type: enum
+    change_hours: 1
+    default: "0"
+    options:
+      - { value: "0", label: "0 days (no backups)" }
+      - { value: "7", label: "7 days", cost_add: 60 }
+      - { value: "35", label: "35 days", cost_add: 220 }
+    refs:
+      iso27001_2022: ["A.8.13"]
+      soc2: ["A1.2"]
+      cis: ["11.2"]
+  - id: pitr
+    label: Point-in-time recovery
+    type: bool
+    change_hours: 1
+    default: false
+    options:
+      - { value: true, label: "On", cost_add: 90 }
+      - { value: false, label: "Off" }
+  - id: encryption
+    label: Encryption at rest
+    type: enum
+    description: Turning on encryption means a snapshot, restore and cut-over.
+    change_hours: 8
+    default: none
+    options:
+      - { value: none, label: "None" }
+      - { value: provider, label: "Provider-managed key", cost_add: 0 }
+      - { value: customer, label: "Customer-managed key", cost_add: 25, adds_process: key_rotation }
+    refs:
+      iso27001_2022: ["A.8.24"]
+      soc2: ["CC6.1"]
+      cis: ["3.11"]
+  - id: patch_level
+    label: Patch level
+    type: enum
+    description: Driven by the patching process. Falls behind six weeks after the last patch.
+    change_hours: 0
+    readonly: true
+    default: behind
+    decays: { value: behind, after_weeks: 6 }
+    options:
+      - { value: current, label: "Current" }
+      - { value: behind, label: "Behind" }
+    refs:
+      iso27001_2022: ["A.8.8"]
+      cis: ["7.3", "7.4"]
+refs:
+  iso27001_2022: ["A.5.23"]

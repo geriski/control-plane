@@ -1,0 +1,73 @@
+id: bucket
+name: Storage bucket
+description: Object storage for files, uploads and exports.
+base_monthly: 150
+create_hours: 3
+fields:
+  - id: region
+    label: Region
+    type: enum
+    change_hours: 6 # moving data is real work
+    default: us-east
+    options:
+      - { value: uk-south, label: "UK South", cost_add: 40 }
+      - { value: eu-west, label: "EU West", cost_add: 20 }
+      - { value: us-east, label: "US East", cost_add: 0 }
+    refs:
+      iso27001_2022: ["A.5.23"] # TODO verify
+  - id: public_access
+    label: Public access
+    type: bool
+    description: Anyone on the internet can list and download objects.
+    change_hours: 0.5
+    default: false
+    refs:
+      iso27001_2022: ["A.8.3", "A.5.23"]
+      soc2: ["CC6.1"]
+      cis: ["3.3"]
+  - id: versioning
+    label: Versioning
+    type: bool
+    description: Keep previous versions of overwritten or deleted objects.
+    change_hours: 0.5
+    default: false
+    options:
+      - { value: true, label: "On", cost_add: 30 }
+      - { value: false, label: "Off" }
+    refs:
+      iso27001_2022: ["A.8.13"]
+  - id: encryption
+    label: Encryption at rest
+    type: enum
+    change_hours: 2
+    default: none
+    options:
+      - { value: none, label: "None" }
+      - { value: provider, label: "Provider-managed key", cost_add: 0 }
+      - { value: customer, label: "Customer-managed key", cost_add: 25, adds_process: key_rotation }
+    refs:
+      iso27001_2022: ["A.8.24", "A.5.23"]
+      soc2: ["CC6.1"]
+      cis: ["3.11"]
+  - id: lifecycle
+    label: Lifecycle rule
+    type: enum
+    change_hours: 1
+    default: none
+    options:
+      - { value: none, label: "None" }
+      - { value: archive_90, label: "Archive after 90 days", cost_add: -60 }
+  - id: classification
+    label: Data classification
+    type: enum
+    description: What kind of data is stored here.
+    change_hours: 0.25
+    default: internal
+    options:
+      - { value: public, label: "Public" }
+      - { value: internal, label: "Internal" }
+      - { value: customer_data, label: "Customer data" }
+    refs:
+      iso27001_2022: ["A.5.12", "A.5.13"]
+refs:
+  iso27001_2022: ["A.5.23"]

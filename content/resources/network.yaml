@@ -1,0 +1,30 @@
+id: network
+name: Network
+kind: account
+description: How people and the internet reach your systems.
+base_monthly: 0
+fields:
+  - id: admin_access
+    label: Admin access path
+    type: enum
+    change_hours: 6
+    default: open
+    options:
+      - { value: open, label: "Open to the internet" }
+      - { value: allowlist, label: "Allow-listed IPs", cost_add: 0 }
+      - { value: vpn, label: "VPN only", cost_add: 180 }
+    refs:
+      iso27001_2022: ["A.8.20"]
+      soc2: ["CC6.6"]
+      cis: [] # TODO verify
+  - id: db_exposure
+    label: Database exposure
+    type: enum
+    change_hours: 4
+    default: public
+    options:
+      - { value: public, label: "Public endpoint" }
+      - { value: private, label: "Private network only", cost_add: 45 }
+    refs:
+      iso27001_2022: ["A.8.20", "A.8.22"]
+      soc2: ["CC6.6"]

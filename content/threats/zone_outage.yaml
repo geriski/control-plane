@@ -1,0 +1,19 @@
+id: zone_outage
+name: Zone outage
+headline: A Nimbus zone failed and took your single-zone database down with it
+exposed_when:
+  for_each: { type: database, require_any: { path: $.multi_zone, eq: false } }
+weekly_chance: 0.03
+max_fires: 2
+consequences: { cash: -6000, trust: { main: -6 } }
+downtime_hours: 9
+postmortem:
+  summary: >
+    Cloud zones do fail. With the database in a single zone, the service was down until the zone came back,
+    and the availability SLA meant service credits.
+  prevention: >
+    Run production databases across zones so a standby takes over automatically. Decide how much downtime
+    the business can accept before an outage decides for you.
+refs:
+  iso27001_2022: ["A.8.14", "A.5.30"]
+  soc2: ["A1.2"]

@@ -1,0 +1,10 @@
+id: drill_briefing
+week: 1
+from: Ama Mensah — operations director
+title: The audit is in eight weeks
+body: |
+  Orchard's auditor arrives at the end of **week 8** and will look at the whole period. They'll
+  check access reviews, change approval and backups, and inspect the console for public buckets.
+
+  Start the processes early. Evidence from week 7 doesn't cover week 2.
+choices: []

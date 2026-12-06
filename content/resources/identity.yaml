@@ -1,0 +1,55 @@
+id: identity
+name: Identity
+kind: account
+description: Who can sign in to the Nimbus console, and how.
+base_monthly: 0
+fields:
+  - id: mfa
+    label: MFA enforcement
+    type: enum
+    description: Require a second factor at sign-in.
+    change_hours: 4 # enrolling everyone takes chasing
+    default: "off"
+    options:
+      - { value: "off", label: "Off" }
+      - { value: admins, label: "Admins only" }
+      - { value: everyone, label: "Everyone" }
+    refs:
+      iso27001_2022: ["A.8.5"]
+      soc2: ["CC6.1"]
+      cis: ["6.5"]
+  - id: sso
+    label: Single sign-on
+    type: bool
+    description: Sign in with the company directory, so leavers lose access in one place.
+    change_hours: 12
+    default: false
+    options:
+      - { value: true, label: "On", cost_add: 120 }
+      - { value: false, label: "Off" }
+    refs:
+      iso27001_2022: ["A.5.16"]
+      cis: ["6.7"]
+  - id: admin_users
+    label: Admin users
+    type: int
+    description: Accounts with full administrator rights.
+    change_hours: 1
+    default: 5
+    min: 1
+    max: 10
+    refs:
+      iso27001_2022: ["A.8.2"]
+      soc2: ["CC6.3"]
+      cis: ["5.4"]
+  - id: password_policy
+    label: Password policy
+    type: enum
+    change_hours: 1
+    default: weak
+    options:
+      - { value: weak, label: "Weak (8 characters, no checks)" }
+      - { value: standard, label: "Standard (length and breached-password checks)" }
+    refs:
+      iso27001_2022: ["A.5.17"]
+      cis: ["5.2"]

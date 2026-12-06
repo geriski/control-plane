@@ -1,0 +1,9 @@
+id: nimbus_price_rise
+week: 7
+from: Nimbus — billing
+title: Changes to our pricing
+body: |
+  To continue investing in reliability and innovation, prices for all Nimbus services will rise by
+  **10%** from this week. No action is required.
+on_arrive: { price_multiplier: 1.1 }
+choices: []

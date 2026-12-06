@@ -1,0 +1,15 @@
+id: backup_restore_test
+name: Backup restore test
+description: Restore a recent backup to a scratch environment and check the data is usable.
+cadences: [none, monthly, quarterly]
+manual_hours: 6
+automation: { unlock_hours: 16, hours_per_run: 1 }
+outcome:
+  exception_when:
+    for_each: { type: database, require_any: { path: $.backup_retention, eq: "0" } }
+  pass_details: "Week {week}: latest backup restored to a scratch database; row counts and a sample of records checked."
+  exception_details: "Week {week}: restore test failed. At least one database has no backups to restore from."
+refs:
+  iso27001_2022: ["A.8.13"]
+  soc2: ["A1.3"]
+  cis: ["11.5"]

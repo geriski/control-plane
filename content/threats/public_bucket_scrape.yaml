@@ -1,0 +1,25 @@
+id: public_bucket_scrape
+name: Public bucket scraped
+headline: A security researcher emails to say they downloaded your customer exports from a public bucket
+exposed_when:
+  for_each:
+    type: bucket
+    require_any:
+      all:
+        - { path: $.public_access, eq: true }
+        - { path: $.classification, eq: customer_data }
+weekly_chance: 0.12
+modifiers:
+  - { when: { path: settings.config_scanning, eq: true }, multiply: 0.2, label: "Config scanning flagged the public bucket" }
+consequences: { cash: -15000, trust: { main: -20 } }
+postmortem:
+  summary: >
+    Customer data sat in a bucket that anyone on the internet could list and download.
+    Automated scanners look for exactly this, constantly; being small does not make you hard to find.
+  prevention: >
+    Block public access by default and classify buckets that hold customer data. Turn on config
+    scanning so a bucket that drifts to public is caught within the day, not found by a stranger.
+refs:
+  iso27001_2022: ["A.8.3", "A.5.23"]
+  soc2: ["CC6.1", "CC7.1"]
+  cis: ["3.3"]

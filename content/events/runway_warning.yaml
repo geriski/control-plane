@@ -1,0 +1,8 @@
+id: runway_warning
+when: { path: cash, lt: 50000 }
+from: Daniel Reeve — finance
+title: Cash is getting low
+body: |
+  We've dropped below £50,000 in the bank. At the current burn that doesn't last long. Please look at
+  the **Costs** screen before agreeing to anything expensive.
+choices: []

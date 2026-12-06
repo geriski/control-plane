@@ -1,0 +1,68 @@
+# Placeholder scenario adapted from common public tabletop-exercise themes
+# (departing employee with live access; misconfigured public storage; ransomware
+# advisories). Names are placeholders: check none match a real company before publishing.
+id: tabletop_drill
+name: Tabletop drill
+summary: A shorter, eight-week drill. A data analytics firm needs a clean audit for a retail client.
+briefing: |
+  **Fernway Analytics** builds sales dashboards for retailers. **Orchard Retail Group** will renew
+  their contract only if an audit at the end of week 8 comes back clean.
+
+  This drill is built from the classic tabletop exercises: an employee leaving with access, a storage
+  bucket someone left open, and a ransomware warning doing the rounds. Eight weeks, fewer hours, less
+  cash. Good for learning the controls before the main scenario.
+weeks: 8
+start:
+  cash: 70000
+  revenue_monthly: 15000
+  salaries_monthly: 20000
+  engineers: 2
+  hours_per_engineer: 25
+fat_finger_chance: 0.05
+drift_detected_when: { path: settings.config_scanning, eq: true }
+fat_fingers:
+  - { type: bucket, field: public_access, value: true, message: "{resource} was made public during a debugging session." }
+clients:
+  - { id: orchard, name: Orchard Retail Group, trust: 70, main: true, signed: true, revenue_monthly: 8000 }
+resources:
+  - id: analytics-exports
+    type: bucket
+    name: analytics-exports
+    client: orchard
+    fields: { public_access: true, classification: customer_data, region: eu-west }
+  - id: warehouse
+    type: database
+    name: warehouse
+    client: orchard
+    fields: { backup_retention: "7", region: eu-west }
+  - { id: identity, type: identity, name: Identity, fields: { mfa: admins, admin_users: 4 } }
+  - { id: network, type: network, name: Network, fields: { admin_access: allowlist } }
+  - { id: settings, type: settings, name: Account settings, fields: {} }
+processes:
+  access_review: none
+  backup_restore_test: none
+  patching: none
+  change_approval: none
+events:
+  - drill_briefing
+  - drill_leaver
+  - drill_open_bucket
+  - drill_ransomware_advisory
+  - drill_orchard_review
+threats:
+  - public_bucket_scrape
+  - credential_stuffing
+  - database_exploit
+  - leaver_access
+audit: orchard_audit
+documents: []
+audit_outcomes:
+  unqualified:
+    text: A clean opinion. Orchard renew for another year.
+    effects: { trust: { orchard: 10 } }
+  qualified:
+    text: A qualified opinion. Orchard renew, but want a remediation plan within a month.
+    effects: { trust: { orchard: -10 } }
+  adverse:
+    text: An adverse opinion. Orchard give notice.
+    effects: { drop_client: orchard, trust: { orchard: -40 } }

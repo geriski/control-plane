@@ -1,0 +1,31 @@
+id: settings
+name: Account settings
+kind: account
+description: Account-wide logging and monitoring.
+base_monthly: 0
+fields:
+  - id: log_retention
+    label: Log retention
+    type: enum
+    change_hours: 1
+    default: "7"
+    options:
+      - { value: "7", label: "7 days" }
+      - { value: "90", label: "90 days", cost_add: 90 }
+      - { value: "365", label: "365 days", cost_add: 300 }
+    refs:
+      iso27001_2022: ["A.8.15"]
+      soc2: ["CC7.2"]
+      cis: ["8.10"]
+  - id: config_scanning
+    label: Config scanning
+    type: bool
+    description: Continuously checks configuration and flags risky or unexpected changes.
+    change_hours: 2
+    default: false
+    options:
+      - { value: true, label: "On", cost_add: 240 }
+      - { value: false, label: "Off" }
+    refs:
+      iso27001_2022: ["A.8.9"]
+      soc2: ["CC7.1"]

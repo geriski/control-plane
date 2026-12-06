@@ -1,0 +1,22 @@
+id: leaver_access
+name: Leaver still has access
+headline: A former engineer's account was used to download data weeks after they left
+exposed_when:
+  all:
+    - { path: flags.engineer_left, eq: true }
+    - not: { evidence_within: { process: access_review, weeks: 8 } }
+weekly_chance: 0.1
+modifiers:
+  - { when: { path: identity.sso, eq: true }, multiply: 0.2, label: "Single sign-on removed access centrally" }
+consequences: { cash: -10000, trust: { main: -12 } }
+postmortem:
+  summary: >
+    When someone leaves, their accounts have to be removed everywhere. Nobody checked, so an account that
+    should have been closed was still live, and it was used.
+  prevention: >
+    Run access reviews on a regular cadence and tie accounts to a central directory (single sign-on) so
+    removing a leaver happens in one place.
+refs:
+  iso27001_2022: ["A.5.18", "A.6.5"]
+  soc2: ["CC6.2"]
+  cis: ["6.2"]

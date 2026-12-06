@@ -1,0 +1,18 @@
+id: drill_leaver
+week: 2
+from: People team
+title: An analyst has resigned
+body: |
+  One of our analysts resigned yesterday and finished today. Their manager mentions they were
+  "exporting a lot of reports" last week. Their accounts are still active.
+on_arrive:
+  flags: { engineer_left: true }
+choices:
+  - id: revoke
+    label: Remove their access everywhere today
+    hours: 3
+    effects: { flags: { engineer_left: false } }
+    result: Done. Without a central directory it took a while to find every account, but they're all closed.
+  - id: later
+    label: Add it to the to-do list
+    result: Their accounts stay open for now.

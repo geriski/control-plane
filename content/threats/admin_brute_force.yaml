@@ -1,0 +1,19 @@
+id: admin_brute_force
+name: Brute force on admin access
+headline: Someone guessed their way into the admin interface from the open internet
+exposed_when: { path: network.admin_access, eq: open }
+weekly_chance: 0.04
+modifiers:
+  - { when: { path: identity.mfa, ne: "off" }, multiply: 0.15, label: "MFA blocked most guessed logins" }
+  - { when: { path: identity.password_policy, eq: standard }, multiply: 0.5, label: "Standard password policy" }
+consequences: { cash: -12000, trust: { main: -12 } }
+postmortem:
+  summary: >
+    The admin interface was reachable from anywhere. Bots tried passwords around the clock until one worked.
+  prevention: >
+    Restrict admin access to allow-listed addresses or a VPN, and require MFA so a guessed password is not
+    enough on its own.
+refs:
+  iso27001_2022: ["A.8.20", "A.8.5"]
+  soc2: ["CC6.6"]
+  cis: [] # TODO verify

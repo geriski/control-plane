@@ -1,0 +1,34 @@
+id: sales_export_feature
+week: 4
+from: Tom Achebe — sales
+title: Kestrel want shipment exports
+body: |
+  Kestrel's operations team love the pilot. They've asked for a nightly export of their shipment
+  schedules they can pull from a bucket. If we can do it by **week 7**, they'll pay an extra
+  £1,500/month during the pilot.
+
+  You'd need a new storage bucket for it (Console → Create). It will hold Kestrel customer data,
+  so tag it that way.
+choices:
+  - id: build
+    label: We'll build it
+    hours: 4
+    effects: { trust: { kestrel: 5 } }
+    creates_task:
+      id: exports_bucket
+      title: Create a bucket for Kestrel's exports
+      description: A new bucket tagged with client Kestrel and classified as customer data.
+      deadline_week: 7
+      done_when:
+        for_each:
+          type: bucket
+          require_any:
+            all:
+              - { path: $.client, eq: kestrel }
+              - { path: $.classification, eq: customer_data }
+              - { path: $.id, ne: customer-exports }
+      on_miss: { trust: { kestrel: -10 } }
+      on_done: { revenue_monthly: 1500 }
+  - id: decline
+    label: Not this quarter
+    effects: { trust: { kestrel: -5 } }

@@ -1,0 +1,11 @@
+id: change_approval
+name: Change approval
+description: Every change gets a ticket and a second person's approval before it is made.
+cadences: [none, per_change]
+manual_hours: 1
+approver: "Priya Shah (CTO)"
+automation: { unlock_hours: 10, hours_per_run: 0.25 }
+refs:
+  iso27001_2022: ["A.8.32"]
+  soc2: ["CC8.1"]
+  cis: [] # TODO verify

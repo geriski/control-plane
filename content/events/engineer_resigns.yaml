@@ -1,0 +1,21 @@
+id: engineer_resigns
+week: 6
+from: Sam Okafor — engineering
+title: I'm resigning
+body: |
+  This is hard to write. I've accepted another offer and today is my last day: they need me to start
+  immediately. I'm sorry about the timing.
+
+  I've left my laptop with Priya. I think I still have a few Nimbus logins knocking about; you might want
+  to check.
+on_arrive:
+  capacity: -30
+  salaries_monthly: -5000
+  flags: { engineer_left: true }
+choices:
+  - id: contractor
+    label: "Hire a contractor (£7,000/month, 25h/week)"
+    hours: 2
+    effects: { capacity: 25, salaries_monthly: 7000 }
+  - id: manage
+    label: Manage with one engineer

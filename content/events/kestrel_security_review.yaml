@@ -1,0 +1,32 @@
+id: kestrel_security_review
+week: 10
+from: Kestrel Freight — information security
+title: Security questionnaire and review
+body: |
+  As part of onboarding, our security team has reviewed your environment against schedule 2 of the
+  contract. The results are below.
+checks:
+  - id: admin_mfa
+    label: MFA for all administrative access (schedule 2, 3.2)
+    passes_when: { path: identity.mfa, in: [admins, everyone] }
+    on_fail: { trust: { kestrel: -20 } }
+    fail_text: >
+      The contract required multi-factor authentication for all administrative access. It was in the
+      schedule, not in any email, and nobody had switched it on.
+    prevention: Read requirement documents in full and turn every "shall" into a tracked task.
+    refs:
+      iso27001_2022: ["A.8.5"]
+      cis: ["6.5"]
+  - id: log_retention
+    label: Security logs retained for at least 90 days (schedule 2, 4.1)
+    passes_when: { path: settings.log_retention, in: ["90", "365"] }
+    on_fail: { trust: { kestrel: -15 } }
+    fail_text: >
+      The contract required at least 90 days of security logs. With 7 days, any investigation into
+      something that happened last month would find nothing.
+    prevention: Set log retention to match your contractual and investigative needs, and check it against each new contract.
+    refs:
+      iso27001_2022: ["A.8.15"]
+      soc2: ["CC7.2"]
+      cis: ["8.10"]
+choices: []

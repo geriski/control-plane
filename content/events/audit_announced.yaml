@@ -1,0 +1,14 @@
+id: audit_announced
+week: 2
+from: Kestrel Freight — procurement
+title: Security audit before signature
+body: |
+  Thank you for the call last week. Before we sign, our policy requires an independent security audit
+  of your controls.
+
+  Margaret Vance of Halden & Rowe will carry out fieldwork at the end of **week 12**. The audit covers
+  **weeks 1 to 12**: she will want to see that your controls operated throughout that period, not just
+  that they exist on the day.
+
+  She will look at access reviews, change approval, encryption, backups, patching and MFA.
+choices: []

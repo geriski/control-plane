@@ -1,0 +1,25 @@
+id: drill_open_bucket
+week: 3
+when:
+  for_each:
+    type: bucket
+    require_any:
+      all:
+        - { path: $.public_access, eq: true }
+        - { path: $.classification, eq: customer_data }
+from: A security researcher
+title: Your bucket is open
+body: |
+  Hello. While scanning for misconfigured storage I found a bucket of yours that lists customer
+  sales exports to anyone. I haven't downloaded anything beyond confirming it. Please close it.
+choices:
+  - id: close
+    label: Thank them and close it now
+    hours: 1
+    effects:
+      set_fields:
+        - { resource: analytics-exports, field: public_access, value: false }
+    result: Closed within the hour, with no ticket. Worth checking whether anything else drifted.
+  - id: ignore
+    label: Ignore it, it's probably spam
+    effects: { trust: { orchard: -10 } }

@@ -1,0 +1,14 @@
+id: welcome
+week: 1
+from: Priya Shah — CTO
+title: Welcome aboard
+body: |
+  Glad you're here. Quick version: I built our Nimbus setup over a weekend two years ago and it shows.
+  Nothing has gone wrong *yet*.
+
+  Kestrel Freight want to sign a £14,000/month contract. That would double our revenue. Their
+  contract schedule is under **Documents**. Read it properly: their lawyers write long ones.
+
+  You have two engineers' worth of hours each week. Changes you queue in the **Console** happen at the
+  end of the week. Anything you don't use, you lose.
+choices: []

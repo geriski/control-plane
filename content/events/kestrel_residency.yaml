@@ -1,0 +1,30 @@
+id: kestrel_residency
+week: 3
+from: Kestrel Freight — procurement
+title: Data residency
+body: |
+  Following our legal review, all Kestrel customer data must be stored in UK regions by the end of
+  **week 8**. This is a contract condition (schedule 2, section 1).
+choices:
+  - id: accept
+    label: Agree to week 8
+    effects: { trust: { kestrel: 5 } }
+    creates_task:
+      id: residency
+      title: Move Kestrel data to UK regions
+      description: Every bucket and database holding Kestrel data must be in UK South.
+      deadline_week: 8
+      done_when:
+        for_each:
+          type: [bucket, database]
+          where: { path: $.client, eq: kestrel }
+          require: { path: $.region, eq: uk-south }
+      on_miss: { trust: { kestrel: -25 } }
+      prevention: Moving data between regions takes many engineer hours. Start early, and remember new resources default to US East.
+      refs:
+        iso27001_2022: ["A.5.34"] # TODO verify
+  - id: negotiate
+    label: Ask for week 11 instead
+    hours: 2
+    effects: { trust: { kestrel: -5 } }
+    creates_task: { ref: residency, deadline_week: 11 }

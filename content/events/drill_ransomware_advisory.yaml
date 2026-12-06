@@ -1,0 +1,8 @@
+id: drill_ransomware_advisory
+week: 4
+from: Industry security bulletin
+title: Ransomware targeting exposed databases
+body: |
+  A ransomware group is exploiting a published vulnerability in unpatched database servers reachable
+  from the internet. Organisations should patch immediately and restrict database exposure.
+choices: []

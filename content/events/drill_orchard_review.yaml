@@ -1,0 +1,24 @@
+id: drill_orchard_review
+week: 7
+from: Orchard Retail Group — vendor risk
+title: Pre-audit review
+body: |
+  Ahead of the audit, we've run our standard vendor checks.
+checks:
+  - id: mfa_everyone
+    label: MFA enforced for every user
+    passes_when: { path: identity.mfa, eq: everyone }
+    on_fail: { trust: { orchard: -10 } }
+    fail_text: Orchard's vendor policy requires MFA for every account, not just administrators. Analysts can export customer data too.
+    prevention: Enforce MFA for everyone who can reach customer data, not only administrators.
+    refs:
+      iso27001_2022: ["A.8.5"]
+  - id: backups
+    label: Database backups retained for at least 7 days
+    passes_when: { for_each: { type: database, require: { path: $.backup_retention, in: ["7", "35"] } } }
+    on_fail: { trust: { orchard: -10 } }
+    fail_text: Without backups, a single bad night means losing customer data for good.
+    prevention: Keep backups and test restoring them.
+    refs:
+      iso27001_2022: ["A.8.13"]
+choices: []

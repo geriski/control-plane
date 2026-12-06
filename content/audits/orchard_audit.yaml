@@ -1,0 +1,33 @@
+id: orchard_audit
+name: Vendor security audit
+auditor: margaret
+period: { from_week: 1, to_week: 8 }
+announce_week: 1
+fieldwork_week: 8
+tests:
+  - control: access_review
+    type: periodic_evidence
+    required_cadence: monthly
+    sample_size: 2
+    expand_on_exception: 0
+  - control: change_approval
+    type: population_sample
+    population: change_records
+    sample_size: 2
+    expand_on_exception: 1
+  - control: backup_restore_test
+    type: periodic_evidence
+    required_cadence: quarterly
+    sample_size: 1
+  - control: no_public_customer_data
+    name: No public customer data
+    type: config_inspection
+    description: no bucket holding customer data is publicly accessible
+    check:
+      for_each:
+        type: bucket
+        where: { path: $.classification, eq: customer_data }
+        require: { path: $.public_access, eq: false }
+    refs:
+      iso27001_2022: ["A.8.3"]
+      soc2: ["CC6.1"]

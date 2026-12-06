@@ -1,0 +1,84 @@
+id: first_enterprise_client
+name: First enterprise client
+summary: Brightloop, a six-person scheduling start-up, needs to pass a security audit to land its first big contract.
+briefing: |
+  You've just joined **Brightloop**, a six-person B2B scheduling company, to look after its cloud
+  infrastructure on Nimbus. The CTO built it over a weekend: public buckets, no MFA, admin access open
+  to the internet, a single-zone database with no backups, no encryption and 7-day logs.
+
+  **Kestrel Freight** will sign a £14,000/month contract if you pass a security audit at the end of
+  week 12 and meet their contract requirements.
+
+  You have 12 weeks and 60 engineer hours a week. You can't fix everything. Choose.
+weeks: 12
+start:
+  cash: 120000
+  revenue_monthly: 9000
+  salaries_monthly: 24000
+  engineers: 2
+  hours_per_engineer: 30
+fat_finger_chance: 0.03
+drift_detected_when: { path: settings.config_scanning, eq: true }
+fat_fingers:
+  - { type: bucket, field: public_access, value: true, message: "{resource} was made public while its settings were being edited." }
+  - { type: database, field: backup_retention, value: "0", message: "Backups on {resource} were switched off by a mistyped form." }
+  - { type: network, field: admin_access, value: open, message: "Admin access was opened to the internet while debugging." }
+clients:
+  - { id: kestrel, name: Kestrel Freight, trust: 60, main: true, signed: false, revenue_monthly: 14000 }
+resources:
+  - id: customer-exports
+    type: bucket
+    name: customer-exports
+    client: kestrel
+    fields: { public_access: true, classification: customer_data }
+  - id: web-assets
+    type: bucket
+    name: web-assets
+    fields: { public_access: true, classification: public }
+  - id: core-db
+    type: database
+    name: core-db
+    client: kestrel
+    fields: {}
+  - { id: identity, type: identity, name: Identity, fields: {} }
+  - { id: network, type: network, name: Network, fields: {} }
+  - { id: settings, type: settings, name: Account settings, fields: {} }
+processes:
+  access_review: none
+  backup_restore_test: none
+  patching: none
+  change_approval: none
+  key_rotation: none
+events:
+  - welcome
+  - audit_announced
+  - kestrel_residency
+  - sales_export_feature
+  - marketing_site
+  - engineer_resigns
+  - nimbus_price_rise
+  - support_export_request
+  - kestrel_security_review
+  - auditor_request_list
+  - runway_warning
+  - incident_kestrel_call
+threats:
+  - public_bucket_scrape
+  - credential_stuffing
+  - database_exploit
+  - admin_brute_force
+  - leaver_access
+  - zone_outage
+audit: kestrel_type2
+documents:
+  - { id: kestrel-contract, title: "Kestrel Freight — contract schedule 2" }
+audit_outcomes:
+  unqualified:
+    text: A clean opinion. Kestrel Freight sign the contract.
+    effects: { sign_client: kestrel, trust: { kestrel: 10 } }
+  qualified:
+    text: A qualified opinion. Kestrel Freight sign, with a remediation deadline written into the contract.
+    effects: { sign_client: kestrel, trust: { kestrel: -10 } }
+  adverse:
+    text: An adverse opinion. Kestrel Freight walk away.
+    effects: { drop_client: kestrel, trust: { kestrel: -40 } }

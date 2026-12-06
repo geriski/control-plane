@@ -1,0 +1,16 @@
+id: support_export_request
+week: 8
+from: Support queue
+title: Customer asks for all their data
+body: |
+  A long-standing small customer is leaving and has asked for a full export of their data, as their
+  contract allows. It's a manual job: about 3 hours.
+choices:
+  - id: do_it
+    label: Do the export
+    hours: 3
+    result: The customer leaves on good terms and posts a kind review.
+  - id: delay
+    label: Tell them it'll take a few weeks
+    effects: { revenue_monthly: -400 }
+    result: They complain publicly. Two other small customers ask awkward questions; one leaves.

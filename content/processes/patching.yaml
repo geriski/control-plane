@@ -1,0 +1,14 @@
+id: patching
+name: Patching
+description: Apply security patches to databases in a maintenance window.
+cadences: [none, monthly, quarterly]
+manual_hours: 5
+automation: { unlock_hours: 12, hours_per_run: 0.5 }
+outcome:
+  pass_details: "Week {week}: all databases patched to the current level."
+run_effects:
+  - { type: database, field: patch_level, value: current }
+refs:
+  iso27001_2022: ["A.8.8"]
+  soc2: ["CC7.1"]
+  cis: ["7.3", "7.4"]
