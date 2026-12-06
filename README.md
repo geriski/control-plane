@@ -35,3 +35,8 @@ Requires Node 23.6 or later (scripts use Node's built-in TypeScript support).
 Pushing to `main` runs `.github/workflows/deploy.yml`: lint, typecheck, tests, content validation
 and build, then deploys `dist/` to GitHub Pages. Pull requests run the same checks without deploying.
 One-time setup on GitHub: **Settings → Pages → Source: GitHub Actions**.
+
+## Licence
+
+Code: MIT (see [LICENSE](LICENSE)). Game content in `content/`: CC BY-SA 4.0 (see
+[content/LICENSE](content/LICENSE)).
