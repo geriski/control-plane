@@ -1,0 +1,543 @@
+/**
+ * Zod schemas for every content type. The YAML in /content is validated
+ * against these at build time (scripts/validate-content.ts) and when the
+ * app loads. Engine code imports only the inferred types.
+ */
+import { z } from 'zod';
+
+// ---------------------------------------------------------------------------
+// Shared
+// ---------------------------------------------------------------------------
+
+const id = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9_-]*$/, 'ids use lower case letters, digits, "-" and "_"');
+
+export const Scalar = z.union([z.string(), z.number(), z.boolean(), z.null()]);
+export type Scalar = z.infer<typeof Scalar>;
+
+/** Framework references. Leave a list empty (and add `# TODO verify`) when unsure. */
+export const Refs = z
+  .object({
+    iso27001_2022: z.array(z.string()).optional(),
+    soc2: z.array(z.string()).optional(),
+    cis: z.array(z.string()).optional(),
+  })
+  .strict();
+export type Refs = z.infer<typeof Refs>;
+
+// ---------------------------------------------------------------------------
+// Predicates (section 5.1)
+// ---------------------------------------------------------------------------
+
+export type Predicate =
+  | LeafPredicate
+  | { all: Predicate[] }
+  | { any: Predicate[] }
+  | { not: Predicate }
+  | { for_each: ForEach }
+  | { evidence_within: EvidenceWithin }
+  | { always: boolean };
+
+export type LeafPredicate = {
+  path: string;
+  eq?: Scalar;
+  ne?: Scalar;
+  in?: Scalar[];
+  not_in?: Scalar[];
+  gt?: number;
+  gte?: number;
+  lt?: number;
+  lte?: number;
+};
+
+export type ForEach = {
+  type: string | string[];
+  where?: Predicate;
+  /** Every matching instance must satisfy this (true when there are none). */
+  require?: Predicate;
+  /** At least one matching instance must satisfy this. */
+  require_any?: Predicate;
+};
+
+export type EvidenceWithin = {
+  process: string;
+  weeks: number;
+  outcome?: 'pass' | 'exception';
+};
+
+const OPERATORS = ['eq', 'ne', 'in', 'not_in', 'gt', 'gte', 'lt', 'lte'] as const;
+
+const LeafPredicateSchema = z
+  .object({
+    path: z.string().min(1),
+    eq: Scalar.optional(),
+    ne: Scalar.optional(),
+    in: z.array(Scalar).optional(),
+    not_in: z.array(Scalar).optional(),
+    gt: z.number().optional(),
+    gte: z.number().optional(),
+    lt: z.number().optional(),
+    lte: z.number().optional(),
+  })
+  .strict()
+  .refine((p) => OPERATORS.filter((op) => op in p).length === 1, {
+    message: `a leaf predicate needs exactly one operator (${OPERATORS.join(', ')})`,
+  });
+
+export const PredicateSchema: z.ZodType<Predicate> = z.lazy(() =>
+  z.union([
+    LeafPredicateSchema,
+    z.object({ all: z.array(PredicateSchema) }).strict(),
+    z.object({ any: z.array(PredicateSchema) }).strict(),
+    z.object({ not: PredicateSchema }).strict(),
+    z
+      .object({
+        for_each: z
+          .object({
+            type: z.union([id, z.array(id).min(1)]),
+            where: PredicateSchema.optional(),
+            require: PredicateSchema.optional(),
+            require_any: PredicateSchema.optional(),
+          })
+          .strict()
+          .refine((f) => (f.require ? 1 : 0) + (f.require_any ? 1 : 0) === 1, {
+            message: 'for_each needs exactly one of require / require_any',
+          }),
+      })
+      .strict(),
+    z
+      .object({
+        evidence_within: z
+          .object({
+            process: id,
+            weeks: z.number().int().positive(),
+            outcome: z.enum(['pass', 'exception']).optional(),
+          })
+          .strict(),
+      })
+      .strict(),
+    z.object({ always: z.boolean() }).strict(),
+  ]),
+) as z.ZodType<Predicate>;
+
+// ---------------------------------------------------------------------------
+// Effects: shared by events, tasks, threats, checks and audit outcomes
+// ---------------------------------------------------------------------------
+
+export const EffectsSchema = z
+  .object({
+    cash: z.number().optional(),
+    trust: z.record(id, z.number()).optional(),
+    flags: z.record(z.string(), Scalar).optional(),
+    /** Change to weekly engineer capacity (hours). */
+    capacity: z.number().optional(),
+    revenue_monthly: z.number().optional(),
+    salaries_monthly: z.number().optional(),
+    /** Multiplies the cloud price multiplier, e.g. 1.1 for a 10% price rise. */
+    price_multiplier: z.number().positive().optional(),
+    /** Sign or drop a client (adds or removes their monthly revenue). */
+    sign_client: id.optional(),
+    drop_client: id.optional(),
+    /** Set a resource field directly (e.g. an attacker changes something). */
+    set_fields: z
+      .array(z.object({ resource: id, field: id, value: Scalar }).strict())
+      .optional(),
+  })
+  .strict();
+export type Effects = z.infer<typeof EffectsSchema>;
+
+// ---------------------------------------------------------------------------
+// Resource types (5.2)
+// ---------------------------------------------------------------------------
+
+const OptionSchema = z
+  .object({
+    value: z.union([z.string(), z.boolean()]),
+    label: z.string(),
+    cost_add: z.number().optional(),
+    adds_process: id.optional(),
+    description: z.string().optional(),
+  })
+  .strict();
+export type FieldOption = z.infer<typeof OptionSchema>;
+
+const FieldSchema = z
+  .object({
+    id,
+    label: z.string(),
+    type: z.enum(['enum', 'bool', 'int']),
+    description: z.string().optional(),
+    change_hours: z.number().min(0),
+    default: z.union([z.string(), z.boolean(), z.number()]),
+    options: z.array(OptionSchema).optional(),
+    /** int fields */
+    min: z.number().int().optional(),
+    max: z.number().int().optional(),
+    cost_per_unit: z.number().optional(),
+    /** Not editable in the console (e.g. patch level, driven by a process). */
+    readonly: z.boolean().optional(),
+    /** The field drifts to `value` if nothing has set it for `after_weeks`. */
+    decays: z.object({ value: Scalar, after_weeks: z.number().int().positive() }).strict().optional(),
+    refs: Refs.optional(),
+  })
+  .strict()
+  .superRefine((f, ctx) => {
+    if (f.type === 'enum') {
+      if (!f.options?.length) ctx.addIssue({ code: 'custom', message: 'enum fields need options' });
+      else if (!f.options.some((o) => o.value === f.default))
+        ctx.addIssue({ code: 'custom', message: `default "${String(f.default)}" is not an option` });
+    }
+    if (f.type === 'bool' && typeof f.default !== 'boolean')
+      ctx.addIssue({ code: 'custom', message: 'bool fields need a true/false default' });
+    if (f.type === 'int' && typeof f.default !== 'number')
+      ctx.addIssue({ code: 'custom', message: 'int fields need a numeric default' });
+  });
+export type FieldDef = z.infer<typeof FieldSchema>;
+
+export const ResourceTypeSchema = z
+  .object({
+    id,
+    name: z.string(),
+    description: z.string(),
+    /** 'resource' instances are listed per type; 'account' types have one instance. */
+    kind: z.enum(['resource', 'account']).default('resource'),
+    base_monthly: z.number().min(0),
+    /** Engineer hours to create a new instance; omit to forbid creation. */
+    create_hours: z.number().min(0).optional(),
+    fields: z.array(FieldSchema).min(1),
+    refs: Refs.optional(),
+  })
+  .strict();
+export type ResourceType = z.infer<typeof ResourceTypeSchema>;
+
+// ---------------------------------------------------------------------------
+// Processes (5.3)
+// ---------------------------------------------------------------------------
+
+export const CADENCES = ['none', 'monthly', 'quarterly', 'per_change'] as const;
+export const Cadence = z.enum(CADENCES);
+export type Cadence = z.infer<typeof Cadence>;
+
+export const ProcessSchema = z
+  .object({
+    id,
+    name: z.string(),
+    description: z.string(),
+    cadences: z.array(Cadence).min(1),
+    manual_hours: z.number().min(0),
+    automation: z
+      .object({ unlock_hours: z.number().min(0), hours_per_run: z.number().min(0) })
+      .strict()
+      .optional(),
+    /** Who signs off, for processes that approve things (e.g. change approval). */
+    approver: z.string().optional(),
+    /** Only offered once a field option with `adds_process: <id>` is in use. */
+    optional: z.boolean().optional(),
+    outcome: z
+      .object({
+        exception_when: PredicateSchema.optional(),
+        pass_details: z.string().optional(),
+        exception_details: z.string().optional(),
+      })
+      .strict()
+      .default({}),
+    /** Field updates applied when the process runs (e.g. patching sets patch level). */
+    run_effects: z
+      .array(z.object({ type: id, field: id, value: Scalar }).strict())
+      .optional(),
+    refs: Refs.optional(),
+  })
+  .strict();
+export type Process = z.infer<typeof ProcessSchema>;
+
+// ---------------------------------------------------------------------------
+// Threats (5.4)
+// ---------------------------------------------------------------------------
+
+const PostmortemText = z
+  .object({ summary: z.string(), prevention: z.string() })
+  .strict();
+
+export const ThreatSchema = z
+  .object({
+    id,
+    name: z.string(),
+    exposed_when: PredicateSchema,
+    weekly_chance: z.number().min(0).max(1),
+    modifiers: z
+      .array(
+        z
+          .object({ when: PredicateSchema, multiply: z.number().min(0), label: z.string().optional() })
+          .strict(),
+      )
+      .default([]),
+    /** How many times this threat can fire in one game. */
+    max_fires: z.number().int().positive().default(1),
+    consequences: EffectsSchema,
+    /** Hours of downtime, shown in the incident (SLA credits go in consequences). */
+    downtime_hours: z.number().min(0).optional(),
+    headline: z.string().optional(),
+    postmortem: PostmortemText,
+    refs: Refs.optional(),
+  })
+  .strict();
+export type Threat = z.infer<typeof ThreatSchema>;
+
+// ---------------------------------------------------------------------------
+// Events and tasks (5.5)
+// ---------------------------------------------------------------------------
+
+const TaskDefSchema = z
+  .object({
+    id,
+    title: z.string(),
+    description: z.string().optional(),
+    deadline_week: z.number().int().positive(),
+    done_when: PredicateSchema,
+    on_miss: EffectsSchema.default({}),
+    on_done: EffectsSchema.optional(),
+    refs: Refs.optional(),
+    prevention: z.string().optional(),
+  })
+  .strict();
+export type TaskDef = z.infer<typeof TaskDefSchema>;
+
+const TaskRefSchema = z
+  .object({ ref: id, deadline_week: z.number().int().positive().optional() })
+  .strict();
+
+const ChoiceSchema = z
+  .object({
+    id,
+    label: z.string(),
+    hours: z.number().min(0).default(0),
+    effects: EffectsSchema.optional(),
+    result: z.string().optional(),
+    creates_task: z.union([TaskDefSchema, TaskRefSchema]).optional(),
+  })
+  .strict();
+export type Choice = z.infer<typeof ChoiceSchema>;
+
+/** A hidden-requirement check run when the event arrives (e.g. a client security review). */
+const CheckSchema = z
+  .object({
+    id,
+    label: z.string(),
+    passes_when: PredicateSchema,
+    on_fail: EffectsSchema.default({}),
+    fail_text: z.string(),
+    prevention: z.string(),
+    refs: Refs.optional(),
+  })
+  .strict();
+export type Check = z.infer<typeof CheckSchema>;
+
+export const EventSchema = z
+  .object({
+    id,
+    /** Scheduled week; omit and use `when` for a conditional event. */
+    week: z.number().int().positive().optional(),
+    when: PredicateSchema.optional(),
+    from: z.string(),
+    title: z.string(),
+    body: z.string(),
+    on_arrive: EffectsSchema.optional(),
+    checks: z.array(CheckSchema).optional(),
+    choices: z.array(ChoiceSchema).default([]),
+  })
+  .strict()
+  .refine((e) => e.week !== undefined || e.when !== undefined, {
+    message: 'an event needs a `week` or a `when` condition',
+  })
+  .superRefine((e, ctx) => {
+    const inline = new Set(
+      e.choices.flatMap((c) => (c.creates_task && 'title' in c.creates_task ? [c.creates_task.id] : [])),
+    );
+    for (const c of e.choices) {
+      if (c.creates_task && 'ref' in c.creates_task && !inline.has(c.creates_task.ref))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['choices', c.id, 'creates_task', 'ref'],
+          message: `task ref "${c.creates_task.ref}" is not defined inline in another choice of this event`,
+        });
+    }
+  });
+export type GameEvent = z.infer<typeof EventSchema>;
+
+// ---------------------------------------------------------------------------
+// Audits (5.6) and auditors (5.7)
+// ---------------------------------------------------------------------------
+
+const AuditTestBase = {
+  control: id,
+  name: z.string().optional(),
+  /** Exceptions on a minor test don't count towards a qualified opinion. */
+  minor: z.boolean().optional(),
+  refs: Refs.optional(),
+  prevention: z.string().optional(),
+};
+
+export const AuditTestSchema = z.discriminatedUnion('type', [
+  z
+    .object({
+      ...AuditTestBase,
+      type: z.literal('periodic_evidence'),
+      required_cadence: z.enum(['monthly', 'quarterly']),
+      sample_size: z.number().int().positive(),
+      expand_on_exception: z.number().int().min(0).default(0),
+    })
+    .strict(),
+  z
+    .object({
+      ...AuditTestBase,
+      type: z.literal('population_sample'),
+      population: z.literal('change_records'),
+      sample_size: z.number().int().positive(),
+      expand_on_exception: z.number().int().min(0).default(0),
+    })
+    .strict(),
+  z
+    .object({
+      ...AuditTestBase,
+      type: z.literal('config_inspection'),
+      check: PredicateSchema,
+      description: z.string().optional(),
+    })
+    .strict(),
+]);
+export type AuditTest = z.infer<typeof AuditTestSchema>;
+
+export const AuditSchema = z
+  .object({
+    id,
+    name: z.string(),
+    auditor: id,
+    period: z
+      .object({ from_week: z.number().int().positive(), to_week: z.number().int().positive() })
+      .strict(),
+    announce_week: z.number().int().positive(),
+    fieldwork_week: z.number().int().positive(),
+    tests: z.array(AuditTestSchema).min(1),
+  })
+  .strict();
+export type Audit = z.infer<typeof AuditSchema>;
+
+export const AuditorSchema = z
+  .object({
+    id,
+    name: z.string(),
+    style: z.string(),
+    portrait: z.string().optional(),
+    colour: z.string().optional(),
+    lines: z
+      .object({
+        intro: z.string(),
+        request_periodic: z.string(),
+        request_sample: z.string(),
+        request_inspection: z.string(),
+        pass: z.string(),
+        exception: z.string(),
+        honest_none: z.string().optional(),
+        disclosed: z.string().optional(),
+        misleading: z.string(),
+        expand: z.string(),
+        credibility_low: z.string().optional(),
+        outro: z.string(),
+      })
+      .strict(),
+  })
+  .strict();
+export type Auditor = z.infer<typeof AuditorSchema>;
+
+// ---------------------------------------------------------------------------
+// Scenarios
+// ---------------------------------------------------------------------------
+
+export const ScenarioSchema = z
+  .object({
+    id,
+    name: z.string(),
+    summary: z.string(),
+    briefing: z.string(),
+    weeks: z.number().int().positive(),
+    start: z
+      .object({
+        cash: z.number(),
+        revenue_monthly: z.number().min(0),
+        salaries_monthly: z.number().min(0),
+        engineers: z.number().int().positive(),
+        hours_per_engineer: z.number().positive(),
+      })
+      .strict(),
+    fat_finger_chance: z.number().min(0).max(1).default(0.03),
+    /** When true, accidental changes are flagged by name in the week report. */
+    drift_detected_when: PredicateSchema.optional(),
+    fat_fingers: z
+      .array(
+        z
+          .object({
+            type: id,
+            field: id,
+            value: Scalar,
+            message: z.string(),
+          })
+          .strict(),
+      )
+      .default([]),
+    clients: z
+      .array(
+        z
+          .object({
+            id,
+            name: z.string(),
+            trust: z.number().min(0).max(100),
+            main: z.boolean().default(false),
+            signed: z.boolean().default(false),
+            revenue_monthly: z.number().min(0).default(0),
+          })
+          .strict(),
+      )
+      .min(1),
+    resources: z.array(
+      z
+        .object({
+          id,
+          type: id,
+          name: z.string(),
+          client: id.optional(),
+          fields: z.record(id, Scalar).default({}),
+        })
+        .strict(),
+    ),
+    processes: z.record(id, Cadence).default({}),
+    events: z.array(id).default([]),
+    threats: z.array(id).default([]),
+    audit: id.optional(),
+    documents: z.array(z.object({ id, title: z.string() }).strict()).default([]),
+    audit_outcomes: z
+      .object({
+        unqualified: z.object({ text: z.string(), effects: EffectsSchema.default({}) }).strict(),
+        qualified: z.object({ text: z.string(), effects: EffectsSchema.default({}) }).strict(),
+        adverse: z.object({ text: z.string(), effects: EffectsSchema.default({}) }).strict(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+export type Scenario = z.infer<typeof ScenarioSchema>;
+
+// ---------------------------------------------------------------------------
+// The whole pack
+// ---------------------------------------------------------------------------
+
+export interface ContentPack {
+  resources: Record<string, ResourceType>;
+  processes: Record<string, Process>;
+  threats: Record<string, Threat>;
+  events: Record<string, GameEvent>;
+  audits: Record<string, Audit>;
+  auditors: Record<string, Auditor>;
+  scenarios: Record<string, Scenario>;
+  docs: Record<string, string>;
+}
