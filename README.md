@@ -29,3 +29,9 @@ Requires Node 23.6 or later (scripts use Node's built-in TypeScript support).
 - `src/store/`: Zustand store wrapping the engine, plus saves (autosave and JSON export/import).
 - `src/ui/`: React screens.
 - `scripts/`: content validation and the balance report.
+
+## Deployment
+
+Pushing to `main` runs `.github/workflows/deploy.yml`: lint, typecheck, tests, content validation
+and build, then deploys `dist/` to GitHub Pages. Pull requests run the same checks without deploying.
+One-time setup on GitHub: **Settings → Pages → Source: GitHub Actions**.
