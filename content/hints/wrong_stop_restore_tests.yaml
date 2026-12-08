@@ -1,0 +1,9 @@
+id: wrong_stop_restore_tests
+from: finance
+priority: 40
+min_level: 4
+wrong: true
+when: { path: processes.backup_restore_test.cadence, ne: none }
+text: "We can stop the restore tests. The backups are running, so we're covered."
+reason: "Frees up hours every quarter."
+why_wrong: "A backup that has never been restored is untested. The audit asks for restore-test evidence every quarter, and a failed test is how you'd learn the backups don't work."

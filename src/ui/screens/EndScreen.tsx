@@ -1,7 +1,8 @@
 import { Fragment } from 'react';
-import { describeDifficulty, difficultyOf, money } from '../../engine/index.ts';
+import { auditFindings, describeDifficulty, difficultyOf, money } from '../../engine/index.ts';
 import { content, useGame } from '../../store/game.ts';
 import { Badge, Button, Card, CardHeader, Empty, ScreenTitle } from '../components.tsx';
+import { FindingCard } from '../learning.tsx';
 
 const OPINION = {
   unqualified: { label: 'Unqualified opinion', sub: 'Clean', tone: 'good' as const },
@@ -97,6 +98,8 @@ export function EndScreen() {
           </dl>
         </Card>
       )}
+      <AuditReport />
+      <AdviceReview />
       <Card className="mt-6 overflow-hidden">
         <CardHeader title="Post-mortems" />
         {game.postmortems.length === 0 ? (
@@ -120,5 +123,76 @@ export function EndScreen() {
         )}
       </Card>
     </div>
+  );
+}
+
+/** The auditor's write-up: each control, its Annex A mapping and how good the evidence was. */
+function AuditReport() {
+  const game = useGame((s) => s.game);
+  if (!game?.audit) return null;
+  const findings = auditFindings(game, content);
+  if (!findings.length) return null;
+  const auditor = content.auditors[content.audits[game.audit.auditId]!.auditor]!;
+  const count = (g: string) => findings.filter((f) => f.grade === g).length;
+  return (
+    <Card className="mt-6 overflow-hidden">
+      <CardHeader
+        title={`${auditor.name}'s report`}
+        aside={
+          <span className="flex gap-1.5">
+            <Badge tone="good">{count('strong')} strong</Badge>
+            <Badge tone="warn">{count('weak')} weak</Badge>
+            <Badge tone="bad">{count('missing')} missing</Badge>
+          </span>
+        }
+      />
+      <p className="px-4 pt-3 text-sm text-slate-500">
+        Each control she tested, the ISO 27001 Annex A control it maps to, and how good your
+        evidence was. Annex A titles are short forms; check them against the standard.
+      </p>
+      <ul className="divide-y divide-slate-100">
+        {findings.map((f) => (
+          <FindingCard key={f.testIndex} finding={f} />
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+/** Every hint the team gave, with the wrong ones revealed. */
+function AdviceReview() {
+  const game = useGame((s) => s.game);
+  const hints = game?.hints ?? [];
+  if (!hints.length) return null;
+  const wrong = hints.filter((h) => h.wrong).length;
+  return (
+    <Card className="mt-6 overflow-hidden">
+      <CardHeader
+        title="Advice you were given"
+        aside={
+          <span className="text-xs text-slate-500">
+            {wrong ? `${wrong} of ${hints.length} were wrong` : 'All of it was sound'}
+          </span>
+        }
+      />
+      <ul className="divide-y divide-slate-100">
+        {hints.map((h) => {
+          const hint = content.hints[h.hintId];
+          if (!hint) return null;
+          return (
+            <li key={h.hintId} className="space-y-1 px-4 py-3 text-sm">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs text-slate-500">
+                  Week {h.week} · {h.from}
+                </span>
+                <Badge tone={h.wrong ? 'bad' : 'good'}>{h.wrong ? 'Wrong' : 'Sound'}</Badge>
+              </div>
+              <p className="text-slate-800">{hint.text}</p>
+              <p className="text-slate-500">{h.wrong ? hint.why_wrong : hint.reason}</p>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
   );
 }

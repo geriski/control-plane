@@ -16,8 +16,10 @@ import { produce } from 'immer';
 import type { ContentPack } from '../content/schemas.ts';
 import { startAuditDraft } from './audit.ts';
 import { applyChange, defaultFields } from './changes.ts';
+import { unlockConcepts } from './concepts.ts';
 import { cloudBill, monthlyRevenue } from './costs.ts';
 import { deliverEvents, checkTasks } from './events.ts';
+import { offerHints } from './hints.ts';
 import { evaluate, instancesOf } from './predicates.ts';
 import { runDueProcesses, scheduleDueProcesses } from './processes.ts';
 import { applyEffects } from './effects.ts';
@@ -107,6 +109,8 @@ export function newGame(
     log: [],
     audit: null,
     auditResult: null,
+    hints: [],
+    concepts: [],
     gameOver: null,
     counter: 0,
   };
@@ -147,6 +151,8 @@ function startOfWeek(state: GameState, content: ContentPack): void {
   state.hoursSpent = 0;
   deliverEvents(state, content);
   scheduleDueProcesses(state, content);
+  offerHints(state, content);
+  unlockConcepts(state, content, 'week');
 }
 
 function applyPending(state: GameState, content: ContentPack, rng: Rng): void {

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { content, useGame, type Screen } from '../store/game.ts';
 import { downloadSave } from '../store/save.ts';
 import { Badge, Button, cx } from './components.tsx';
+import { ConceptModal } from './learning.tsx';
 import { TopBar } from './TopBar.tsx';
 import { AuditRoom } from './screens/AuditRoom.tsx';
 import { ConsoleScreen } from './screens/Console.tsx';
@@ -10,6 +11,7 @@ import { DebugScreen } from './screens/Debug.tsx';
 import { DocumentsScreen } from './screens/Documents.tsx';
 import { EndScreen } from './screens/EndScreen.tsx';
 import { EvidenceScreen } from './screens/Evidence.tsx';
+import { GlossaryScreen } from './screens/Glossary.tsx';
 import { InboxScreen } from './screens/Inbox.tsx';
 import { PostmortemsScreen } from './screens/Postmortems.tsx';
 import { ProcessesScreen } from './screens/Processes.tsx';
@@ -29,6 +31,7 @@ export function App() {
         </main>
       </div>
       <WeekReportModal />
+      <ConceptModal />
       <Toast />
     </div>
   );
@@ -46,6 +49,7 @@ function CurrentScreen() {
     postmortems: PostmortemsScreen,
     audit: AuditRoom,
     end: EndScreen,
+    glossary: GlossaryScreen,
     debug: DebugScreen,
   };
   const Comp = screens[screen];
@@ -66,6 +70,7 @@ function Nav() {
     { id: 'costs', label: 'Costs' },
     { id: 'evidence', label: 'Evidence locker' },
     { id: 'postmortems', label: 'Post-mortems', badge: game.postmortems.length },
+    { id: 'glossary', label: 'Glossary', badge: game.concepts?.length },
     { id: 'audit', label: 'Audit room', show: game.phase !== 'playing' && !!game.audit },
     { id: 'end', label: 'Results', show: game.phase === 'ended' },
   ];
@@ -88,7 +93,13 @@ function Nav() {
               >
                 {i.label}
                 {!!i.badge && (
-                  <Badge tone={i.id === 'postmortems' ? 'bad' : 'accent'}>{i.badge}</Badge>
+                  <Badge
+                    tone={
+                      i.id === 'postmortems' ? 'bad' : i.id === 'glossary' ? 'neutral' : 'accent'
+                    }
+                  >
+                    {i.badge}
+                  </Badge>
                 )}
               </button>
             </li>

@@ -3,6 +3,8 @@ number: 3
 name: Temptations
 summary: Services you don't need, the full Annex A process list (including the low-value ones) and three surprises from the outside world.
 weeks: { min: 10, max: 12 }
+# Sparser: one hint a week, still with the reasoning.
+hints: { every_weeks: 1, per_week: 1, reasons: true, wrong_chance: 0 }
 unlocks:
   resources:
     - function_app

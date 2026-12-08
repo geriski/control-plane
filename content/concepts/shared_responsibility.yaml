@@ -1,0 +1,13 @@
+id: shared_responsibility
+term: "Shared responsibility"
+order: 1
+triggers:
+  when: { path: week, gte: 1 }
+short: "The cloud provider secures the cloud itself. Everything you put in it, and how you configure it, is yours to secure."
+body: |
+  Nimbus runs the data centres, the hardware and the services underneath. It does not decide whether your bucket is public, who has admin rights or whether backups are on. Most cloud breaches are not the provider failing: they are a setting the customer left open.
+
+  The split moves with the service. The more managed the service, the more the provider looks after (patching a managed database, say), but access, data and configuration always stay with you.
+in_game: "Every field in the console is on your side of the line. Incidents in this game come from your settings, not from Nimbus failing, except when the outside world intervenes."
+refs:
+  iso27001_2022: ["A.5.23"] # TODO verify

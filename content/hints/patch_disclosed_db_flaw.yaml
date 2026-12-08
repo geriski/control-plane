@@ -1,0 +1,6 @@
+id: patch_disclosed_db_flaw
+from: engineer
+priority: 88
+when: { all: [ { path: events.ext_tidewrack_db_flaw.arrived, eq: true }, { for_each: { type: database, require_any: { path: $.patch_level, eq: behind } } } ] }
+text: "That database advisory applies to us. Patch now, not at the next monthly run."
+reason: "Once a flaw is public, working exploits follow within days. Waiting for the routine patch cycle is a gamble with the odds getting worse each week."

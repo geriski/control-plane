@@ -1,0 +1,9 @@
+id: wrong_ballast_admin
+from: engineer
+priority: 55
+min_level: 4
+wrong: true
+when: { for_each: { type: container_cluster, require_any: { path: $.scaling, eq: manual } } }
+text: "Install Ballast for autoscaling and give it cluster-admin. It needs that to work properly."
+reason: "Everyone uses it."
+why_wrong: "Ballast works with scoped permissions. With cluster-admin, a breach at the vendor becomes a breach of your cluster. The built-in option, Tide, avoids the third party altogether."

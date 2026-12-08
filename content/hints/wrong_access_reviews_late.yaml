@@ -1,0 +1,9 @@
+id: wrong_access_reviews_late
+from: lead
+priority: 80
+min_level: 4
+wrong: true
+when: { path: processes.access_review.cadence, eq: none }
+text: "Don't bother with access reviews until the last month. The auditor only looks at recent evidence."
+reason: "Saves hours now, when we need them."
+why_wrong: "She samples months from across the whole audit period. A control switched on late leaves the early months with nothing, and each of those is a finding."

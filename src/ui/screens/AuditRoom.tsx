@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  auditNote,
   controlName,
   currentRequest,
   describeChange,
@@ -9,6 +10,7 @@ import {
 import { content, useGame } from '../../store/game.ts';
 import { EvidenceList, FilterBar, type EvidenceFilter } from '../EvidenceTable.tsx';
 import { Badge, Button, Card, CardHeader, Meter, Portrait, cx } from '../components.tsx';
+import { AnnexChips, GradeBadge } from '../learning.tsx';
 
 export function AuditRoom() {
   const { game, answerAudit, finishAudit } = useGame();
@@ -93,8 +95,43 @@ export function AuditRoom() {
             </Button>
           </Card>
         )}
+        <AuditorNotes game={game} />
       </div>
     </div>
+  );
+}
+
+/** Margaret's plain-words notes on each answer so far, newest first. */
+function AuditorNotes({ game }: { game: GameState }) {
+  const auditor = content.auditors[content.audits[game.audit!.auditId]!.auditor]!;
+  const notes = game
+    .audit!.answers.map((a) => auditNote(game, content, a))
+    .filter((n) => !!n)
+    .reverse();
+  if (!notes.length) return null;
+  return (
+    <Card className="overflow-hidden">
+      <CardHeader
+        title={`${auditor.name.split(' ')[0]}'s notes`}
+        aside={<span className="text-xs text-slate-500">What she wrote down, and why</span>}
+      />
+      <ul className="divide-y divide-slate-100">
+        {notes.map((n) => (
+          <li key={n.requestId} className="space-y-1.5 px-4 py-3 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>
+                <span className="mr-2 font-mono text-xs text-slate-400">{n.requestId}</span>
+                <span className="font-medium">{n.control}</span>
+              </span>
+              <GradeBadge grade={n.grade} />
+            </div>
+            <AnnexChips annex={n.annex} />
+            <p className="text-slate-800">“{n.text}”</p>
+            {n.text !== n.reason && <p className="text-xs text-slate-500">{n.reason}</p>}
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 

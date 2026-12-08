@@ -17,10 +17,12 @@ import type {
   AuditResult,
   AuditState,
   AuditVerdict,
+  EvidenceGrade,
   GameState,
   Opinion,
   TimelineEntry,
 } from './state.ts';
+import { unlockConcepts } from './concepts.ts';
 import { clamp, log, template } from './util.ts';
 import {
   AUDIT_CREDIBILITY_PENALTY,
@@ -146,6 +148,7 @@ export function startAuditDraft(state: GameState, content: ContentPack, auditId:
   state.audit = a;
   state.phase = 'audit';
   log(state, 'audit', `${audit.name} fieldwork begins with ${auditor.name}.`, { auditId });
+  unlockConcepts(state, content, 'audit');
   const first = a.requests[0];
   if (first) a.dialogue.push({ speaker: 'auditor', text: requestText(state, content, first) });
 }
@@ -209,6 +212,20 @@ interface Judgement {
   verdict: AuditVerdict;
   reason: string;
   week?: number;
+  /** Set where the evidence passed but was thin; otherwise derived from the verdict. */
+  grade?: EvidenceGrade;
+}
+
+/**
+ * The evidence grade behind an answer: strong when it passed cleanly, weak when
+ * it passed only with explanation (or was a disclosed, unfixed finding),
+ * missing when there was nothing usable. Older saves have no stored grade.
+ */
+export function gradeOf(answer: Pick<AuditAnswer, 'verdict' | 'grade'>): EvidenceGrade {
+  if (answer.grade) return answer.grade;
+  if (answer.verdict === 'pass') return 'strong';
+  if (answer.verdict === 'minor_exception') return 'weak';
+  return 'missing';
 }
 
 function judge(
@@ -269,7 +286,14 @@ function judge(
         reason: `${exceptionRec.id} records an exception, but you presented it as a pass.`,
         week: exceptionRec.week,
       };
-    return { verdict: 'pass', reason: 'The control ran in the period and the record supports it.' };
+    return exceptionRec
+      ? {
+          verdict: 'pass',
+          reason:
+            'The control ran in the period, but one of the records you showed found a problem as well.',
+          grade: 'weak',
+        }
+      : { verdict: 'pass', reason: 'The control ran in the period and the record supports it.' };
   }
   if (!disclosed && exceptionRec)
     return {
@@ -291,6 +315,7 @@ function judge(
         verdict: 'pass',
         reason:
           'The control ran and found an issue, which was fixed and passed on a later run. That is the control working.',
+        grade: 'weak',
       }
     : {
         verdict: 'minor_exception',
@@ -326,6 +351,7 @@ export function answerAuditRequest(
       evidenceIds,
       disclosed,
       verdict: j.verdict,
+      grade: gradeOf({ verdict: j.verdict, grade: j.grade }),
       reply,
       reason: j.reason,
     };
@@ -492,12 +518,141 @@ function addAuditPostmortems(state: GameState, content: ContentPack, audit: Audi
       summary,
       timeline,
       odds: sampledOf,
-      prevention:
-        test.prevention ??
-        (proc
-          ? `Run ${proc.name.toLowerCase()} on the required cadence from week 1 and keep the records. Automating it makes that cheap.`
-          : 'Fix the configuration before fieldwork, and keep it that way.'),
+      prevention: preventionFor(content, test),
       refs: mergeRefs(proc?.refs, test.refs),
     });
   });
+}
+
+function preventionFor(content: ContentPack, test: AuditTest): string {
+  const proc = content.processes[test.control];
+  return (
+    test.prevention ??
+    (proc
+      ? `Run ${proc.name.toLowerCase()} on the required cadence from week 1 and keep the records. Automating it makes that cheap.`
+      : 'Fix the configuration before fieldwork, and keep it that way.')
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Auditor feedback: plain words, the Annex A control, and an evidence grade
+// ---------------------------------------------------------------------------
+
+export interface AnnexRef {
+  id: string;
+  /** The control's title, from content/reference/annex_a.yaml. */
+  title: string | null;
+}
+
+/** The ISO 27001:2022 Annex A controls a test maps to: the test's own refs, else its process's. */
+export function annexRefs(content: ContentPack, test: AuditTest): AnnexRef[] {
+  const ids =
+    test.refs?.iso27001_2022 ?? content.processes[test.control]?.refs?.iso27001_2022 ?? [];
+  const titles = content.reference.annex_a?.entries ?? {};
+  return ids.map((id) => ({ id, title: titles[id] ?? null }));
+}
+
+export interface AuditNote {
+  requestId: string;
+  testIndex: number;
+  control: string;
+  grade: EvidenceGrade;
+  /** What the auditor says about it, in plain words. */
+  text: string;
+  /** What she actually saw. */
+  reason: string;
+  annex: AnnexRef[];
+}
+
+const GRADE_RANK: Record<EvidenceGrade, number> = { strong: 0, weak: 1, missing: 2 };
+
+/** The auditor's note on one answered request. */
+export function auditNote(
+  state: GameState,
+  content: ContentPack,
+  answer: AuditAnswer,
+): AuditNote | null {
+  const ctx = auditorFor(state, content);
+  const req = state.audit?.requests.find((r) => r.id === answer.requestId);
+  if (!ctx || !req) return null;
+  const test = ctx.audit.tests[req.testIndex]!;
+  const control = controlName(content, test);
+  const grade = gradeOf(answer);
+  const F = ctx.auditor.feedback;
+  let line: string | undefined;
+  if (F) {
+    if (answer.verdict === 'misleading') line = F.misleading;
+    else if (req.kind === 'periodic') line = F[`periodic_${grade}`];
+    else if (req.kind === 'sample') line = grade === 'strong' ? F.sample_strong : F.sample_missing;
+    else line = grade === 'strong' ? F.inspection_strong : F.inspection_missing;
+  }
+  const vars = {
+    control: control.toLowerCase(),
+    period:
+      req.kind === 'periodic'
+        ? req.period.from === req.period.to
+          ? `week ${req.period.from}`
+          : `weeks ${req.period.from}–${req.period.to}`
+        : '',
+    change: req.kind === 'sample' ? describeChange(state, content, req.changeId) : '',
+    description: test.type === 'config_inspection' ? (test.description ?? control) : control,
+  };
+  return {
+    requestId: answer.requestId,
+    testIndex: req.testIndex,
+    control,
+    grade,
+    text: line ? template(line, vars) : answer.reason,
+    reason: answer.reason,
+    annex: annexRefs(content, test),
+  };
+}
+
+export interface AuditFinding {
+  testIndex: number;
+  control: string;
+  annex: AnnexRef[];
+  /** The weakest grade across the test's samples. */
+  grade: EvidenceGrade;
+  /** Why the control matters, in plain words. */
+  why: string;
+  notes: AuditNote[];
+  /** What would have made the evidence strong. Null when it already was. */
+  prevention: string | null;
+  minor: boolean;
+}
+
+/** One finding per audit test that was asked about, in test order. */
+export function auditFindings(state: GameState, content: ContentPack): AuditFinding[] {
+  const ctx = auditorFor(state, content);
+  const a = state.audit;
+  if (!ctx || !a) return [];
+  const out: AuditFinding[] = [];
+  ctx.audit.tests.forEach((test, i) => {
+    const notes = a.answers
+      .map((ans) => auditNote(state, content, ans))
+      .filter((n): n is AuditNote => !!n && n.testIndex === i);
+    if (!notes.length) return;
+    const grade = notes.reduce<EvidenceGrade>(
+      (worst, n) => (GRADE_RANK[n.grade] > GRADE_RANK[worst] ? n.grade : worst),
+      'strong',
+    );
+    const proc = content.processes[test.control];
+    out.push({
+      testIndex: i,
+      control: controlName(content, test),
+      annex: annexRefs(content, test),
+      grade,
+      why:
+        test.why ??
+        proc?.description ??
+        (test.type === 'config_inspection'
+          ? `She checks that ${test.description ?? 'the configuration is right'}.`
+          : ''),
+      notes,
+      prevention: grade === 'strong' ? null : preventionFor(content, test),
+      minor: !!test.minor,
+    });
+  });
+  return out;
 }

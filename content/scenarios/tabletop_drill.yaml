@@ -13,6 +13,9 @@ briefing: |
   cash. Good for learning the controls before the main scenario.
 # Level 1 gives it buckets, a database, the four core processes and the four classic threats.
 level: 1
+# Who gives advice in this scenario (content/hints).
+cast:
+  lead: Ama Mensah — operations director
 weeks: 8
 start:
   cash: 70000

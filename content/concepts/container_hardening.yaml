@@ -1,0 +1,11 @@
+id: container_hardening
+term: "Container and server hardening"
+order: 72
+triggers:
+  resources: [container_cluster]
+short: "Removing what an attacker could use: root privileges, unneeded software, default settings."
+body: |
+  A hardened server or container starts from a known, minimal baseline and runs with the least privilege it needs. Containers running as root, nodes built by hand and images pulled from anywhere make one small foothold much bigger.
+in_game: "Cluster settings such as run-as, image source and baseline, and the hardening processes."
+refs:
+  iso27001_2022: ["A.8.9", "A.8.19"] # TODO verify

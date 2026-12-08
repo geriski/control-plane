@@ -11,6 +11,7 @@ import {
   ScreenTitle,
   cx,
 } from '../components.tsx';
+import { HintsCard } from '../learning.tsx';
 
 export function InboxScreen() {
   const { game, respond, openPostmortem } = useGame();
@@ -136,6 +137,7 @@ export function InboxScreen() {
               </div>
             </Card>
           )}
+          <HintsCard game={game} />
           <TasksCard />
         </div>
       </div>

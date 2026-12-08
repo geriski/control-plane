@@ -1,0 +1,6 @@
+id: read_the_scope
+from: lead
+priority: 30
+when: { any: [ { path: events.audit_announced.arrived, eq: true }, { path: events.platform_audit_announced.arrived, eq: true }, { path: events.drill_briefing.arrived, eq: true } ] }
+text: "Read what the audit covers and start the evidence for each control now."
+reason: "Auditors tell you the scope up front. Every control on that list needs evidence across the whole period, which starts now, not in the last fortnight."

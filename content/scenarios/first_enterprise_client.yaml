@@ -13,6 +13,12 @@ briefing: |
 # Level 3: everything from levels 1 to 3 (decoy services, the full Annex A process list,
 # three outside-world slots). Below are only the parts of the story that are Brightloop's own.
 level: 3
+# Who gives advice in this scenario (content/hints).
+cast:
+  lead: Priya Shah — CTO
+  engineer: Sam Okafor — engineering
+  finance: Daniel Reeve — finance
+  sales: Tom Achebe — sales
 weeks: 12
 start:
   cash: 120000

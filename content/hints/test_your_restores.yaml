@@ -1,0 +1,6 @@
+id: test_your_restores
+from: engineer
+priority: 60
+when: { all: [ { path: processes.backup_restore_test.cadence, eq: none }, { for_each: { type: database, require: { path: $.backup_retention, ne: "0" } } } ] }
+text: "Backups we've never restored are a hope, not a control. Schedule a quarterly restore test."
+reason: "Restores fail for boring reasons: missing permissions, the wrong region, a step nobody wrote down. You only find out by trying, and the audit asks for proof that you tried."

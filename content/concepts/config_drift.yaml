@@ -1,0 +1,11 @@
+id: config_drift
+term: "Configuration drift"
+order: 35
+triggers:
+  accidental_change: true
+short: "Over time, live settings wander away from what you intended, through slips, hotfixes and debugging sessions nobody undid."
+body: |
+  Drift is rarely malicious. Someone opens a port to debug and forgets; a form is mistyped. The danger is that nobody notices. A baseline (what the settings should be) plus regular comparison (a review or automated scanning) turns drift from a silent risk into a ticket.
+in_game: "Fat-finger changes happen at random. Config scanning names them in the week report; without it you only learn that something changed."
+refs:
+  iso27001_2022: ["A.8.9"] # TODO verify

@@ -1,0 +1,6 @@
+id: free_encryption
+from: lead
+priority: 50
+when: { for_each: { type: [bucket, database], require_any: { path: $.encryption, eq: none } } }
+text: "Turn on encryption at rest. The provider-managed key is free."
+reason: "It protects against lost disks and some provider mistakes, and the auditor checks it by looking. A customer-managed key adds a rotation process, so only take one if a contract asks for it."

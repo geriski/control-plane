@@ -1,0 +1,6 @@
+id: honest_with_auditor
+from: lead
+priority: 20
+when: { path: week, gte: 6 }
+text: "When the auditor asks for something we don't have, say so. Don't show her something that's nearly right."
+reason: "An honest 'we don't have it' is one exception. Presenting the wrong record is a misleading answer: it costs far more credibility and makes her widen her samples."

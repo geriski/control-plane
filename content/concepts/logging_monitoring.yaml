@@ -1,0 +1,13 @@
+id: logging_monitoring
+term: "Logging and monitoring"
+order: 65
+triggers:
+  events: [audit_scope_log_review]
+  threats: [logged_credential_reused]
+  when: { path: week, gte: 5 }
+short: "Logs record what happened; monitoring means someone (or something) actually reads them."
+body: |
+  Most intrusions are discovered weeks after they start. Logs kept long enough let you see how an attacker got in and what they touched. But a log nobody reviews is only a record of what you missed: the control is the review.
+in_game: "Log retention in account settings and the log review process."
+refs:
+  iso27001_2022: ["A.8.15", "A.8.16"] # TODO verify

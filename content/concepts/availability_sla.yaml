@@ -1,0 +1,13 @@
+id: availability_sla
+term: "Availability and SLAs"
+order: 60
+triggers:
+  threats: [zone_outage, capacity_outage, eu_west_degraded, heatwave_zone_shutdown, traffic_flood]
+short: "An SLA is a promise of uptime, usually with money back (service credits) when you miss it."
+body: |
+  Availability is part of security: an outage that stops customers working hurts as much as a leak. Redundancy (a second zone), capacity headroom and protection against floods of traffic are the main controls.
+
+  The question is always how much downtime the business can tolerate, against how much the redundancy costs.
+in_game: "Multi-zone databases and clusters, capacity reviews and the edge network reduce downtime and the SLA credits that come with it."
+refs:
+  iso27001_2022: ["A.8.6", "A.8.14", "A.5.30"] # TODO verify
