@@ -1,0 +1,167 @@
+# Level 5: the first scenario with two clients at once. Brightloop, a year and a half on, keeps
+# Kestrel Freight happy while onboarding Hollin Health, whose contract pulls the other way.
+# Names are fictional: check none match a real company.
+id: second_client
+name: Second client
+summary: Brightloop signs Hollin Health. Keep two clients, two contracts and one certificate through twelve weeks.
+briefing: |
+  **Brightloop** has just signed its second client, **Hollin Health**: fourteen clinics, £9,000 a
+  month, and a contract full of promises about patient data. **Kestrel Freight** is still the biggest
+  client, and still expects to be treated like it.
+
+  Each client has its own trust, its own data and its own contract. Breaking a contract promise costs
+  that client trust every week; a client whose trust falls to 15 gives notice, and the run carries on
+  without them. A surveillance audit at the end of week 12 decides whether the certificate holds.
+
+  You have 12 weeks and 60 engineer hours a week.
+# Level 5: everything from levels 1 to 5. Like Growing pains, it leaves out the space and media decoys.
+level: 5
+cast:
+  lead: Priya Shah — CTO
+  engineer: Nadia Whitlow — engineering
+  finance: Daniel Reeve — finance
+  sales: Tom Achebe — sales
+exclude:
+  resources: [device_hub, ground_station, media_transcoding]
+weeks: 12
+start:
+  cash: 150000
+  revenue_monthly: 6000
+  salaries_monthly: 36000
+  engineers: 2
+  hours_per_engineer: 30
+fat_finger_chance: 0.03
+drift_detected_when: { path: settings.config_scanning, eq: true }
+fat_fingers:
+  - { type: bucket, field: public_access, value: true, message: "{resource} was made public while its settings were being edited." }
+  - { type: network, field: admin_access, value: open, message: "Admin access was opened to the internet while debugging." }
+  - { type: container_cluster, field: run_as, value: root, message: "A deployment on {resource} went out running as root." }
+  - { type: database, field: region, value: eu-west, message: "A restore test put a copy of {resource} back in EU West and nobody moved it." }
+clients:
+  - id: kestrel
+    name: Kestrel Freight
+    trust: 65
+    main: true
+    signed: true
+    revenue_monthly: 14000
+    obligations:
+      - id: encrypted
+        label: Kestrel data encrypted at rest (schedule 2)
+        holds_when:
+          for_each:
+            type: [bucket, database, message_queue]
+            where: { path: $.client, eq: kestrel }
+            require: { path: $.encryption, ne: none }
+      - id: logs_90
+        label: Security logs kept for at least 90 days (schedule 2, 4.1)
+        holds_when: { path: settings.log_retention, in: ["90", "365"] }
+  - id: hollin
+    name: Hollin Health
+    trust: 60
+    signed: true
+    revenue_monthly: 9000
+    obligations:
+      - id: uk_only
+        label: Patient data only in the UK (clause 2.1)
+        from_week: 3
+        holds_when:
+          for_each:
+            type: [bucket, database]
+            where: { path: $.client, eq: hollin }
+            require: { path: $.region, eq: uk-south }
+      - id: separation
+        label: No other customer can see patient data (clause 3.1)
+        trust_per_week: -5
+        holds_when: { path: flags.hollin_data_shared, ne: true }
+      - id: backups_35
+        label: Patient data backed up for 35 days (clause 4.1)
+        from_week: 4
+        holds_when:
+          for_each:
+            type: database
+            where: { path: $.client, eq: hollin }
+            require: { path: $.backup_retention, eq: "35" }
+resources:
+  - id: customer-exports
+    type: bucket
+    name: customer-exports
+    client: kestrel
+    fields: { public_access: false, classification: customer_data, region: uk-south, encryption: provider, owner: engineering }
+  - id: core-db
+    type: database
+    name: core-db
+    client: kestrel
+    fields: { region: uk-south, backup_retention: "7", encryption: provider, owner: engineering, classification: customer_data }
+  - id: hollin-records
+    type: database
+    name: hollin-records
+    client: hollin
+    fields: { region: eu-west, backup_retention: "7", encryption: provider, owner: engineering, classification: customer_data }
+  - id: hollin-letters
+    type: bucket
+    name: hollin-letters
+    client: hollin
+    fields: { public_access: false, classification: customer_data, region: eu-west, encryption: none, owner: engineering }
+  - id: reporting-db
+    type: database
+    name: reporting-db
+    fields: { region: uk-south, backup_retention: "0", encryption: none, owner: engineering, classification: customer_data }
+  - id: web-assets
+    type: bucket
+    name: web-assets
+    fields: { public_access: true, classification: public, owner: marketing }
+  - id: app-cluster
+    type: container_cluster
+    name: app-cluster
+    fields: { region: uk-south, owner: engineering }
+  - id: app-lb
+    type: load_balancer
+    name: app-lb
+    fields: { region: uk-south, owner: engineering }
+  - { id: app_stack, type: app_stack, name: Application stack, fields: {} }
+  - { id: identity, type: identity, name: Identity, fields: { mfa: admins, admin_users: 4 } }
+  - { id: network, type: network, name: Network, fields: { admin_access: allowlist } }
+  - { id: settings, type: settings, name: Account settings, fields: { log_retention: "7" } }
+draws:
+  - id: stack_language
+    label: Application language
+    options:
+      - flag: lang_python
+        label: Python
+        effects: { update_fields: [{ type: app_stack, field: language, value: python }] }
+      - flag: lang_java
+        label: Java
+        effects: { update_fields: [{ type: app_stack, field: language, value: java }] }
+      - flag: lang_go
+        label: Go
+        effects: { update_fields: [{ type: app_stack, field: language, value: go }] }
+      - flag: lang_javascript
+        label: JavaScript (Node)
+        effects: { update_fields: [{ type: app_stack, field: language, value: javascript }] }
+  - id: busy_week
+    label: Kestrel peak season
+    options:
+      - { flag: busy_w5, label: "Weeks 5–6" }
+      - { flag: busy_w8, label: "Weeks 8–9" }
+      - { flag: busy_w10, label: "Weeks 10–11" }
+events:
+  - second_client_welcome
+  - surveillance_2_announced
+  - kestrel_reporting_access
+  - hollin_governance_review
+  - kestrel_peak_season
+  - kestrel_peak_over
+audit: brightloop_surveillance_2
+documents:
+  - { id: kestrel-contract, title: "Kestrel Freight — contract schedule 2" }
+  - { id: hollin-contract, title: "Hollin Health — data processing schedule" }
+audit_outcomes:
+  unqualified:
+    text: No nonconformities. The certificate stands, and both clients renew.
+    effects: { trust: { kestrel: 10, hollin: 10 } }
+  qualified:
+    text: Minor nonconformities. The certificate stands with corrective actions, and both clients want to see the plan.
+    effects: { trust: { kestrel: -5, hollin: -5 } }
+  adverse:
+    text: A major nonconformity puts the certificate at risk. Kestrel and Hollin both review their contracts.
+    effects: { trust: { kestrel: -25, hollin: -25 } }

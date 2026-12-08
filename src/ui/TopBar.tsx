@@ -50,7 +50,8 @@ export function TopBar() {
               <Meter value={c.trust} />
             </div>
             <div className="mt-1 text-[11px] text-slate-500">
-              {c.signed ? 'Signed' : 'Not signed yet'} · trust
+              {c.signed ? 'Signed' : game.flags[`left_${c.id}`] ? 'Gave notice' : 'Not signed yet'}{' '}
+              · trust
             </div>
           </div>
         ))}

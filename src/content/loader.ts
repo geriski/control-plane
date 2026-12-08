@@ -191,6 +191,10 @@ export function crossCheck(pack: ContentPack): string[] {
         err(`audits/${a.id}.yaml`, `tests.${i}.control`, `unknown process "${t.control}"`);
     });
   }
+  for (const sc of Object.values(pack.scenarios))
+    for (const c of sc.clients)
+      for (const o of c.obligations)
+        checkTypes(`scenarios/${sc.id}.yaml`, `clients.${c.id}.obligations.${o.id}`, o.holds_when);
   for (const h of Object.values(pack.hints)) {
     checkTypes(`hints/${h.id}.yaml`, 'when', h.when);
     for (const sc of h.scenarios ?? [])

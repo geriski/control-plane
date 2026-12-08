@@ -1,0 +1,60 @@
+# Level 5: Brightloop's second ISO 27001-style surveillance audit. Point in time, fixed scope. New
+# this year: the certificate's scope now covers Hollin Health's patient data too.
+id: brightloop_surveillance_2
+name: ISO 27001-style surveillance audit
+kind: iso
+auditor: margaret
+period: { from_week: 1, to_week: 12 }
+announce_week: 2
+fieldwork_week: 12
+tests:
+  - control: access_review
+    type: periodic_evidence
+    required_cadence: monthly
+    sample_size: 1
+  - control: change_approval
+    type: population_sample
+    population: change_records
+    sample_size: 3
+  - control: patching
+    type: periodic_evidence
+    required_cadence: monthly
+    sample_size: 1
+  - control: backup_restore_test
+    type: periodic_evidence
+    required_cadence: quarterly
+    sample_size: 1
+  - control: contract_obligations_review
+    type: periodic_evidence
+    required_cadence: quarterly
+    sample_size: 1
+    why: With two clients and two contracts, someone has to check regularly that every promise in them is still being kept.
+    prevention: Review each client contract's obligations against the console every quarter, and after any big change.
+    refs:
+      iso27001_2022: ["A.5.31"] # TODO verify
+  - control: encryption_at_rest
+    name: Encryption at rest
+    type: config_inspection
+    description: every bucket and database is encrypted at rest
+    check:
+      for_each: { type: [bucket, database], require: { path: $.encryption, ne: none } }
+    prevention: Turn on encryption at rest for every bucket and database. Provider-managed keys cost nothing extra.
+    refs:
+      iso27001_2022: ["A.8.24"]
+      soc2: ["CC6.1"]
+  - control: client_data_separated
+    name: Client data kept separate
+    type: config_inspection
+    description: no client can see another client's data
+    check: { path: flags.hollin_data_shared, ne: true }
+    prevention: Give each client their own reporting view or database. A shared tool is shared data.
+    refs:
+      iso27001_2022: ["A.8.3"] # TODO verify
+  - control: admin_mfa
+    name: MFA for administrators
+    type: config_inspection
+    description: multi-factor authentication is enforced for administrator accounts
+    check: { path: identity.mfa, in: [admins, everyone] }
+    refs:
+      iso27001_2022: ["A.8.5"]
+      soc2: ["CC6.1"]
