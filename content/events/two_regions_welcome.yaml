@@ -1,0 +1,17 @@
+id: two_regions_welcome
+week: 1
+from: Priya Shah — CTO
+title: Three clients and one region
+body: |
+  **Marrowby Insurance** in Dublin signed last week, which makes three clients. Their contract is
+  under **Documents**: their data, and any copy of it, has to stay in the EU, and from week 8 they
+  want a standby in a second region.
+
+  That's the theme this quarter. Everything we run is in one region per client, and Kestrel now
+  write a **4-hour recovery target** into their renewal from week 6. Hollin's data has to stay in
+  the UK, standby included. **Standby sites** are on the Console, one per client. Warm is fast and
+  expensive, cold is cheap and slow. None of them is any use if we've never tried failing over.
+
+  The certificate is up for **recertification** at the end of week 14. That's a full audit again,
+  statement of applicability and all.
+choices: []

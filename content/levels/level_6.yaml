@@ -1,0 +1,12 @@
+# Level 6: a second region. Each client can have a standby site elsewhere, which must respect
+# that client's data-residency promises. Failover drills prove it works.
+id: level_6
+number: 6
+name: Two regions
+summary: Standby sites in a second region, per-client residency for standbys too, failover drills, and region-wide outages.
+weeks: { min: 13, max: 15 }
+hints: { every_weeks: 2, per_week: 1, reasons: false, wrong_chance: 0.35 }
+unlocks:
+  resources: [standby_site]
+  processes: [failover_drill]
+  threats: [region_outage, failover_failed]

@@ -1,0 +1,21 @@
+id: nadia_resigns
+week: 8
+from: Nadia Whitlow — engineering
+title: I'm handing in my notice
+body: |
+  I've loved building this, but I've been on call every other week for a year, and I'm tired. I've
+  accepted a role somewhere quieter. My last day is Friday.
+
+  The runbooks for the cluster and the standbys are mostly in my head. I'll write down what I can.
+on_arrive:
+  capacity: -30
+  salaries_monthly: -6500
+  flags: { engineer_left: true }
+choices:
+  - id: handover
+    label: Spend her last week writing it all down
+    hours: 10
+    result: Ten hours of handover notes. They are rough, but the next failover drill won't start from nothing.
+  - id: thanks
+    label: Thank her and let her go
+    result: She leaves on Friday, with her runbooks.

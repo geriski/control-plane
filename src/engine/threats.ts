@@ -131,6 +131,8 @@ function fireThreat(
     true,
   );
   applyEffects(state, content, { ...threat.consequences, trust }, threat.name);
+  const onCall = content.scenarios[state.scenarioId]?.on_call_hours;
+  if (onCall) state.flags.on_call_debt = Number(state.flags.on_call_debt ?? 0) + onCall;
 }
 
 /** Weeks this threat has been exposed so far, read from exposure log entries. */

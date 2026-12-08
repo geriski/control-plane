@@ -1,0 +1,13 @@
+# Level 7: the first SOC 2 Type 2-style audit. Evidence is sampled across an observation window, so
+# every missed month shows. People become a constraint: hires, resignations, and incidents that eat
+# the next week's hours.
+id: level_7
+number: 7
+name: Observation window
+summary: A Type 2-style audit over a 12-week window, people as a resource, and incidents that cost the next week's hours.
+weeks: { min: 15, max: 17 }
+hints: { every_weeks: 2, per_week: 1, reasons: false, wrong_chance: 0.4 }
+unlocks:
+  resources: []
+  processes: []
+  threats: []

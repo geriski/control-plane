@@ -1,0 +1,64 @@
+# Level 7: Brightloop's first SOC 2 Type 2-style audit, for Ostrander Logistics. The observation
+# window runs from week 5 to week 16 (whole months), and fieldwork is at the end of week 16. Dev samples across the window.
+id: ostrander_type2
+name: Type 2-style service audit
+kind: type2
+auditor: dev
+period: { from_week: 5, to_week: 16 }
+announce_week: 1
+fieldwork_week: 16
+tests:
+  - control: access_review
+    type: periodic_evidence
+    required_cadence: monthly
+    sample_size: 2
+    expand_on_exception: 1
+  - control: change_approval
+    type: population_sample
+    population: change_records
+    sample_size: 3
+    expand_on_exception: 2
+  - control: encryption_at_rest
+    name: Encryption at rest
+    type: config_inspection
+    description: every bucket and database is encrypted at rest
+    check:
+      for_each: { type: [bucket, database], require: { path: $.encryption, ne: none } }
+    prevention: Turn on encryption at rest for every bucket and database. Provider-managed keys cost nothing extra.
+    refs:
+      iso27001_2022: ["A.8.24"]
+      soc2: ["CC6.1"]
+      cis: ["3.11"]
+  - control: backup_restore_test
+    type: periodic_evidence
+    required_cadence: quarterly
+    sample_size: 1
+  - control: patching
+    type: periodic_evidence
+    required_cadence: monthly
+    sample_size: 1
+    expand_on_exception: 1
+  # One of the next three is added to each run's audit by the audit_extra draw, and Margaret announces
+  # it in week 2. A player who runs the matching process from week 1 has nothing to fear.
+  - control: admin_mfa
+    name: MFA for administrators
+    type: config_inspection
+    description: multi-factor authentication is enforced for administrator accounts
+    check: { path: identity.mfa, in: [admins, everyone] }
+    refs:
+      iso27001_2022: ["A.8.5"]
+      soc2: ["CC6.1"]
+      cis: ["6.5"]
+  - control: failover_drill
+    type: periodic_evidence
+    required_cadence: quarterly
+    sample_size: 1
+    refs:
+      iso27001_2022: ["A.5.30"] # TODO verify
+      soc2: ["A1.3"] # TODO verify
+  - control: contract_obligations_review
+    type: periodic_evidence
+    required_cadence: quarterly
+    sample_size: 1
+    refs:
+      iso27001_2022: ["A.5.31"] # TODO verify

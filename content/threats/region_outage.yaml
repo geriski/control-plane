@@ -1,0 +1,21 @@
+id: region_outage
+name: Region outage
+headline: A whole Nimbus region went dark for most of a day, and a client's service went with it
+exposed_when:
+  all:
+    - { path: flags.region_risk, eq: true }
+    - for_each: { type: standby_site, require_any: { path: $.mode, eq: "off" } }
+weekly_chance: 0.05
+max_fires: 1
+consequences: { cash: -20000, trust: { main: -18 } }
+downtime_hours: 20
+postmortem:
+  summary: >
+    Every zone in the region failed together, which is what multi-zone can't protect against. The
+    client with no standby elsewhere was down until Nimbus recovered.
+  prevention: >
+    Decide each client's recovery target from their contract, and keep a standby in another region
+    for anyone whose target is shorter than "whenever the provider is back".
+refs:
+  iso27001_2022: ["A.5.29", "A.5.30", "A.8.14"] # TODO verify
+  soc2: ["A1.2"] # TODO verify

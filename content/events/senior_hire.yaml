@@ -1,0 +1,22 @@
+id: senior_hire
+week: 2
+from: Daniel Reeve — finance
+title: Do we hire?
+body: |
+  Three clients, a fourth on the way, and the same two engineers. I can find the money for one
+  senior hire: about **£8,000 a month**. Recruiters say four weeks to start, but there's a contractor
+  who could start Monday for a bit more and a bit less.
+choices:
+  - id: hire
+    label: "Hire a senior engineer (£8,000/month, 30h/week)"
+    hours: 6
+    effects: { capacity: 30, salaries_monthly: 8000 }
+    result: Six hours of interviews, and Joss Adeyemi starts on Monday. Expensive, but it's another pair of hands for every week left.
+  - id: contractor
+    label: "Bring in a contractor (£9,500/month, 20h/week)"
+    hours: 1
+    effects: { capacity: 20, salaries_monthly: 9500 }
+    result: The contractor is quick and knows Nimbus, but only does what's on the ticket.
+  - id: no_hire
+    label: Not yet
+    result: Daniel nods. The cash stays in the bank; the hours stay what they were.

@@ -1,0 +1,13 @@
+id: observation_window_announced
+week: 1
+from: Dev Raman — Corlett & Hale
+title: Engagement letter and observation window
+body: |
+  Thank you for engaging us. To confirm: the observation window is **weeks 5 to 16**, and fieldwork
+  is at the end of week 16.
+
+  For each control I'll sample periods across the whole window: access reviews, patching, backup
+  restore tests, failover drills and contract obligations reviews, plus a sample of changes and an
+  inspection of encryption and MFA. A control that starts in week 11 leaves weeks 5 to 10 with nothing,
+  and I can only describe what I find. If I find exceptions, I widen the sample.
+choices: []

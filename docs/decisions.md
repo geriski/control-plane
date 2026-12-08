@@ -248,3 +248,14 @@ true` (pass or fail text shown in the message, no effects, no post-mortem); audi
     other customer able to see its data; Kestrel's sales ask in week 3 for access to the shared
     reporting database is the conflict. The audit is a second ISO-style surveillance audit that
     adds the contract obligations review and a client-separation inspection.
+54. **Level 6: Two regions.** New `standby_site` resource (off / cold / warm, and a standby
+    region that counts as storing the client's data there), a `failover_drill` process, and two
+    threats that only matter once a region failure is in the news (`flags.region_risk`): a region
+    outage for clients with no standby, and a failover that fails when no drill has run in 13 weeks.
+    Three clients with conflicting residency (Hollin UK only, Marrowby EU only, Kestrel a 4-hour
+    recovery target) and a full ISO-style recertification audit with continuity in scope.
+55. **Level 7: The observation window.** The first SOC 2 Type 2-style audit (`kind: type2`, new
+    service auditor Dev Raman) over a 12-week window aligned to whole months (weeks 5–16; a window
+    that starts mid-month would ask for evidence from a part-month nobody could have run it in).
+    Ostrander Logistics signs only without an adverse report. People: a hire choice, a resignation,
+    and `on_call_hours` on the scenario, so each incident costs the next week 8 engineer hours.

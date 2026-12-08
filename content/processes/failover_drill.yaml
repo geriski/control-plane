@@ -1,0 +1,14 @@
+id: failover_drill
+name: Failover drill
+description: Switch a client's service over to its standby region on purpose, time how long it takes, and switch back.
+cadences: [none, monthly, quarterly]
+manual_hours: 8
+automation: { unlock_hours: 20, hours_per_run: 2 }
+outcome:
+  # The drill itself goes fine once rehearsed; whether cold is fast enough is each contract's question.
+  exception_when: { path: week, lt: 0 }
+  pass_details: "Week {week}: every standby took over and handed back. Warm standbys switched in minutes, cold ones in about 20 hours."
+  exception_details: "Week {week}: failover drill failed."
+refs:
+  iso27001_2022: ["A.5.30"] # TODO verify
+  soc2: ["A1.3"] # TODO verify
