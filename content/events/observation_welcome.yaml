@@ -1,0 +1,13 @@
+id: observation_welcome
+week: 1
+from: Tom Achebe — sales
+title: Ostrander want a Type 2 report
+body: |
+  Big one: **Ostrander Logistics**, a US freight group, want us for their European depots. £18,000 a
+  month, more than Kestrel. But US buyers don't ask for ISO certificates. They ask for a **SOC 2
+  Type 2-style report**: an auditor tests our controls over a whole **observation window**, and every
+  gap in that window ends up written in the report.
+
+  The window runs from **week 5 to week 16**, with fieldwork at the end of week 16, and they sign only on a
+  report without an adverse opinion. Meanwhile Kestrel, Hollin and Marrowby still need looking after.
+choices: []

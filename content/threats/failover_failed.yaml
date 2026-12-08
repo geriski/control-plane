@@ -1,0 +1,22 @@
+id: failover_failed
+name: Failover that didn't
+headline: The region failed over to the standby, and the standby didn't work
+exposed_when:
+  all:
+    - { path: flags.region_risk, eq: true }
+    - for_each: { type: standby_site, require_any: { path: $.mode, ne: "off" } }
+    - not: { evidence_within: { process: failover_drill, weeks: 13 } }
+weekly_chance: 0.04
+max_fires: 1
+consequences: { cash: -12000, trust: { main: -12 } }
+downtime_hours: 10
+postmortem:
+  summary: >
+    The standby had been paid for every month and never tried. When it was needed, a missing secret
+    and a stale DNS record kept it from taking over.
+  prevention: >
+    A standby you have never failed over to is a hope, not a plan. Rehearse the failover at least once
+    a quarter and write down how long it took.
+refs:
+  iso27001_2022: ["A.5.30"] # TODO verify
+  soc2: ["A1.3"] # TODO verify

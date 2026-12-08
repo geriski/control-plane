@@ -1,0 +1,12 @@
+id: recertification_announced
+week: 2
+from: Margaret Vance — Halden & Rowe
+title: Recertification scope
+body: |
+  Good morning. Your certificate is three years old, so at the end of **week 14** I'll carry out a
+  full recertification audit. Your statement of applicability is fixed at the end of this week.
+
+  New in scope: **business continuity**. With three clients relying on you, I'll want to see a recent
+  failover drill, as well as the usual access reviews, change approval, patching, restore tests,
+  contract obligations review, encryption and MFA.
+choices: []

@@ -2,6 +2,7 @@ id: operating_effectiveness
 term: "Evidence over time"
 order: 2
 triggers:
+  events: [observation_window_announced]
   audit: [type2]
 short: "An audit doesn't ask whether a control exists today. It asks whether it ran, every time it should have, across the whole period."
 body: |

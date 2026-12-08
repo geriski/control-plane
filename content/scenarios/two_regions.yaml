@@ -1,0 +1,205 @@
+# Level 6: Brightloop with three clients, each needing a recovery plan that respects where its
+# data may live. Names are fictional: check none match a real company.
+id: two_regions
+name: Two regions
+summary: Three clients, three residency rules, and the first region-wide outage on the news. Plan for losing a region.
+briefing: |
+  **Brightloop** now has three clients: **Kestrel Freight**, **Hollin Health** and, as of last week,
+  **Marrowby Insurance** in Dublin. Each keeps its data in one Nimbus region, and Nimbus has just lost
+  a whole region for most of a day.
+
+  Each client needs a recovery plan that fits its contract: Kestrel want recovery within 4 hours,
+  Hollin's data must stay in the UK, Marrowby's must stay in the EU. Standby sites cost money every
+  month, and a standby nobody has tested is a hope, not a plan. A full recertification audit is at
+  the end of week 14.
+
+  You have 14 weeks and 60 engineer hours a week.
+level: 6
+cast:
+  lead: Priya Shah — CTO
+  engineer: Nadia Whitlow — engineering
+  finance: Daniel Reeve — finance
+  sales: Tom Achebe — sales
+exclude:
+  resources: [device_hub, ground_station, media_transcoding]
+weeks: 14
+start:
+  cash: 170000
+  revenue_monthly: 6000
+  salaries_monthly: 44000
+  engineers: 2
+  hours_per_engineer: 30
+fat_finger_chance: 0.03
+drift_detected_when: { path: settings.config_scanning, eq: true }
+fat_fingers:
+  - { type: bucket, field: public_access, value: true, message: "{resource} was made public while its settings were being edited." }
+  - { type: network, field: admin_access, value: open, message: "Admin access was opened to the internet while debugging." }
+  - { type: standby_site, field: region, value: us-east, message: "A failover script recreated {resource} in US East, the default." }
+clients:
+  - id: kestrel
+    name: Kestrel Freight
+    trust: 65
+    main: true
+    signed: true
+    revenue_monthly: 15000
+    obligations:
+      - id: encrypted
+        label: Kestrel data encrypted at rest (schedule 2)
+        holds_when:
+          for_each:
+            type: [bucket, database]
+            where: { path: $.client, eq: kestrel }
+            require: { path: $.encryption, ne: none }
+      - id: logs_90
+        label: Security logs kept for at least 90 days (schedule 2, 4.1)
+        holds_when: { path: settings.log_retention, in: ["90", "365"] }
+      - id: rto_4h
+        label: Recovery within 4 hours if a region fails (renewal, from week 6)
+        from_week: 6
+        holds_when:
+          for_each:
+            type: standby_site
+            where: { path: $.client, eq: kestrel }
+            require: { path: $.mode, eq: warm }
+  - id: hollin
+    name: Hollin Health
+    trust: 65
+    signed: true
+    revenue_monthly: 9000
+    obligations:
+      - id: uk_only
+        label: Patient data, standby included, only in the UK (clause 2.1)
+        holds_when:
+          all:
+            - for_each:
+                type: [bucket, database]
+                where: { path: $.client, eq: hollin }
+                require: { path: $.region, eq: uk-south }
+            - for_each:
+                type: standby_site
+                where: { all: [{ path: $.client, eq: hollin }, { path: $.mode, ne: "off" }] }
+                require: { path: $.region, eq: uk-west }
+      - id: backups_35
+        label: Patient data backed up for 35 days (clause 4.1)
+        holds_when:
+          for_each:
+            type: database
+            where: { path: $.client, eq: hollin }
+            require: { path: $.backup_retention, eq: "35" }
+  - id: marrowby
+    name: Marrowby Insurance
+    trust: 60
+    signed: true
+    revenue_monthly: 11000
+    obligations:
+      - id: eu_only
+        label: Data, standby included, only in the EU (clause 1.1)
+        holds_when:
+          all:
+            - for_each:
+                type: [bucket, database]
+                where: { path: $.client, eq: marrowby }
+                require: { path: $.region, eq: eu-west }
+            - for_each:
+                type: standby_site
+                where: { all: [{ path: $.client, eq: marrowby }, { path: $.mode, ne: "off" }] }
+                require: { path: $.region, in: [eu-west, eu-north] }
+      - id: standby
+        label: A standby in a second region (clause 2.1, from week 8)
+        from_week: 8
+        holds_when:
+          for_each:
+            type: standby_site
+            where: { path: $.client, eq: marrowby }
+            require: { path: $.mode, ne: "off" }
+resources:
+  - id: customer-exports
+    type: bucket
+    name: customer-exports
+    client: kestrel
+    fields: { public_access: false, classification: customer_data, region: uk-south, encryption: provider, owner: engineering }
+  - id: core-db
+    type: database
+    name: core-db
+    client: kestrel
+    fields: { region: uk-south, multi_zone: true, backup_retention: "7", encryption: provider, owner: engineering, classification: customer_data }
+  - id: hollin-records
+    type: database
+    name: hollin-records
+    client: hollin
+    fields: { region: uk-south, backup_retention: "35", encryption: provider, owner: engineering, classification: customer_data }
+  - id: marrowby-policies
+    type: database
+    name: marrowby-policies
+    client: marrowby
+    fields: { region: eu-west, backup_retention: "7", encryption: provider, owner: engineering, classification: customer_data }
+  - id: kestrel-standby
+    type: standby_site
+    name: kestrel-standby
+    client: kestrel
+    fields: { mode: "off", region: us-east }
+  - id: hollin-standby
+    type: standby_site
+    name: hollin-standby
+    client: hollin
+    fields: { mode: "off", region: us-east }
+  - id: marrowby-standby
+    type: standby_site
+    name: marrowby-standby
+    client: marrowby
+    fields: { mode: "off", region: us-east }
+  - id: web-assets
+    type: bucket
+    name: web-assets
+    fields: { public_access: true, classification: public, owner: marketing }
+  - id: app-cluster
+    type: container_cluster
+    name: app-cluster
+    fields: { region: uk-south, owner: engineering }
+  - { id: app_stack, type: app_stack, name: Application stack, fields: {} }
+  - { id: identity, type: identity, name: Identity, fields: { mfa: everyone, admin_users: 3 } }
+  - { id: network, type: network, name: Network, fields: { admin_access: allowlist } }
+  - { id: settings, type: settings, name: Account settings, fields: { log_retention: "90" } }
+draws:
+  - id: stack_language
+    label: Application language
+    options:
+      - flag: lang_python
+        label: Python
+        effects: { update_fields: [{ type: app_stack, field: language, value: python }] }
+      - flag: lang_java
+        label: Java
+        effects: { update_fields: [{ type: app_stack, field: language, value: java }] }
+      - flag: lang_go
+        label: Go
+        effects: { update_fields: [{ type: app_stack, field: language, value: go }] }
+      - flag: lang_javascript
+        label: JavaScript (Node)
+        effects: { update_fields: [{ type: app_stack, field: language, value: javascript }] }
+  - id: busy_week
+    label: Kestrel peak season
+    options:
+      - { flag: busy_w5, label: "Weeks 5–6" }
+      - { flag: busy_w8, label: "Weeks 8–9" }
+      - { flag: busy_w10, label: "Weeks 10–11" }
+events:
+  - two_regions_welcome
+  - recertification_announced
+  - nimbus_region_postmortem
+  - kestrel_peak_season
+  - kestrel_peak_over
+audit: brightloop_recertification
+documents:
+  - { id: kestrel-contract, title: "Kestrel Freight — contract schedule 2" }
+  - { id: hollin-contract, title: "Hollin Health — data processing schedule" }
+  - { id: marrowby-contract, title: "Marrowby Insurance — outsourcing schedule" }
+audit_outcomes:
+  unqualified:
+    text: Margaret recommends recertification with no nonconformities. All three clients renew.
+    effects: { trust: { kestrel: 10, hollin: 10, marrowby: 10 } }
+  qualified:
+    text: Recertified, with corrective actions. The clients want to see the plan.
+    effects: { trust: { kestrel: -5, hollin: -5, marrowby: -5 } }
+  adverse:
+    text: A major nonconformity, so no new certificate yet. All three clients review their contracts.
+    effects: { trust: { kestrel: -25, hollin: -25, marrowby: -25 } }

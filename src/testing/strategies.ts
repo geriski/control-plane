@@ -14,7 +14,6 @@ import {
   finishAudit,
   isMultiClient,
   newGame,
-  scenarioIsoAudit,
   setApplicability,
   queueChange,
   respondToEvent,
@@ -78,12 +77,22 @@ const closeCustomerBuckets = (s: GameState): ConfigChange[] =>
  */
 const secureDataStores = (s: GameState): ConfigChange[] =>
   Object.values(s.resources).flatMap((r) => {
-    if (!['bucket', 'database', 'message_queue'].includes(r.type)) return [];
+    if (!['bucket', 'database', 'message_queue', 'standby_site'].includes(r.type)) return [];
     const out: ConfigChange[] = [];
     if (r.fields.encryption === 'none') out.push(set(r.id, 'encryption', 'provider'));
     if (r.type === 'database' && r.fields.backup_retention === '0')
       out.push(set(r.id, 'backup_retention', '7'));
-    if (r.client === 'hollin') {
+    if (r.type === 'standby_site' && r.fields.mode === 'off') {
+      // Kestrel want 4-hour recovery; Hollin's copy must stay in the UK, Marrowby's in the EU.
+      const plan: Record<string, [string, string]> = {
+        kestrel: ['warm', 'uk-west'],
+        hollin: ['cold', 'uk-west'],
+        marrowby: ['cold', 'eu-north'],
+      };
+      const [mode, region] = plan[r.client ?? ''] ?? ['cold', 'eu-west'];
+      out.push(set(r.id, 'region', region), set(r.id, 'mode', mode));
+    }
+    if (r.client === 'hollin' && r.type !== 'standby_site') {
       if (r.fields.region !== 'uk-south') out.push(set(r.id, 'region', 'uk-south'));
       if (r.type === 'database' && r.fields.backup_retention !== '35')
         out.push(set(r.id, 'backup_retention', '35'));
@@ -119,6 +128,12 @@ const EXTRA_SCOPE: Record<string, string> = {
 };
 
 /** Processes on from week 1 (with change approval), then fix config steadily. */
+/** The tests of the scenario's own audit, whatever its kind. */
+const auditTests = (content: ContentPack, scenarioId: string) => {
+  const id = content.scenarios[scenarioId]?.audit;
+  return (id ? content.audits[id]?.tests : undefined) ?? [];
+};
+
 const DECOY_CONTROLS = [
   'physical_access_review',
   'clear_desk_check',
@@ -139,18 +154,16 @@ export const processesFirst: Strategy = (s, content) => {
     s = tryApply(s, automateProcess(s, content, 'change_approval'));
     // A sensible statement of applicability: the office and server-room controls don't apply.
     for (const c of DECOY_CONTROLS) s = tryApply(s, setApplicability(s, content, c, false));
-    if (scenarioIsoAudit(content, s.scenarioId)?.tests.some((t) => t.control === 'supplier_review'))
+    if (auditTests(content, s.scenarioId).some((t) => t.control === 'supplier_review'))
       s = tryApply(s, setProcessCadence(s, content, 'supplier_review', 'quarterly'));
-    if (
-      scenarioIsoAudit(content, s.scenarioId)?.tests.some(
-        (t) => t.control === 'contract_obligations_review',
-      )
-    )
+    if (auditTests(content, s.scenarioId).some((t) => t.control === 'contract_obligations_review'))
       s = tryApply(s, setProcessCadence(s, content, 'contract_obligations_review', 'monthly'));
     // With two clients' data to protect, re-test restores monthly so a fixed backup gap shows.
+    if (auditTests(content, s.scenarioId).some((t) => t.control === 'failover_drill'))
+      s = tryApply(s, setProcessCadence(s, content, 'failover_drill', 'monthly'));
     if (isMultiClient(content, s.scenarioId))
       s = tryApply(s, setProcessCadence(s, content, 'backup_restore_test', 'monthly'));
-    if (scenarioIsoAudit(content, s.scenarioId)?.tests.some((t) => t.control === 'log_review'))
+    if (auditTests(content, s.scenarioId).some((t) => t.control === 'log_review'))
       s = tryApply(s, setProcessCadence(s, content, 'log_review', 'monthly'));
     if (s.resources['app-cluster'])
       s = tryApply(s, setProcessCadence(s, content, 'hardening_managed_images', 'monthly'));

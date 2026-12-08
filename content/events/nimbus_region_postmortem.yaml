@@ -1,0 +1,14 @@
+id: nimbus_region_postmortem
+week: 4
+from: Cloudline Daily
+title: "Nimbus publishes post-mortem on last month's region failure"
+body: |
+  Nimbus has admitted that a power fault and a failed switchover took a whole region offline for 19
+  hours last month, affecting every zone in it. The company says it has "materially reduced the risk
+  of recurrence", and that customers with critical workloads "should design for the loss of a
+  region".
+
+  Analysts note it is the second region-wide failure this year.
+on_arrive:
+  flags: { region_risk: true }
+choices: []

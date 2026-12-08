@@ -656,6 +656,11 @@ export const ScenarioSchema = z
       })
       .strict(),
     fat_finger_chance: z.number().min(0).max(1).default(0.03),
+    /**
+     * Level 7 up: engineer hours each incident costs the following week (on-call follow-up,
+     * write-ups, the tired morning after). Absent means incidents cost no hours.
+     */
+    on_call_hours: z.number().min(0).optional(),
     /** When true, accidental changes are flagged by name in the week report. */
     drift_detected_when: PredicateSchema.optional(),
     fat_fingers: z

@@ -1,0 +1,28 @@
+# A SOC 2 Type 2-style service auditor, for levels 7 to 10. Where Margaret checks a point in time,
+# Dev samples across an observation window and widens his sample when he finds a gap.
+id: dev
+name: Dev Raman
+style: Service auditor at Corlett & Hale. Quiet, thorough, and has already read every week of your change log.
+colour: "#2563eb"
+lines:
+  intro: "Morning. As agreed, I'm testing how your controls operated across the whole observation window, not just today. I'll work from samples. Ready?"
+  request_periodic: "Please show me the {control} for {period}."
+  request_sample: "I've selected {change} from your change population. Can you show me the ticket and the approval?"
+  request_inspection: "I'd like to inspect the configuration directly. I'm confirming that {description}."
+  pass: "Thanks. That sample is fine."
+  exception: "Understood. I'll record that as an exception in the report."
+  honest_none: "Thank you for saying so. It goes in the report as an exception, but I'd much rather hear it from you."
+  disclosed: "Noted. The control operated, but I can't see the finding was remediated in the window. That's a deviation I'll describe."
+  misleading: "This doesn't answer my request: it's from week {week}, or from another control. I'll need to treat it as no evidence."
+  expand: "Given that exception, I'm extending my sample for this control."
+  credibility_low: "I'm going to extend my samples across every remaining control."
+  outro: "That completes fieldwork. You'll have the draft report, with every exception described, next week."
+feedback:
+  periodic_strong: "The {control} operated in {period} and the record shows it. Over a window, that's what each sample has to show, every time."
+  periodic_weak: "The {control} ran in {period} but found a problem, and I couldn't see the fix in the window. Readers of the report will see that sentence."
+  periodic_missing: "Nothing for the {control} in {period}. In a report covering the whole window, a missing month is a sentence every one of your clients will read."
+  sample_strong: "{change} had a ticket and an independent approval. That's the control operating."
+  sample_missing: "{change} went in without a ticket or approval. One deviation in a small sample makes me test more of the population."
+  inspection_strong: "I confirmed that {description}."
+  inspection_missing: "I confirmed it isn't the case that {description}. That's an exception as of today, whatever happened earlier."
+  misleading: "What you showed me didn't match the request. In a Type 2-style audit, credibility is most of what I'm testing."

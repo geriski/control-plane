@@ -1,0 +1,32 @@
+id: standby_site
+name: Standby site
+description: >
+  A second copy of one client's service in another Nimbus region, ready to take over if the main
+  region fails. Off costs nothing and protects nothing. Cold keeps copied backups there (about a day to
+  bring up). Warm keeps a live replica (minutes to switch).
+base_monthly: 0
+create_hours: 10
+fields:
+  - id: mode
+    label: Standby
+    type: enum
+    change_hours: 8
+    default: "off"
+    options:
+      - { value: "off", label: "Off" }
+      - { value: cold, label: "Cold (backups copied, about a day to recover)", cost_add: 250, adds_process: failover_drill }
+      - { value: warm, label: "Warm (live replica, minutes to recover)", cost_add: 1400, adds_process: failover_drill }
+    refs:
+      iso27001_2022: ["A.5.30", "A.8.14"] # TODO verify
+      soc2: ["A1.2"] # TODO verify
+  - id: region
+    label: Standby region
+    type: enum
+    description: Where the standby copy lives. It counts as storing the client's data there.
+    change_hours: 8
+    default: us-east
+    options:
+      - { value: uk-west, label: "UK West", cost_add: 120 }
+      - { value: eu-west, label: "EU West", cost_add: 60 }
+      - { value: eu-north, label: "EU North", cost_add: 80 }
+      - { value: us-east, label: "US East", cost_add: 0 }

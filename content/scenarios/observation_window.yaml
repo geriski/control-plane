@@ -1,0 +1,209 @@
+# Level 7: Brightloop's first Type 2-style audit, for a fourth client, while people come and go.
+# Names are fictional: check none match a real company.
+id: observation_window
+name: The observation window
+summary: Win Ostrander Logistics with a clean Type 2-style report, while three clients, a hire and a resignation compete for the same hours.
+briefing: |
+  **Brightloop** has three clients and a fourth in reach: **Ostrander Logistics**, a US freight group
+  worth £18,000 a month, who will sign only on a Type 2-style report. That means an auditor sampling
+  your controls across a **12-week observation window**, and every gap written down.
+
+  Standby sites are already running. People are the constraint now: there is money for one hire,
+  someone may leave, and every incident costs the next week **8 hours** of on-call follow-up.
+
+  You have 16 weeks and 60 engineer hours a week.
+level: 7
+cast:
+  lead: Priya Shah — CTO
+  engineer: Nadia Whitlow — engineering
+  finance: Daniel Reeve — finance
+  sales: Tom Achebe — sales
+exclude:
+  resources: [device_hub, ground_station, media_transcoding]
+weeks: 16
+on_call_hours: 8
+start:
+  cash: 190000
+  revenue_monthly: 6000
+  salaries_monthly: 44000
+  engineers: 2
+  hours_per_engineer: 30
+fat_finger_chance: 0.03
+drift_detected_when: { path: settings.config_scanning, eq: true }
+fat_fingers:
+  - { type: bucket, field: public_access, value: true, message: "{resource} was made public while its settings were being edited." }
+  - { type: network, field: admin_access, value: open, message: "Admin access was opened to the internet while debugging." }
+  - { type: standby_site, field: region, value: us-east, message: "A failover script recreated {resource} in US East, the default." }
+clients:
+  - id: kestrel
+    name: Kestrel Freight
+    trust: 65
+    main: true
+    signed: true
+    revenue_monthly: 15000
+    obligations:
+      - id: encrypted
+        label: Kestrel data encrypted at rest (schedule 2)
+        holds_when:
+          for_each:
+            type: [bucket, database]
+            where: { path: $.client, eq: kestrel }
+            require: { path: $.encryption, ne: none }
+      - id: logs_90
+        label: Security logs kept for at least 90 days (schedule 2, 4.1)
+        holds_when: { path: settings.log_retention, in: ["90", "365"] }
+      - id: rto_4h
+        label: Recovery within 4 hours if a region fails (renewal)
+        holds_when:
+          for_each:
+            type: standby_site
+            where: { path: $.client, eq: kestrel }
+            require: { path: $.mode, eq: warm }
+  - id: hollin
+    name: Hollin Health
+    trust: 65
+    signed: true
+    revenue_monthly: 9000
+    obligations:
+      - id: uk_only
+        label: Patient data, standby included, only in the UK (clause 2.1)
+        holds_when:
+          all:
+            - for_each:
+                type: [bucket, database]
+                where: { path: $.client, eq: hollin }
+                require: { path: $.region, eq: uk-south }
+            - for_each:
+                type: standby_site
+                where: { all: [{ path: $.client, eq: hollin }, { path: $.mode, ne: "off" }] }
+                require: { path: $.region, eq: uk-west }
+      - id: backups_35
+        label: Patient data backed up for 35 days (clause 4.1)
+        holds_when:
+          for_each:
+            type: database
+            where: { path: $.client, eq: hollin }
+            require: { path: $.backup_retention, eq: "35" }
+  - id: ostrander
+    name: Ostrander Logistics
+    trust: 50
+    signed: false
+    revenue_monthly: 18000
+  - id: marrowby
+    name: Marrowby Insurance
+    trust: 60
+    signed: true
+    revenue_monthly: 11000
+    obligations:
+      - id: eu_only
+        label: Data, standby included, only in the EU (clause 1.1)
+        holds_when:
+          all:
+            - for_each:
+                type: [bucket, database]
+                where: { path: $.client, eq: marrowby }
+                require: { path: $.region, eq: eu-west }
+            - for_each:
+                type: standby_site
+                where: { all: [{ path: $.client, eq: marrowby }, { path: $.mode, ne: "off" }] }
+                require: { path: $.region, in: [eu-west, eu-north] }
+      - id: standby
+        label: A standby in a second region (clause 2.1)
+        holds_when:
+          for_each:
+            type: standby_site
+            where: { path: $.client, eq: marrowby }
+            require: { path: $.mode, ne: "off" }
+resources:
+  - id: customer-exports
+    type: bucket
+    name: customer-exports
+    client: kestrel
+    fields: { public_access: false, classification: customer_data, region: uk-south, encryption: provider, owner: engineering }
+  - id: core-db
+    type: database
+    name: core-db
+    client: kestrel
+    fields: { region: uk-south, multi_zone: true, backup_retention: "7", encryption: provider, owner: engineering, classification: customer_data }
+  - id: hollin-records
+    type: database
+    name: hollin-records
+    client: hollin
+    fields: { region: uk-south, backup_retention: "35", encryption: provider, owner: engineering, classification: customer_data }
+  - id: marrowby-policies
+    type: database
+    name: marrowby-policies
+    client: marrowby
+    fields: { region: eu-west, backup_retention: "7", encryption: provider, owner: engineering, classification: customer_data }
+  - id: kestrel-standby
+    type: standby_site
+    name: kestrel-standby
+    client: kestrel
+    fields: { mode: warm, region: uk-west }
+  - id: hollin-standby
+    type: standby_site
+    name: hollin-standby
+    client: hollin
+    fields: { mode: cold, region: uk-west }
+  - id: marrowby-standby
+    type: standby_site
+    name: marrowby-standby
+    client: marrowby
+    fields: { mode: cold, region: eu-north }
+  - id: web-assets
+    type: bucket
+    name: web-assets
+    fields: { public_access: true, classification: public, owner: marketing }
+  - id: app-cluster
+    type: container_cluster
+    name: app-cluster
+    fields: { region: uk-south, owner: engineering }
+  - { id: app_stack, type: app_stack, name: Application stack, fields: {} }
+  - { id: identity, type: identity, name: Identity, fields: { mfa: everyone, admin_users: 3 } }
+  - { id: network, type: network, name: Network, fields: { admin_access: allowlist } }
+  - { id: settings, type: settings, name: Account settings, fields: { log_retention: "90" } }
+draws:
+  - id: stack_language
+    label: Application language
+    options:
+      - flag: lang_python
+        label: Python
+        effects: { update_fields: [{ type: app_stack, field: language, value: python }] }
+      - flag: lang_java
+        label: Java
+        effects: { update_fields: [{ type: app_stack, field: language, value: java }] }
+      - flag: lang_go
+        label: Go
+        effects: { update_fields: [{ type: app_stack, field: language, value: go }] }
+      - flag: lang_javascript
+        label: JavaScript (Node)
+        effects: { update_fields: [{ type: app_stack, field: language, value: javascript }] }
+  - id: busy_week
+    label: Kestrel peak season
+    options:
+      - { flag: busy_w5, label: "Weeks 5–6" }
+      - { flag: busy_w8, label: "Weeks 8–9" }
+      - { flag: busy_w10, label: "Weeks 10–11" }
+events:
+  - observation_welcome
+  - observation_window_announced
+  - senior_hire
+  - nadia_resigns
+  - nimbus_region_postmortem
+  - kestrel_peak_season
+  - kestrel_peak_over
+audit: ostrander_type2
+documents:
+  - { id: kestrel-contract, title: "Kestrel Freight — contract schedule 2" }
+  - { id: hollin-contract, title: "Hollin Health — data processing schedule" }
+  - { id: marrowby-contract, title: "Marrowby Insurance — outsourcing schedule" }
+audit_outcomes:
+  unqualified:
+    text: A clean report with no exceptions. Ostrander Logistics sign, and the other clients ask for a copy.
+    effects: { sign_client: ostrander, trust: { ostrander: 20, kestrel: 5, hollin: 5, marrowby: 5 } }
+  qualified:
+    text: A qualified report. Ostrander sign, but read every exception and want a remediation plan.
+    effects: { sign_client: ostrander, trust: { ostrander: -5 } }
+  adverse:
+    text: An adverse report. Ostrander walk away, and the other clients ask what went wrong.
+    effects: { trust: { kestrel: -15, hollin: -15, marrowby: -15 } }

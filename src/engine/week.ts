@@ -150,6 +150,19 @@ export function resolveDraws(state: GameState, content: ContentPack): void {
 
 function startOfWeek(state: GameState, content: ContentPack): void {
   state.hoursSpent = 0;
+  // On-call: last week's incidents eat into this week's hours.
+  const debt = Number(state.flags.on_call_debt ?? 0);
+  if (debt > 0) {
+    state.hoursSpent = Math.min(debt, state.capacityHours);
+    state.flags.on_call_debt = 0;
+    log(
+      state,
+      'effects',
+      `On call: ${debt} engineer hours this week go on following up last week's incidents.`,
+      { hours: debt },
+      true,
+    );
+  }
   deliverEvents(state, content);
   scheduleDueProcesses(state, content);
   offerHints(state, content);
