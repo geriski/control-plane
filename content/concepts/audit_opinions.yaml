@@ -1,0 +1,11 @@
+id: audit_opinions
+term: "Audit opinions"
+order: 82
+triggers:
+  audit: true
+short: "The auditor's conclusion: unqualified (clean), qualified (exceptions noted) or adverse (controls not effective)."
+body: |
+  An **unqualified** opinion means the controls operated as described. A **qualified** opinion lists specific exceptions; clients often still sign, but ask for a fix plan. An **adverse** opinion says the controls can't be relied on.
+
+  Minor findings (a control that ran and found a problem nobody fixed) count for less than missing evidence.
+in_game: "Major findings decide the opinion. Credibility below 25 makes it adverse whatever else happened."

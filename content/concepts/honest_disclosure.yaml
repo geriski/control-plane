@@ -1,0 +1,11 @@
+id: honest_disclosure
+term: "Disclosure and credibility"
+order: 84
+triggers:
+  audit: true
+short: "Telling the auditor about a gap costs less than letting her find it."
+body: |
+  An auditor's job rests on trusting what she's shown. Admitting you have no evidence is one exception. Showing a record from the wrong period or the wrong control, or presenting a failed check as a pass, damages that trust: she widens her samples and reads everything after it more sceptically.
+
+  A control that found a problem and got it fixed is the control working. Disclose it.
+in_game: "\"We don't have this\" costs 10 credibility; a misleading answer costs 25. Disclosing an exception can turn a finding into a minor one, or a pass if it was fixed."

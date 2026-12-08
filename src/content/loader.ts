@@ -8,10 +8,13 @@ import type { z } from 'zod';
 import {
   AuditSchema,
   AuditorSchema,
+  ConceptSchema,
   EventSchema,
+  HintSchema,
   LevelSchema,
   OutsideSlotSchema,
   ProcessSchema,
+  ReferenceSchema,
   ResourceTypeSchema,
   ScenarioSchema,
   ThreatSchema,
@@ -39,6 +42,9 @@ const SCHEMAS = {
   scenarios: ScenarioSchema,
   levels: LevelSchema,
   outside_world: OutsideSlotSchema,
+  hints: HintSchema,
+  concepts: ConceptSchema,
+  reference: ReferenceSchema,
 } as const;
 
 type Folder = keyof typeof SCHEMAS;
@@ -62,6 +68,9 @@ export function loadContent(files: ContentFile[]): LoadResult {
     scenarios: {},
     levels: {},
     outside_world: {},
+    hints: {},
+    concepts: {},
+    reference: {},
     docs: {},
   };
 
@@ -181,6 +190,22 @@ export function crossCheck(pack: ContentPack): string[] {
       else if (t.type === 'periodic_evidence' && !pack.processes[t.control])
         err(`audits/${a.id}.yaml`, `tests.${i}.control`, `unknown process "${t.control}"`);
     });
+  }
+  for (const h of Object.values(pack.hints)) {
+    checkTypes(`hints/${h.id}.yaml`, 'when', h.when);
+    for (const sc of h.scenarios ?? [])
+      if (!pack.scenarios[sc]) err(`hints/${h.id}.yaml`, 'scenarios', `unknown scenario "${sc}"`);
+  }
+  for (const c of Object.values(pack.concepts)) {
+    const file = `concepts/${c.id}.yaml`;
+    const t = c.triggers;
+    for (const e of t.events) if (!pack.events[e]) err(file, 'triggers.events', `unknown event "${e}"`);
+    for (const x of t.threats) if (!pack.threats[x]) err(file, 'triggers.threats', `unknown threat "${x}"`);
+    for (const r of t.resources) if (!pack.resources[r]) err(file, 'triggers.resources', `unknown resource type "${r}"`);
+    checkTypes(file, 'triggers.when', t.when);
+    const any =
+      t.events.length || t.threats.length || t.resources.length || t.first_change || t.accidental_change || t.audit || t.when;
+    if (!any) err(file, 'triggers', 'a concept needs at least one trigger');
   }
   const levelNumbers = new Map<number, string>();
   const unlockedAt = new Map<string, number>();

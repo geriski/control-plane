@@ -1,0 +1,11 @@
+id: data_residency
+term: "Data residency"
+order: 58
+triggers:
+  events: [kestrel_residency, ext_pellow_ruling]
+short: "Where, geographically, data is stored and processed, which contracts and laws may restrict."
+body: |
+  Clients and regulators often require personal data to stay in a particular country or region. Moving it is rarely just a setting: replicas, backups, logs and suppliers all hold copies.
+in_game: "The region field on resources. Some clients and rulings require UK or EU regions."
+refs:
+  iso27001_2022: ["A.5.31", "A.5.34"] # TODO verify

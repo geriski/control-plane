@@ -1,0 +1,6 @@
+id: close_public_customer_bucket
+from: lead
+priority: 95
+when: { for_each: { type: bucket, where: { path: $.classification, eq: customer_data }, require_any: { path: $.public_access, eq: true } } }
+text: "One of our buckets with customer data is public. Close it before anything else."
+reason: "Scrapers sweep for open storage all day; an open bucket is usually found within days. The auditor also inspects this on the day, and no paperwork can explain it away."

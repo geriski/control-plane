@@ -26,6 +26,7 @@ export type Screen =
   | 'postmortems'
   | 'audit'
   | 'end'
+  | 'glossary'
   | 'debug';
 
 interface Store {
@@ -45,6 +46,7 @@ interface Store {
   openDoc(id: string): void;
   dismissToast(): void;
   dismissReport(): void;
+  readConcepts(ids: string[]): void;
 
   start(scenarioId: string, seed?: number, difficulty?: Difficulty): void;
   continueSaved(): void;
@@ -92,6 +94,13 @@ export const useGame = create<Store>((set, get) => {
     openDoc: (id) => set({ selectedDoc: id, screen: 'documents' }),
     dismissToast: () => set({ toast: null }),
     dismissReport: () => set({ report: null }),
+    readConcepts: (ids) => {
+      const g = get().game;
+      if (!g) return;
+      const next = engine.markConceptsRead(g, ids);
+      autosave(next);
+      set({ game: next });
+    },
 
     start: (scenarioId, seed, difficulty) => {
       const s = seed ?? Math.floor(Math.random() * 2 ** 31);

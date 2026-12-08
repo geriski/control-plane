@@ -3,6 +3,8 @@ number: 4
 name: Platform
 summary: Containers, load balancing, streaming, test environments and server hardening, with the application's language drawn for each run.
 weeks: { min: 12, max: 14 }
+# Sparser still, with no reasoning, and sometimes plausible but wrong. Check before you act.
+hints: { every_weeks: 2, per_week: 1, reasons: false, wrong_chance: 0.35 }
 unlocks:
   resources:
     - container_cluster

@@ -1,0 +1,6 @@
+id: approve_changes
+from: engineer
+priority: 75
+when: { path: processes.change_approval.cadence, eq: none }
+text: "Put changes through approval before we start making lots of them."
+reason: "The auditor samples from every change made in the period. Each one made without a ticket is one she might pick, and you can't approve it after the fact."

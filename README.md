@@ -24,6 +24,7 @@ Requires Node 23.6 or later (scripts use Node's built-in TypeScript support).
 ## Layout
 
 - `content/`: all game data as YAML and markdown (resources, processes, threats, events, audits,
+  hints, concepts, reference data,
   auditors, scenarios, levels, outside-world slots, docs). Validated by `src/content/schemas.ts`.
   Levels (`content/levels/`) form a shared ladder: a scenario sets `level: N` and gets everything
   unlocked at levels 1 to N, plus its own story. Difficulty is chosen by the player on the start

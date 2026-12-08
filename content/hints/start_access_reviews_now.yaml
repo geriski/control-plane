@@ -1,0 +1,6 @@
+id: start_access_reviews_now
+from: lead
+priority: 80
+when: { all: [ { path: processes.access_review.cadence, eq: none }, { path: week, lte: 3 } ] }
+text: "Get access reviews running monthly now, even if they feel like paperwork."
+reason: "The audit tests whether the control ran in each month of the period. Starting late leaves the early months empty, and nothing fills them in afterwards."

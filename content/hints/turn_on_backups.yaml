@@ -1,0 +1,6 @@
+id: turn_on_backups
+from: engineer
+priority: 70
+when: { for_each: { type: database, require_any: { path: $.backup_retention, eq: "0" } } }
+text: "Turn on backups for the database."
+reason: "With no backups, one bad delete or a ransomware hit loses everything. Seven days of retention costs very little."

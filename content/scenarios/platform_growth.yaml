@@ -15,6 +15,12 @@ briefing: |
 # Level 4: everything from levels 1 to 4. It leaves out the space and media decoys,
 # which only make sense with the pitches in "First enterprise client".
 level: 4
+# Who gives advice in this scenario (content/hints).
+cast:
+  lead: Priya Shah — CTO
+  engineer: Nadia Whitlow — engineering
+  finance: Daniel Reeve — finance
+  sales: Tom Achebe — sales
 exclude:
   resources: [device_hub, ground_station, media_transcoding]
 weeks: 12

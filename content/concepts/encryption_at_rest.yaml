@@ -1,0 +1,13 @@
+id: encryption_at_rest
+term: "Encryption at rest"
+order: 20
+triggers:
+  resources: [bucket, database]
+short: "Data is stored encrypted, so a lost disk or a stray copy is unreadable without the key."
+body: |
+  Encryption at rest protects data where it is stored. With a provider-managed key it is usually free and invisible. A customer-managed key gives you control over the key (and the ability to revoke it), at the price of managing it yourself, including rotating it.
+
+  It does not protect against someone who logs in with valid access: the service decrypts for them.
+in_game: "The encryption field on buckets, databases and queues. Customer-managed keys add the key rotation process."
+refs:
+  iso27001_2022: ["A.8.24"] # TODO verify

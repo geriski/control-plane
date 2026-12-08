@@ -1,0 +1,9 @@
+id: wrong_customer_keys
+from: engineer
+priority: 50
+min_level: 4
+wrong: true
+when: { for_each: { type: [bucket, database], require_any: { path: $.encryption, ne: customer } } }
+text: "Switch everything to customer-managed keys. Auditors don't accept provider-managed ones."
+reason: "Stronger is better."
+why_wrong: "Provider-managed keys pass the encryption inspection. Customer-managed keys add a key rotation process to run and evidence, with no audit benefit unless a contract asks for them."

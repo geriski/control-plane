@@ -1,0 +1,7 @@
+id: consider_config_scanning
+from: engineer
+priority: 35
+min_level: 3
+when: { all: [ { path: settings.config_scanning, eq: false }, { path: week, gte: 3 } ] }
+text: "Think about config scanning. Things change in the console that nobody meant to change."
+reason: "Without it, an accidental change sits there until someone trips over it, or an attacker finds it first."

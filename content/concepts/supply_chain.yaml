@@ -1,0 +1,12 @@
+id: supply_chain
+term: "Supply-chain risk"
+order: 70
+triggers:
+  threats: [autoscaler_supply_chain, vulnerable_dependency]
+  events: [ext_ai_provider_leak, ext_kettlecrack_library]
+short: "Every supplier, library and plug-in you rely on can be the way in."
+body: |
+  You inherit the security of everything you run: third-party tools, open-source libraries, SaaS providers. Giving a vendor broad permissions means their breach becomes yours. Supplier reviews and keeping third-party permissions narrow are the usual controls.
+in_game: "Third-party options such as Ballast and outside AI providers carry their own threats. The supplier review process covers them."
+refs:
+  iso27001_2022: ["A.5.19", "A.5.21"] # TODO verify

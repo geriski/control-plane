@@ -1,0 +1,6 @@
+id: containers_not_root
+from: engineer
+priority: 60
+when: { for_each: { type: container_cluster, require_any: { path: $.run_as, eq: root } } }
+text: "Stop running containers as root."
+reason: "If someone breaks out of a container running as root, they own the node underneath. The auditor inspects this as well."

@@ -1,0 +1,7 @@
+id: ask_what_it_protects
+from: finance
+priority: 45
+min_level: 3
+when: { path: week, gte: 2 }
+text: "Before we buy any new service, ask what it protects or earns."
+reason: "Some of what's on offer has nothing to do with our product. Every service adds to the bill, and most add something else to secure."

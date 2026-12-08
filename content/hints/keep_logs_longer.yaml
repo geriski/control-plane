@@ -1,0 +1,6 @@
+id: keep_logs_longer
+from: engineer
+priority: 40
+when: { path: settings.log_retention, eq: "7" }
+text: "Keep logs for longer than a week."
+reason: "Most breaches are found weeks after they start. With seven days of logs you can't see how anyone got in."

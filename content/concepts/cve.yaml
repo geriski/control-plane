@@ -1,0 +1,14 @@
+id: cve
+term: "Vulnerabilities and CVEs"
+order: 40
+triggers:
+  events: [ext_tidewrack_db_flaw, ext_openlid_storage_flaw, ext_kettlecrack_library]
+  threats: [database_exploit, tidewrack_exploited, vulnerable_dependency]
+short: "A CVE is a public ID for a known security flaw. Once it's published, attackers know about it too."
+body: |
+  When a flaw is found in software, it gets a CVE number and a severity score, and usually a fix. From that moment there is a race: defenders patch, attackers scan for anyone who hasn't.
+
+  Vulnerability management is knowing what you run, hearing about flaws that affect it, and patching in proportion to the risk: routinely each month, urgently when something serious is being exploited.
+in_game: "Patch level falls behind over time and when an advisory lands. The patching process brings it back to current."
+refs:
+  iso27001_2022: ["A.8.8"] # TODO verify

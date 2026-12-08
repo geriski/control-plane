@@ -194,11 +194,16 @@ export type AuditRequest =
 
 export type AuditVerdict = 'pass' | 'exception' | 'minor_exception' | 'misleading';
 
+/** How good the evidence behind an answer was, in the auditor's eyes. */
+export type EvidenceGrade = 'strong' | 'weak' | 'missing';
+
 export interface AuditAnswer {
   requestId: string;
   evidenceIds: string[] | 'none';
   disclosed: boolean;
   verdict: AuditVerdict;
+  /** Absent in older saves (see gradeOf in audit.ts). */
+  grade?: EvidenceGrade;
   /** What the auditor says back. */
   reply: string;
   reason: string;
@@ -224,6 +229,28 @@ export interface AuditResult {
   controlsWithExceptions: string[];
   minorControls: string[];
   outcomeText: string;
+}
+
+// ---------------------------------------------------------------------------
+// Learning aids
+// ---------------------------------------------------------------------------
+
+/** A colleague's hint, as given in a week of this run. */
+export interface GivenHint {
+  hintId: string;
+  week: number;
+  /** The colleague's name, from the scenario's cast. */
+  from: string;
+  /** Plausible but wrong advice; revealed on the results screen. */
+  wrong: boolean;
+  /** Whether the colleague explained the reasoning (depends on level). */
+  reasoned: boolean;
+}
+
+export interface SeenConcept {
+  id: string;
+  week: number;
+  read: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -269,6 +296,10 @@ export interface GameState {
   log: LogEntry[];
   audit: AuditState | null;
   auditResult: AuditResult | null;
+  /** Colleagues' hints so far (absent in older saves). */
+  hints?: GivenHint[];
+  /** Concept cards unlocked so far (absent in older saves). */
+  concepts?: SeenConcept[];
   gameOver: { reason: string } | null;
   counter: number;
 }

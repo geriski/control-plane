@@ -1,0 +1,15 @@
+id: rpo_rto
+term: "RPO and RTO"
+order: 25
+triggers:
+  resources: [database]
+short: "RPO: how much data you can afford to lose. RTO: how long you can afford to be down."
+body: |
+  The **recovery point objective** is the gap between the last good copy and the failure. Daily backups mean you might lose a day. Point-in-time recovery shrinks that to minutes.
+
+  The **recovery time objective** is how long it takes to be running again. A second zone you can fail over to brings it down from hours to minutes.
+
+  Both cost money, so set them from what the business needs, often what a contract promises.
+in_game: "Database backup retention and point-in-time recovery set your RPO; multi-zone sets your RTO. Restore tests prove you can meet them."
+refs:
+  iso27001_2022: ["A.8.13", "A.8.14"] # TODO verify

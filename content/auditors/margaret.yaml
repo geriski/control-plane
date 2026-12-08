@@ -16,3 +16,13 @@ lines:
   expand: "Given that, I'll need to look at a few more."
   credibility_low: "I'm afraid I'm going to widen my samples across the board."
   outro: "That's everything I need. I'll write up my opinion."
+# Her feedback on each finding, in plain words. Shown in the audit room and on the results screen.
+feedback:
+  periodic_strong: "The {control} ran in {period}, and the record answers exactly what I asked. That's strong evidence: it shows the control operating, not just existing."
+  periodic_weak: "The {control} ran in {period}, but the record shows a problem as well, and I had to follow it to see whether anyone fixed it. It's evidence, but it's thin: I'd want to see the fix recorded in the same period."
+  periodic_missing: "I asked for the {control} in {period} and there was nothing I could use. A control that runs only when someone remembers isn't one I can rely on, and switching it on later doesn't create evidence for the weeks before."
+  sample_strong: "I picked {change}, and it has a ticket and a named approver. That's what change management is for: every change, not just the big ones."
+  sample_missing: "I picked {change}, and there's no ticket or approval behind it. If one change in my sample went round the process, I have to assume others did too."
+  inspection_strong: "I checked that {description}, and it is. Configuration I can see for myself is the strongest evidence there is."
+  inspection_missing: "I checked that {description}, and it isn't. No paperwork can make up for what the console shows."
+  misleading: "What you showed me didn't answer my question: wrong control, wrong period, or a failure presented as a pass. I have to treat that as no evidence, and I'll trust the rest of what I'm shown a little less."

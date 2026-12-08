@@ -427,6 +427,8 @@ const AuditTestBase = {
   include_when: PredicateSchema.optional(),
   refs: Refs.optional(),
   prevention: z.string().optional(),
+  /** Why the control matters, in plain words, for the auditor's feedback. Defaults to the process description. */
+  why: z.string().optional(),
 };
 
 export const AuditTestSchema = z.discriminatedUnion('type', [
@@ -497,6 +499,23 @@ export const AuditorSchema = z
         outro: z.string(),
       })
       .strict(),
+    /**
+     * Plain-words feedback on each finding, by kind of request and evidence
+     * grade. Placeholders: {control}, {period}, {change}, {description}.
+     */
+    feedback: z
+      .object({
+        periodic_strong: z.string(),
+        periodic_weak: z.string(),
+        periodic_missing: z.string(),
+        sample_strong: z.string(),
+        sample_missing: z.string(),
+        inspection_strong: z.string(),
+        inspection_missing: z.string(),
+        misleading: z.string(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 export type Auditor = z.infer<typeof AuditorSchema>;
@@ -561,6 +580,19 @@ export const LevelSchema = z
     name: z.string(),
     summary: z.string(),
     weeks: z.object({ min: z.number().int().positive(), max: z.number().int().positive() }).strict(),
+    /** How much colleagues help at this level (see content/hints). */
+    hints: z
+      .object({
+        /** A colleague offers advice every N weeks. */
+        every_weeks: z.number().int().min(1).default(1),
+        /** Most hints in a week that has advice. 0 means colleagues stay quiet. */
+        per_week: z.number().int().min(0).default(1),
+        /** Whether colleagues explain their reasoning. */
+        reasons: z.boolean().default(true),
+        /** Chance that a hint is plausible but wrong, when a wrong hint applies. */
+        wrong_chance: z.number().min(0).max(1).default(0),
+      })
+      .strict(),
     unlocks: Unlocks.default({
       resources: [],
       processes: [],
@@ -584,6 +616,8 @@ export const ScenarioSchema = z
      * that level or below. The lists below add scenario-only items on top.
      */
     level: z.number().int().min(1).max(10),
+    /** Who plays each colleague role in this scenario's hints (content/hints). Missing roles fall back to `lead`. */
+    cast: z.partialRecord(z.enum(['lead', 'engineer', 'finance', 'sales']), z.string()).default({}),
     /** Shared items this scenario leaves out, even though its level unlocks them. */
     exclude: Unlocks.partial().strict().default({}),
     weeks: z.number().int().positive(),
@@ -662,6 +696,91 @@ export const ScenarioSchema = z
 export type Scenario = z.infer<typeof ScenarioSchema>;
 
 // ---------------------------------------------------------------------------
+// Hints: colleagues' advice, fading by level
+// ---------------------------------------------------------------------------
+
+export const HINT_ROLES = ['lead', 'engineer', 'finance', 'sales'] as const;
+export type HintRole = (typeof HINT_ROLES)[number];
+
+export const HintSchema = z
+  .object({
+    id,
+    /** Which colleague says it; the scenario's `cast` names them. */
+    from: z.enum(HINT_ROLES),
+    /** The advice itself. */
+    text: z.string(),
+    /** The reasoning behind it, shown only at levels whose policy has `reasons: true`. */
+    reason: z.string(),
+    /** Offered while this holds (checked at the start of each week). */
+    when: PredicateSchema,
+    min_level: z.number().int().min(1).max(10).default(1),
+    max_level: z.number().int().min(1).max(10).default(10),
+    /** Higher first. */
+    priority: z.number().default(0),
+    /** Plausible but wrong advice. Only offered at levels with a `wrong_chance`. */
+    wrong: z.boolean().default(false),
+    /** Shown at the end of the run: why the advice was wrong. */
+    why_wrong: z.string().optional(),
+    /** Limit the hint to these scenarios. */
+    scenarios: z.array(id).optional(),
+  })
+  .strict()
+  .refine((h) => !h.wrong || !!h.why_wrong, { message: 'a wrong hint needs why_wrong' })
+  .refine((h) => h.min_level <= h.max_level, { message: 'min_level is above max_level' });
+export type Hint = z.infer<typeof HintSchema>;
+
+// ---------------------------------------------------------------------------
+// Concept cards and the glossary
+// ---------------------------------------------------------------------------
+
+export const ConceptSchema = z
+  .object({
+    id,
+    term: z.string(),
+    /** One or two sentences, shown on the card. */
+    short: z.string(),
+    /** The longer explanation, in markdown. */
+    body: z.string(),
+    /** How it shows up in this game. */
+    in_game: z.string().optional(),
+    /** Lower first when several concepts appear at once. */
+    order: z.number().default(50),
+    /** The card appears the first time any of these happens. */
+    triggers: z
+      .object({
+        /** A message arrives. */
+        events: z.array(id).default([]),
+        /** An incident fires. */
+        threats: z.array(id).default([]),
+        /** A resource of this type is in the account. */
+        resources: z.array(id).default([]),
+        /** The first change is applied (any change at all). */
+        first_change: z.boolean().default(false),
+        /** Something changed that nobody intended. */
+        accidental_change: z.boolean().default(false),
+        /** Audit fieldwork begins. */
+        audit: z.boolean().default(false),
+        /** Any other condition. */
+        when: PredicateSchema.optional(),
+      })
+      .strict(),
+    refs: Refs.optional(),
+  })
+  .strict();
+export type Concept = z.infer<typeof ConceptSchema>;
+
+/** Reference data, such as the titles of ISO 27001 Annex A controls. */
+export const ReferenceSchema = z
+  .object({
+    id,
+    title: z.string(),
+    source: z.string().optional(),
+    entries: z.record(z.string(), z.string()),
+  })
+  .strict();
+export type Reference = z.infer<typeof ReferenceSchema>;
+
+// ---------------------------------------------------------------------------
 // The whole pack
 // ---------------------------------------------------------------------------
 
@@ -675,5 +794,8 @@ export interface ContentPack {
   scenarios: Record<string, Scenario>;
   levels: Record<string, Level>;
   outside_world: Record<string, OutsideSlot>;
+  hints: Record<string, Hint>;
+  concepts: Record<string, Concept>;
+  reference: Record<string, Reference>;
   docs: Record<string, string>;
 }

@@ -1,0 +1,13 @@
+id: change_management
+term: "Change management"
+order: 30
+triggers:
+  first_change: true
+short: "Every change to production goes through a known route: a ticket, an approval, a record. Not just the big ones."
+body: |
+  Change management makes changes deliberate and traceable. It catches mistakes before they ship and, afterwards, answers "who changed this, and why?"
+
+  Auditors test it by sampling: they pick changes from the log and ask for the ticket and approval behind each. One unticketed change in the sample is a finding.
+in_game: "Change approval puts each console change through a ticket. Changes made without it can still be sampled."
+refs:
+  iso27001_2022: ["A.8.32"] # TODO verify

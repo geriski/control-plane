@@ -1,0 +1,9 @@
+id: wrong_nearest_record
+from: lead
+priority: 40
+min_level: 4
+wrong: true
+when: { path: week, gte: 8 }
+text: "If the auditor asks for a month we missed, show her the nearest run we have. Auditors rarely check dates."
+reason: "Close enough is usually fine."
+why_wrong: "She checks every date. A record from outside the period is a misleading answer, which costs far more credibility than admitting the gap and makes her widen her samples."

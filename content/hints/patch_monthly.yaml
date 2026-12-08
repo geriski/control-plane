@@ -1,0 +1,6 @@
+id: patch_monthly
+from: engineer
+priority: 55
+when: { path: processes.patching.cadence, eq: none }
+text: "Patch monthly, on a schedule."
+reason: "Patch level slides back to 'behind' within weeks, and most attacks use flaws that were fixed months ago."

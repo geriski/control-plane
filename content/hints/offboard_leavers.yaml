@@ -1,0 +1,6 @@
+id: offboard_leavers
+from: lead
+priority: 70
+when: { any: [ { path: events.drill_leaver.arrived, eq: true }, { path: events.engineer_resigns.arrived, eq: true } ] }
+text: "Someone's leaving. Make sure their access goes the day they do."
+reason: "Former staff with live access are one of the oldest ways in. An access review that finds them a month later still counts as a finding."

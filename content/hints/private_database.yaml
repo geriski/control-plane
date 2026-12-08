@@ -1,0 +1,6 @@
+id: private_database
+from: engineer
+priority: 65
+when: { path: network.db_exposure, eq: public }
+text: "Move the database onto the private network."
+reason: "A public endpoint means the only thing between an attacker and the data is a password, and passwords leak."

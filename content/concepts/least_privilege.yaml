@@ -1,0 +1,15 @@
+id: least_privilege
+term: "Least privilege and access reviews"
+order: 12
+triggers:
+  events: [drill_leaver, engineer_resigns]
+  threats: [leaver_access]
+  when: { path: week, gte: 3 }
+short: "Everyone gets the access their job needs and no more, and someone checks regularly that this is still true."
+body: |
+  Access grows quietly: people change roles, projects end, contractors leave. An access review is the routine check that removes what's no longer needed, especially for people who have left.
+
+  The review is the control; the record of each review is the evidence.
+in_game: "The access review process. Auditors usually expect it monthly and sample months across the period."
+refs:
+  iso27001_2022: ["A.5.15", "A.5.18", "A.8.2"] # TODO verify

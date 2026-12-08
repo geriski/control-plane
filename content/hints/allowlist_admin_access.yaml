@@ -1,0 +1,6 @@
+id: allowlist_admin_access
+from: engineer
+priority: 85
+when: { path: network.admin_access, eq: open }
+text: "Admin access is open to the whole internet. Allow-list our own addresses."
+reason: "Anything open to the internet gets brute-forced around the clock. An allow-list costs nothing and removes almost all of those attempts."

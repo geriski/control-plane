@@ -1,0 +1,14 @@
+id: data_classification
+term: "Data classification"
+order: 55
+triggers:
+  events: [audit_scope_data_classification, kestrel_residency]
+  when: { path: week, gte: 4 }
+short: "Labelling data by how sensitive it is, so the right protections follow it."
+body: |
+  Not all data needs the same care. Public marketing images and customer records should not get the same treatment. Classification is the label (public, internal, customer data); the label then decides encryption, who can read it, where it may be stored and how long you keep it.
+
+  Mislabelled data gets the wrong protection, which is why auditors check labels against what the data really is.
+in_game: "The classification field on storage. Some checks and audits look only at resources labelled customer data."
+refs:
+  iso27001_2022: ["A.5.12", "A.5.13"] # TODO verify

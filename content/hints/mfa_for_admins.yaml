@@ -1,0 +1,6 @@
+id: mfa_for_admins
+from: lead
+priority: 90
+when: { path: identity.mfa, eq: "off" }
+text: "Turn on MFA, for admins at least. It costs nothing and takes an hour."
+reason: "Most account takeovers start with a guessed or reused password, and a second factor stops nearly all of them. The auditor checks it by looking at the console."

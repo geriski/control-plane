@@ -173,3 +173,26 @@ true` (pass or fail text shown in the message, no effects, no post-mortem); audi
     proposal had Brutal draw an extra slot, but outside events are tied to their slot's week flags,
     so an extra slot needs its own events; left for later. The skipped slot's dice are still rolled,
     so every other draw matches Standard for the same seed.
+
+## Learning aids
+
+43. **Colleague hints fade by level.** Hints live in `content/hints/`, one per file, each with a
+    `when` condition and a colleague role (`lead`, `engineer`, `finance`, `sales`) that the
+    scenario's `cast` turns into a name. Each level sets a `hints` policy: levels 1–2 give up to
+    two reasoned hints a week, level 3 one a week, level 4 one every other week with no reasoning
+    and a 35% chance that the hint is plausible but wrong. Wrong hints (`wrong: true`, with
+    `why_wrong`) are only offered at levels with a `wrong_chance`, and are revealed on the results
+    screen. Hints use their own rng stream, so they never change threat or audit dice. Future levels
+    5–10 can set `per_week: 0` to go quiet.
+44. **Auditor feedback grades evidence.** Each audit answer is graded strong (passed cleanly), weak
+    (passed only with a disclosed or later-fixed finding, or a disclosed unfixed finding) or
+    missing (nothing usable, misleading, or a failed inspection). The auditor's plain-words lines
+    are in `auditors/<id>.yaml` under `feedback`; audit tests can add a `why`. Findings map to Annex
+    A through the test's refs, else its process's, with titles from
+    `content/reference/annex_a.yaml` (short titles, to verify). Shown in the audit room as notes and
+    on the results screen as the auditor's report. Older saves get a grade from the verdict.
+45. **Concept cards unlock on first sight.** `content/concepts/` holds short explainers with
+    triggers (a message arrives, an incident fires, a resource type is in the account, the first
+    change, the first accidental change, audit fieldwork, or any condition). At most two new cards a
+    week, lowest `order` first, so week 1 isn't a wall of reading; the audit cards all arrive when
+    fieldwork begins. Seen cards collect in the Glossary screen.

@@ -1,0 +1,13 @@
+id: mfa
+term: "Multi-factor authentication (MFA)"
+order: 10
+triggers:
+  resources: [identity]
+short: "Logging in needs something you know (a password) and something you have (a phone or key). A stolen password alone is no longer enough."
+body: |
+  Passwords leak: through reuse, phishing and breach dumps. MFA means an attacker with the password still can't get in without the second factor. Admin accounts matter most, because one compromised admin can change everything else.
+
+  It is one of the cheapest controls there is, and one of the most effective.
+in_game: "Identity → MFA. Credential stuffing and brute-force threats are far less likely with it on, and auditors inspect it directly."
+refs:
+  iso27001_2022: ["A.8.5"] # TODO verify

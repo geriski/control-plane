@@ -1,0 +1,9 @@
+id: wrong_pen_test
+from: sales
+priority: 45
+min_level: 4
+wrong: true
+when: { path: processes.pen_test.cadence, eq: none }
+text: "Book a quarterly pen test. Enterprise clients love seeing the report."
+reason: "It looks great in a sales deck."
+why_wrong: "A pen test is expensive and isn't one of the controls this audit tests. With basic gaps still open, it mostly finds what config scanning would have found for far less."

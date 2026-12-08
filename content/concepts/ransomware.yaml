@@ -1,0 +1,13 @@
+id: ransomware
+term: "Ransomware"
+order: 50
+triggers:
+  events: [drill_ransomware_advisory, ext_logistics_ransomware_wave]
+short: "Attackers encrypt your data and demand payment for the key, often after copying it out first."
+body: |
+  Ransomware turns a break-in into an outage. The controls that blunt it are mostly unglamorous: patching the way in, MFA on remote access, and backups the attacker can't reach, which you have actually restored from.
+
+  Paying doesn't guarantee you get the data back, or that it isn't published anyway.
+in_game: "Backups, restore tests and patching are what count when a ransomware wave arrives."
+refs:
+  iso27001_2022: ["A.8.7", "A.8.13"] # TODO verify
