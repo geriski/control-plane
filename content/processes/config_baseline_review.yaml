@@ -1,0 +1,25 @@
+id: config_baseline_review
+name: Configuration baseline review
+description: >
+  Walk the console against the agreed baseline: no public customer data, private databases,
+  restricted admin access. The manual version of config scanning.
+cadences: [none, monthly]
+manual_hours: 2
+automation: { unlock_hours: 6, hours_per_run: 0.5 }
+outcome:
+  exception_when:
+    any:
+      - for_each:
+          type: bucket
+          require_any:
+            all:
+              - { path: $.public_access, eq: true }
+              - { path: $.classification, eq: customer_data }
+      - { path: network.db_exposure, eq: public }
+      - { path: network.admin_access, eq: open }
+  pass_details: "Week {week}: configuration matched the baseline."
+  exception_details: "Week {week}: configuration drifted from the baseline (public customer data, a public database or open admin access)."
+refs:
+  iso27001_2022: ["A.8.9"] # TODO verify
+  soc2: ["CC7.1"] # TODO verify
+  cis: ["4.1"] # TODO verify

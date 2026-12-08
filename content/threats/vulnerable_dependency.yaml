@@ -1,0 +1,29 @@
+id: vulnerable_dependency
+name: Vulnerable dependency exploited
+headline: An attacker ran code on your servers through a known flaw in a library the app pulls in
+exposed_when:
+  all:
+    - { path: app_stack.runtime, eq: behind }
+    - { path: app_stack.dependency_scanning, eq: false }
+weekly_chance: 0.08
+modifiers:
+  - { when: { path: app_stack.language, eq: python }, multiply: 0.75, label: "Python's dependency tree is moderately deep" }
+  - { when: { path: app_stack.language, eq: java }, multiply: 0.625, label: "Java's dependencies change slowly" }
+  - { when: { path: app_stack.language, eq: go }, multiply: 0.375, label: "Go apps pull in few dependencies" }
+  - when: { evidence_within: { process: vulnerability_scan, weeks: 4 } }
+    multiply: 0.6
+    label: "The vulnerability scan flagged the library"
+  - when:
+      for_each: { type: container_cluster, require_any: { path: $.server_build, eq: golden_image } }
+    multiply: 0.7
+    label: "Dependencies were rebuilt into each golden image"
+consequences: { cash: -15000, trust: { main: -15 } }
+postmortem:
+  summary: >
+    The application's runtime and libraries had fallen behind, and nobody was scanning dependencies, so
+    nobody knew one of them had a published flaw until it was used.
+  prevention: >
+    Turn on dependency scanning, patch on a schedule, and keep a list of what the app pulls in. You
+    can't patch what you don't know you run.
+refs:
+  iso27001_2022: ["A.8.8"] # TODO verify

@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { money } from '../../engine/index.ts';
 import { content, useGame } from '../../store/game.ts';
 import { Badge, Button, Card, CardHeader, Empty, ScreenTitle } from '../components.tsx';
@@ -12,6 +13,12 @@ export function EndScreen() {
   const { game, start, openPostmortem } = useGame();
   if (!game) return null;
   const r = game.auditResult;
+  const draws = (content.scenarios[game.scenarioId]?.draws ?? []).flatMap((d) => {
+    const flags = game.draws?.[d.id];
+    if (!flags) return [];
+    const chosen = flags.map((f) => d.options.find((o) => o.flag === f)?.label ?? f);
+    return [{ id: d.id, label: d.label, chosen }];
+  });
   return (
     <div className="max-w-4xl">
       <ScreenTitle title="Results" subtitle={content.scenarios[game.scenarioId]?.name} />
@@ -66,6 +73,23 @@ export function EndScreen() {
           </div>
         </Card>
       </div>
+      {draws.length > 0 && (
+        <Card className="mt-6 overflow-hidden">
+          <CardHeader title={`This run (seed ${game.seed})`} />
+          <p className="px-4 pt-3 text-sm text-slate-500">
+            Drawn before week 1. Replaying the same seed gives the same draws; a new seed may go
+            differently.
+          </p>
+          <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 px-4 py-3 text-sm">
+            {draws.map((d) => (
+              <Fragment key={d.id}>
+                <dt className="text-slate-500">{d.label}</dt>
+                <dd>{d.chosen.join(', ')}</dd>
+              </Fragment>
+            ))}
+          </dl>
+        </Card>
+      )}
       <Card className="mt-6 overflow-hidden">
         <CardHeader title="Post-mortems" />
         {game.postmortems.length === 0 ? (

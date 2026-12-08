@@ -1,0 +1,37 @@
+id: capacity_outage
+name: Capacity outage
+headline: Kestrel's peak-season traffic overwhelmed the cluster and bookings timed out for half a day
+exposed_when:
+  all:
+    - { path: flags.busy_period, eq: true }
+    - for_each:
+        type: container_cluster
+        require_any:
+          all:
+            - { path: $.scaling, eq: manual }
+            - { path: $.nodes, ne: 6_medium }
+weekly_chance: 0.15
+modifiers:
+  - when:
+      for_each:
+        type: load_balancer
+        require_any:
+          all:
+            - { path: $.health_checks, eq: true }
+            - { path: $.state, eq: running }
+    multiply: 0.5
+    label: "Health checks took overloaded nodes out of rotation"
+  - when: { evidence_within: { process: capacity_review, weeks: 4 } }
+    multiply: 0.6
+    label: "The capacity review had planned for the peak"
+max_fires: 2
+consequences: { cash: -3000, trust: { main: -8 } }
+downtime_hours: 12
+postmortem:
+  summary: >
+    Load rose for the busy period and the cluster stayed the same size, because nobody was scaling it.
+  prevention: >
+    Plan capacity for known busy periods, or let an autoscaler do it. Health checks keep one overloaded
+    node from taking the rest down.
+refs:
+  iso27001_2022: ["A.8.6"] # TODO verify

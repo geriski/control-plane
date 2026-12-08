@@ -1,0 +1,37 @@
+id: kestrel_telemetry_promise
+when:
+  all:
+    - { path: flags.pitch_telemetry, eq: true }
+    - { path: week, eq: 7 }
+from: Tom Achebe — sales (forwarding Kestrel operations)
+title: "FW: truck locations in the schedule?"
+body: |
+  Quick one! On the call, Kestrel's ops manager said it'd be "amazing" to see live truck locations
+  next to delivery slots. I said we could probably do it with **Nimbus Hive** by week 10.
+
+  That's fine, right? They loved it.
+choices:
+  - id: build
+    label: Build it
+    result: "Tom: \"You're the best.\""
+    creates_task:
+      id: telemetry
+      title: Live truck locations on Nimbus Hive
+      description: A running device hub by the end of week 10.
+      deadline_week: 10
+      done_when:
+        for_each: { type: device_hub, require_any: { path: $.state, eq: running } }
+      on_miss: { trust: { kestrel: -5 } }
+      on_done: { trust: { kestrel: 4 } }
+      prevention: >
+        A feature promised on a call is still a project: it needs scope, a price and security design. Put
+        it through the same change process as everything else.
+  - id: change_request
+    label: Ask Kestrel to put it in a change request after the audit
+    hours: 1
+    effects: { trust: { kestrel: -2 } }
+    result: "Kestrel's procurement team replies: \"Sensible. Please send a quote in Q2.\""
+  - id: unpromise
+    label: Tell Tom to un-promise it
+    effects: { trust: { kestrel: -3 } }
+    result: Tom makes an awkward call. Kestrel shrugs.

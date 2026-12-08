@@ -5,6 +5,9 @@ title: Customer asks for all their data
 body: |
   A long-standing small customer is leaving and has asked for a full export of their data, as their
   contract allows. It's a manual job: about 3 hours.
+
+  Their contract also says we delete their data within 30 days of them leaving.
+on_arrive: { flags: { customer_left: true } }
 choices:
   - id: do_it
     label: Do the export

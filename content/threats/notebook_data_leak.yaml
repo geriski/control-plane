@@ -1,0 +1,28 @@
+id: notebook_data_leak
+name: Notebook data leak
+headline: A copy of real customer bookings was found on a public notebook page
+exposed_when:
+  all:
+    - not: { path: flags.synthetic_data, eq: true }
+    - for_each:
+        type: ml_notebook
+        require_any:
+          all:
+            - { path: $.state, eq: running }
+            - { path: $.public_link, eq: true }
+weekly_chance: 0.06
+modifiers:
+  - { when: { path: settings.config_scanning, eq: true }, multiply: 0.3, label: "Config scanning flagged the public notebook link" }
+  - when: { evidence_within: { process: dlp_monitoring, weeks: 4 } }
+    multiply: 0.8
+    label: "Leakage monitoring spotted the outbound copy"
+consequences: { cash: -10000, trust: { main: -15 } }
+postmortem:
+  summary: >
+    The prototype was trained on a copy of real bookings. The copy lived wherever the experiment did,
+    including behind a public link.
+  prevention: >
+    Use synthetic or masked data for experiments. If real data is needed, the experiment inherits every
+    control the production data has.
+refs:
+  iso27001_2022: ["A.8.11", "A.8.33"] # TODO verify

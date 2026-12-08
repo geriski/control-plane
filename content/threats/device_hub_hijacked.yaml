@@ -1,0 +1,21 @@
+id: device_hub_hijacked
+name: Device hub hijacked
+headline: Kestrel's dispatchers see trucks in the North Sea. Someone is sending fake location readings
+exposed_when:
+  for_each:
+    type: device_hub
+    require_any:
+      all:
+        - { path: $.state, eq: running }
+        - { path: $.device_auth, eq: shared_key }
+weekly_chance: 0.06
+modifiers:
+  - { when: { path: settings.config_scanning, eq: true }, multiply: 0.7, label: "Config scanning flagged the shared device key" }
+consequences: { cash: -4000, trust: { main: -12 } }
+postmortem:
+  summary: >
+    Every device used the same key, so anyone who pulled it from one tracker could speak for all of them.
+  prevention: >
+    Give each device its own identity so one stolen key can be revoked without replacing every tracker.
+refs:
+  iso27001_2022: ["A.8.5"] # TODO verify

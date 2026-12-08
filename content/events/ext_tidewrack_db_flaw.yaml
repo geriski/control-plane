@@ -1,0 +1,45 @@
+id: ext_tidewrack_db_flaw
+when:
+  all:
+    - { path: flags.ev_tidewrack, eq: true }
+    - any:
+        - all: [{ path: flags.slot_a_w3, eq: true }, { path: week, eq: 3 }]
+        - all: [{ path: flags.slot_a_w6, eq: true }, { path: week, eq: 6 }]
+        - all: [{ path: flags.slot_a_w9, eq: true }, { path: week, eq: 9 }]
+from: Nimbus Status — security advisory
+title: "Advisory: Tidewrack flaw in Nimbus database engine"
+body: |
+  A flaw named **Tidewrack** has been disclosed in the database engine behind Nimbus managed databases.
+  An attacker who can reach a database's network port can run commands on it without a password.
+
+  Working exploit code was published this morning. Patched versions are available now. Databases are
+  not patched automatically: customers should apply the update through their normal patching process.
+  Databases that are not reachable from the internet are at much lower risk.
+on_arrive:
+  flags: { tidewrack_live: true }
+  update_fields:
+    - { type: database, field: patch_level, value: behind }
+checks:
+  - id: db_private
+    info: true
+    label: Database not reachable from the internet
+    passes_when: { path: network.db_exposure, eq: private }
+    pass_text: Your databases aren't reachable from the internet. Tidewrack needs network access, so your risk is low until the next patching run.
+    fail_text: Your main database accepts connections from anywhere. Internet-wide scanners will find it within days.
+  - id: patching_running
+    info: true
+    label: Patching is running
+    passes_when: { evidence_within: { process: patching, weeks: 4 } }
+    pass_text: Patching ran recently and is scheduled. The next run will include the fix.
+    fail_text: No patching run in the last 4 weeks. Unless someone patches by hand, nothing will.
+choices:
+  - id: patch_now
+    label: Patch tonight, out of cycle
+    hours: 5
+    effects:
+      update_fields:
+        - { type: database, field: patch_level, value: current }
+    result: Nadia patches the database at 23:00. Twelve minutes of downtime; nobody notices.
+  - id: wait
+    label: Wait for the next patching run
+    result: The fix goes into the next scheduled run. Until then the database stays behind.

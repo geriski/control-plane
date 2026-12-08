@@ -1,0 +1,9 @@
+id: threat_intel_briefing
+name: Threat intelligence briefing
+description: Read advisories and summarise anything relevant to the stack. Knowing about ransomware doesn't patch the database.
+cadences: [none, monthly]
+manual_hours: 2
+outcome:
+  pass_details: "Week {week}: monthly threat briefing circulated."
+refs:
+  iso27001_2022: ["A.5.7"] # TODO verify

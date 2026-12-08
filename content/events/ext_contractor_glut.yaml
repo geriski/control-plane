@@ -1,0 +1,26 @@
+id: ext_contractor_glut
+when:
+  all:
+    - { path: flags.ev_contractor, eq: true }
+    - any:
+        - all: [{ path: flags.slot_c_w5, eq: true }, { path: week, eq: 5 }]
+        - all: [{ path: flags.slot_c_w8, eq: true }, { path: week, eq: 8 }]
+from: Helen Ashdown — CEO (forwarding)
+title: "FW: big layoffs, cheap contractors?"
+body: |
+  Did you see? One of the big tech firms let 2,000 engineers go this week. My friend runs an agency and
+  says he can get us a senior contractor for about half the usual rate: **20 hours a week, £3,000 a
+  month**, start Monday. Want one?
+choices:
+  - id: hire
+    label: Hire, with proper onboarding
+    hours: 2
+    effects: { capacity: 20, salaries_monthly: 3000 }
+    result: Ana starts Monday with her own named account.
+  - id: hire_shared
+    label: Hire, and share an admin login to save time
+    effects: { capacity: 20, salaries_monthly: 3000, flags: { shared_admin_login: true } }
+    result: Ana is productive by lunchtime.
+  - id: decline
+    label: No, thanks
+    result: "Helen: \"Your call.\""

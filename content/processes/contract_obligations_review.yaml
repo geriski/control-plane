@@ -1,0 +1,18 @@
+id: contract_obligations_review
+name: Contract obligations review
+description: >
+  Read every requirement document in force, list each "shall", and check it against today's
+  configuration. A person has to read the contract, so this can't be automated.
+cadences: [none, monthly, quarterly]
+manual_hours: 2
+outcome:
+  exception_when:
+    any:
+      - { path: identity.mfa, eq: "off" }
+      - { path: settings.log_retention, eq: "7" }
+  pass_details: "Week {week}: all contract obligations mapped to a setting or task, and met."
+  exception_details: >
+    Week {week}: obligations not met. Schedule 2 section 3.2 requires MFA for all administrative
+    access, and section 4.1 requires at least 90 days of security logs. Check both settings.
+refs:
+  iso27001_2022: ["A.5.31"] # TODO verify

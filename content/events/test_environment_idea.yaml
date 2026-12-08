@@ -1,0 +1,18 @@
+id: test_environment_idea
+week: 3
+from: Nadia Whitlow — engineering
+title: Can we have a test environment?
+body: |
+  Every change goes straight to production at the moment, which is a bit exciting. I'd like a test
+  environment. Quickest way is to clone production, data and all, and give it the same admins so
+  nobody has to set up new accounts.
+choices:
+  - id: yes_carefully
+    label: Yes, but quarter-size, synthetic data and its own admins
+    result: You'll need to create it in the Console and pick those settings; the defaults are the quick way Nadia described.
+  - id: yes_quick
+    label: Yes, the quick way is fine
+    result: Nadia will clone production as soon as it exists in the Console.
+  - id: no
+    label: Not this quarter
+    result: Changes keep going straight to production.

@@ -1,0 +1,10 @@
+id: media_disposal
+name: Storage media disposal
+description: Wipe or shred old laptops, drives and USB sticks, and record each one.
+cadences: [none, quarterly]
+manual_hours: 2
+outcome:
+  pass_details: "Week {week}: disposed media wiped and logged."
+refs:
+  iso27001_2022: ["A.7.10", "A.7.14"] # TODO verify
+  soc2: ["CC6.5"] # TODO verify

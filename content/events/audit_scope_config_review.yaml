@@ -1,0 +1,12 @@
+id: audit_scope_config_review
+when:
+  all:
+    - { path: flags.audit_extra_config_review, eq: true }
+    - { path: week, eq: 2 }
+from: Margaret Vance — Halden & Rowe
+title: "Audit scope: configuration review"
+body: |
+  A short addition to the scope Kestrel described. Given schedule 2 section 4.2, I'll also test the
+  **configuration baseline review**: evidence that someone compared the console against an agreed
+  baseline each month.
+choices: []

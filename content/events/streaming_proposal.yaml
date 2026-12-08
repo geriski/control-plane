@@ -1,0 +1,34 @@
+id: streaming_proposal
+week: 4
+from: Nadia Whitlow — engineering
+title: Future-proofing the exports pipeline
+body: |
+  The exports queue works, but if we ever get ten Kestrels it won't scale. I'd like to move it onto
+  proper event streaming now. Two options: **Nimbus Current** (managed, £600/month) or run **Rivulet**
+  ourselves on three medium nodes (no licence, but we patch it).
+
+  Either way I'd want it running by week 8.
+choices:
+  - id: managed
+    label: Go managed (Nimbus Current)
+    result: Nadia starts reading the Nimbus Current docs.
+    creates_task:
+      id: streaming_managed
+      title: Set up Nimbus Current
+      deadline_week: 8
+      done_when:
+        for_each: { type: managed_streaming, require_any: { path: $.state, eq: running } }
+      prevention: Self-hosting trades a bill for engineer hours and a patching duty. The right tool depends on today's volume, not on next year's.
+  - id: self_hosted
+    label: Self-host Rivulet
+    result: Nadia is delighted. You notice "patching" isn't in her plan.
+    creates_task:
+      id: streaming_self
+      title: Set up Rivulet on Nimbus Fleet
+      deadline_week: 8
+      done_when:
+        for_each: { type: selfhosted_streaming, require_any: { path: $.state, eq: running } }
+      prevention: Self-hosting trades a bill for engineer hours and a patching duty. The right tool depends on today's volume, not on next year's.
+  - id: stay
+    label: Stay on the queue until volume says otherwise
+    result: "Nadia: \"Fair. I'll set a reminder for when we sign the next big client.\""

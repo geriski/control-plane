@@ -33,16 +33,23 @@ export function deliverEvents(state: GameState, content: ContentPack): void {
     log(state, 'event', `New message from ${ev.from}: ${ev.title}.`, { eventId: eid });
     applyEffects(state, content, ev.on_arrive, ev.title);
     for (const check of ev.checks ?? []) {
+      if (check.applies_when && !evaluate(check.applies_when, state)) continue;
       const passed = evaluate(check.passes_when, state);
-      item.checkResults.push({ checkId: check.id, label: check.label, passed });
+      const text = check.info ? (passed ? check.pass_text : check.fail_text) : undefined;
+      item.checkResults.push({
+        checkId: check.id,
+        label: check.label,
+        passed,
+        ...(text ? { text } : {}),
+      });
       log(
         state,
         'check',
         `${ev.title}: ${check.label}: ${passed ? 'passed' : 'failed'}.`,
         { eventId: eid, checkId: check.id, passed },
-        !passed,
+        !passed && !check.info,
       );
-      if (!passed) {
+      if (!passed && !check.info) {
         applyEffects(state, content, check.on_fail, `${ev.title}: ${check.label}`);
         addPostmortem(state, {
           kind: 'review_failure',
@@ -54,7 +61,7 @@ export function deliverEvents(state: GameState, content: ContentPack): void {
             { week: state.week, text: `${ev.from} checked "${check.label}" and it failed.` },
           ],
           odds: null,
-          prevention: check.prevention,
+          prevention: check.prevention ?? '',
           refs: check.refs ?? {},
         });
       }
@@ -63,19 +70,28 @@ export function deliverEvents(state: GameState, content: ContentPack): void {
   }
 }
 
+/** A task's deadline: a fixed week, or a number of weeks after the week it is created. */
+function deadlineOf(def: TaskDef, week: number): number {
+  return def.deadline_week ?? week + (def.deadline_in_weeks ?? 0);
+}
+
 function resolveTaskDef(
   eventId: string,
   content: ContentPack,
   choiceId: string,
+  week: number,
 ): { def: TaskDef; deadline: number } | null {
   const ev = content.events[eventId];
   const choice = ev?.choices.find((c) => c.id === choiceId);
   const ct = choice?.creates_task;
   if (!ev || !ct) return null;
-  if ('title' in ct) return { def: ct, deadline: ct.deadline_week };
+  if ('title' in ct) return { def: ct, deadline: deadlineOf(ct, week) };
   for (const c of ev.choices) {
     if (c.creates_task && 'title' in c.creates_task && c.creates_task.id === ct.ref)
-      return { def: c.creates_task, deadline: ct.deadline_week ?? c.creates_task.deadline_week };
+      return {
+        def: c.creates_task,
+        deadline: ct.deadline_week ?? deadlineOf(c.creates_task, week),
+      };
   }
   return null;
 }
@@ -114,7 +130,7 @@ export function respondToEvent(
       d.hoursSpent += choice.hours;
       log(d, 'event_response', `Replied to "${ev.title}": ${choice.label}.`, { eventId, choiceId });
       applyEffects(d, content, choice.effects, ev.title);
-      const t = resolveTaskDef(eventId, content, choiceId);
+      const t = resolveTaskDef(eventId, content, choiceId, d.week);
       if (t) {
         const task: Task = {
           id: nextId(d, 'T'),

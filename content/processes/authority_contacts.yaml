@@ -1,0 +1,11 @@
+id: authority_contacts
+name: Authority and specialist contacts
+description: >
+  Keep a current list of who to call in a breach: the data protection regulator, the police cyber
+  unit, the insurer, a specialist forum. Cheap and harmless.
+cadences: [none, quarterly]
+manual_hours: 1
+outcome:
+  pass_details: "Week {week}: contact list for authorities and specialist groups confirmed."
+refs:
+  iso27001_2022: ["A.5.5", "A.5.6"] # TODO verify

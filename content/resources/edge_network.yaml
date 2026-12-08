@@ -1,0 +1,76 @@
+id: edge_network
+name: Nimbus Gatehouse (edge network and web firewall)
+description: >
+  Sits in front of the app, so floods and scripted login attempts are absorbed before they reach
+  Brightloop. Does nothing about public buckets or missing MFA.
+base_monthly: 120
+create_hours: 4
+fields:
+  - id: region
+    label: Region
+    type: enum
+    change_hours: 8
+    default: us-east
+    options:
+      - { value: uk-south, label: "UK South", cost_add: 24 }
+      - { value: eu-west, label: "EU West", cost_add: 12 }
+      - { value: us-east, label: "US East", cost_add: 0 }
+  - id: classification
+    label: Data classification
+    type: enum
+    description: What kind of data this holds. Customer data brings residency and encryption duties.
+    change_hours: 0.25
+    default: public
+    options:
+      - { value: public, label: "Public" }
+      - { value: internal, label: "Internal" }
+      - { value: customer_data, label: "Customer data" }
+    refs:
+      iso27001_2022: ["A.5.12", "A.5.13"]
+  - id: owner
+    label: Owner
+    type: enum
+    description: Who asked for this and answers for it. The asset inventory review looks for unowned resources.
+    change_hours: 0.25
+    default: unassigned
+    options:
+      - { value: unassigned, label: "Unassigned" }
+      - { value: engineering, label: "Engineering" }
+      - { value: sales, label: "Sales" }
+      - { value: marketing, label: "Marketing" }
+      - { value: ceo, label: "CEO" }
+    refs:
+      iso27001_2022: ["A.5.9"] # TODO verify
+  - id: state
+    label: State
+    type: enum
+    description: Stopped keeps the data (and keeps it in audit scope) but cuts the base cost by about 90%.
+    change_hours: 1
+    default: running
+    options:
+      - { value: running, label: "Running" }
+      - { value: stopped, label: "Stopped", cost_add: -108 }
+  - id: web_firewall
+    label: Web firewall
+    type: bool
+    change_hours: 2
+    default: false
+    options:
+      - { value: true, label: "On", cost_add: 180 }
+      - { value: false, label: "Off" }
+  - id: rate_limiting
+    label: Login rate limiting
+    type: bool
+    description: Only works with the web firewall on.
+    change_hours: 1
+    default: false
+  - id: min_tls
+    label: Minimum TLS version
+    type: enum
+    change_hours: 0.5
+    default: "1.0"
+    options:
+      - { value: "1.0", label: "TLS 1.0" }
+      - { value: "1.2", label: "TLS 1.2" }
+refs:
+  iso27001_2022: ["A.8.20"] # TODO verify

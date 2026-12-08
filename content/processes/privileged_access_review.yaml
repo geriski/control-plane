@@ -1,0 +1,15 @@
+id: privileged_access_review
+name: Privileged access review
+description: >
+  Review who holds admin rights and whether each still needs them. (The user access review already
+  checks admins, and the auditor asks for that control by name.)
+cadences: [none, monthly, quarterly]
+manual_hours: 3
+automation: { unlock_hours: 10, hours_per_run: 0.5 }
+outcome:
+  exception_when: { path: identity.admin_users, gt: 3 }
+  pass_details: "Week {week}: admin rights reviewed and justified."
+  exception_details: "Week {week}: more admins than the agreed maximum of three."
+refs:
+  iso27001_2022: ["A.8.2"] # TODO verify
+  soc2: ["CC6.3"] # TODO verify

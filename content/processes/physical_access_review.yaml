@@ -1,0 +1,12 @@
+id: physical_access_review
+name: Office access review
+description: >
+  Review who holds door fobs and check the visitor log. Brightloop works from home and a shared
+  co-working desk; the servers are in Nimbus data centres.
+cadences: [none, monthly]
+manual_hours: 2
+outcome:
+  pass_details: "Week {week}: office access list reviewed."
+refs:
+  iso27001_2022: ["A.7.1", "A.7.2", "A.7.4", "A.5.23"] # TODO verify
+  soc2: ["CC6.4"] # TODO verify

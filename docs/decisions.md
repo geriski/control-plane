@@ -106,3 +106,44 @@ Decisions made where SPEC.md was ambiguous or where the build deviates from it. 
     the rest also need the owner's check before publishing.
 29. **Numbers aren't balanced yet.** See `npm run balance`: careful play currently ends with too
     much cash and a clean opinion more than 90% of the time.
+
+## Run draws and new content (December 2026)
+
+30. **Run draws.** A scenario can list `draws`: each picks `pick` options from a list using the seed,
+    before week 1, sets each chosen option's flag to `true` and applies its effects. Draws use their
+    own rng stream (the seed XOR a fixed salt), so adding or changing draws never shifts threat or
+    audit dice. Content keys events, threats and checks to the drawn flags with ordinary predicates
+    (for example "flag `pitch_skyport` and week = 5"). The drawn flags are stored in `state.draws`
+    and listed on the end screen next to the seed. Older saves without `draws` still load.
+31. **`update_fields` effect.** Sets a field on every instance of a type, optionally filtered by
+    `where`. By default it is a fact about the world, like a process run effect, with no change
+    record (a disclosed flaw makes patch level "behind"; Nimbus's storage bug makes buckets public).
+    With `as_change: true` it is the player's own console change made straight from a message, so it
+    is logged and the auditor can sample it. It carries no ticket, because it bypassed change
+    approval.
+32. **Smaller engine additions for the drafts:** tasks can use `deadline_in_weeks` (relative to the
+    week the task is created) instead of `deadline_week`; the predicate path
+    `events.<id>.weeks_since` (and `events.<id>.arrived`); `decays` can be a list of rules, each
+    with an optional `when` evaluated against the instance, and the first match applies (no match
+    means no decay); checks can have `applies_when` (only run and shown when it holds) and `info:
+true` (pass or fail text shown in the message, no effects, no post-mortem); audit tests can have
+    `include_when`; processes can have `cash_per_run`; scenarios can limit the console with a
+    `catalogue` of creatable types.
+33. **Not built (open question):** recording a process run as _missed_ when the team runs out of
+    hours. Today a due run waits for a week with enough hours. The processes draft argues the
+    low-value processes only bite with that rule; it is left for a decision.
+34. **Names and people.** The drafts were written without the code, so their characters were mapped
+    onto the existing cast: sales is Tom Achebe, marketing is Lena Kowalski, Priya Shah stays CTO.
+    Two new people: Helen Ashdown (CEO) and Nadia Whitlow (the engineer who stays after Sam Okafor
+    resigns). Hive and Skyport are kept as Nimbus service names for now but are close to real UK
+    brands; rename before publishing.
+35. **Resource "state".** Every new resource type has a running/stopped setting instead of deletion.
+    Stopped takes about 90% off the base price but keeps the resource, its data and its audit scope.
+    Decoy threats and task checks only count running instances.
+36. **Hardening has no periodic audit test.** The three hardening methods are three optional
+    processes (each switched on by the cluster's server build), and a periodic test can name only one
+    control. The platform audit inspects the baseline on the day instead.
+37. **The platform layer has its own placeholder scenario** ("Growing pains"), as the resources draft
+    recommended, rather than raising Scenario 1's starting bill. Percentage pricing and a weekly load
+    model are approximated: node counts and test-environment schedules are fixed option lists, and
+    load is a peak-season flag plus the Capacity outage threat.

@@ -1,0 +1,16 @@
+id: capacity_review
+name: Capacity review
+description: Compare last month's load with what the cluster can serve, and plan for busy periods.
+cadences: [none, monthly]
+manual_hours: 2
+automation: { unlock_hours: 4, hours_per_run: 0.25 }
+outcome:
+  exception_when:
+    all:
+      - { path: flags.busy_period, eq: true }
+      - for_each: { type: container_cluster, require_any: { path: $.scaling, eq: manual } }
+  pass_details: "Week {week}: capacity covers forecast load."
+  exception_details: "Week {week}: forecast load exceeds capacity and scaling is manual."
+refs:
+  iso27001_2022: ["A.8.6"] # TODO verify
+  soc2: [] # TODO verify

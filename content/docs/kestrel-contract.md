@@ -90,3 +90,11 @@ plan with dates acceptable to the Customer.
 8.1 The Supplier shall operate a documented change management process under which changes to
 production systems are recorded, approved by an authorised person other than the implementer, and
 retained as evidence for audit purposes.
+
+## 9. Sub-processors
+
+9.1 The Supplier shall give the Customer no less than 30 days' written notice before engaging any new
+sub-processor that will process Customer Data.
+
+9.2 The Supplier shall maintain a list of its sub-processors and make it available to the Customer on
+request.

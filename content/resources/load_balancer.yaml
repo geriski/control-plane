@@ -1,0 +1,72 @@
+id: load_balancer
+name: Nimbus Switchboard (load balancer)
+description: >
+  Spreads traffic across nodes and stops sending it to ones that fail their health checks.
+base_monthly: 60
+create_hours: 3
+fields:
+  - id: region
+    label: Region
+    type: enum
+    change_hours: 6
+    default: us-east
+    options:
+      - { value: uk-south, label: "UK South", cost_add: 12 }
+      - { value: eu-west, label: "EU West", cost_add: 6 }
+      - { value: us-east, label: "US East", cost_add: 0 }
+  - id: classification
+    label: Data classification
+    type: enum
+    description: What kind of data this holds. Customer data brings residency and encryption duties.
+    change_hours: 0.25
+    default: public
+    options:
+      - { value: public, label: "Public" }
+      - { value: internal, label: "Internal" }
+      - { value: customer_data, label: "Customer data" }
+    refs:
+      iso27001_2022: ["A.5.12", "A.5.13"]
+  - id: owner
+    label: Owner
+    type: enum
+    description: Who asked for this and answers for it. The asset inventory review looks for unowned resources.
+    change_hours: 0.25
+    default: unassigned
+    options:
+      - { value: unassigned, label: "Unassigned" }
+      - { value: engineering, label: "Engineering" }
+      - { value: sales, label: "Sales" }
+      - { value: marketing, label: "Marketing" }
+      - { value: ceo, label: "CEO" }
+    refs:
+      iso27001_2022: ["A.5.9"] # TODO verify
+  - id: state
+    label: State
+    type: enum
+    description: Stopped keeps the data (and keeps it in audit scope) but cuts the base cost by about 90%.
+    change_hours: 1
+    default: running
+    options:
+      - { value: running, label: "Running" }
+      - { value: stopped, label: "Stopped", cost_add: -54 }
+  - id: health_checks
+    label: Health checks
+    type: bool
+    change_hours: 1
+    default: false
+  - id: tls
+    label: TLS
+    type: enum
+    change_hours: 2
+    default: passthrough
+    options:
+      - { value: passthrough, label: "Passthrough" }
+      - { value: terminate, label: "Terminate here (TLS 1.2+)" }
+  - id: access_logs
+    label: Access logs
+    type: bool
+    change_hours: 0.5
+    default: false
+    options:
+      - { value: true, label: "On", cost_add: 20 }
+      - { value: false, label: "Off" }

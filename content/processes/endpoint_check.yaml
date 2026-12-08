@@ -1,0 +1,12 @@
+id: endpoint_check
+name: Laptop security check
+description: Confirm every company laptop has disk encryption, a screen lock and current anti-malware.
+cadences: [none, monthly]
+manual_hours: 2
+automation: { unlock_hours: 8, hours_per_run: 0.25 }
+outcome:
+  pass_details: "Week {week}: all laptops encrypted, locked and protected."
+refs:
+  iso27001_2022: ["A.8.1", "A.8.7"] # TODO verify
+  soc2: ["CC6.8"] # TODO verify
+  cis: ["10.1"] # TODO verify

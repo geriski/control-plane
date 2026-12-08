@@ -1,0 +1,11 @@
+id: platform_audit_announced
+week: 2
+from: Margaret Vance — Halden & Rowe
+title: Renewal audit scope
+body: |
+  Good morning. For Kestrel's renewal I'll cover **weeks 1 to 12** and test access reviews, change
+  approval, patching and backup restore testing as before.
+
+  New this year: on the day of fieldwork I'll **inspect the cluster** to confirm its nodes are on a
+  hardened baseline and that containers don't run as root.
+choices: []

@@ -1,0 +1,16 @@
+id: asset_inventory_review
+name: Asset inventory review
+description: >
+  Walk the console, confirm every resource has a named owner and a business purpose, and stop anything
+  nobody claims. This is the control that catches services someone set up for a demo and forgot.
+cadences: [none, monthly, quarterly]
+manual_hours: 3
+automation: { unlock_hours: 8, hours_per_run: 0.5 }
+outcome:
+  exception_when:
+    for_each: { type: [bucket, database, secret_store, edge_network, message_queue, function_app, data_warehouse, ml_notebook, managed_ai, device_hub, ground_station, media_transcoding, container_cluster, load_balancer, managed_streaming, selfhosted_streaming, test_environment], require_any: { path: $.owner, eq: unassigned } }
+  pass_details: "Week {week}: every resource has a named owner and purpose."
+  exception_details: "Week {week}: one or more resources had no owner on the review date. Assign an owner or stop them."
+refs:
+  iso27001_2022: ["A.5.9"] # TODO verify
+  cis: ["1.1"] # TODO verify

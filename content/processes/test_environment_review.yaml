@@ -1,0 +1,20 @@
+id: test_environment_review
+name: Test environment review
+description: Check that the test environment holds no real customer data and has its own, smaller admin list.
+cadences: [none, monthly]
+optional: true
+manual_hours: 2
+automation: { unlock_hours: 4, hours_per_run: 0.25 }
+outcome:
+  exception_when:
+    for_each:
+      type: test_environment
+      require_any:
+        any:
+          - { path: $.data, eq: full_copy }
+          - { path: $.admins, eq: same_as_production }
+  pass_details: "Week {week}: test environment separate from production, with synthetic or masked data."
+  exception_details: "Week {week}: test environment held production data or production admins."
+refs:
+  iso27001_2022: ["A.8.31", "A.8.33"] # TODO verify
+  soc2: [] # TODO verify

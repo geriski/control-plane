@@ -1,0 +1,46 @@
+id: ext_kettlecrack_library
+when:
+  all:
+    - { path: flags.ev_kettlecrack, eq: true }
+    - any:
+        - all: [{ path: flags.slot_a_w3, eq: true }, { path: week, eq: 3 }]
+        - all: [{ path: flags.slot_a_w6, eq: true }, { path: week, eq: 6 }]
+        - all: [{ path: flags.slot_a_w9, eq: true }, { path: week, eq: 9 }]
+from: Nadia Whitlow — engineering (forwarding)
+title: "FW: Kettlecrack, do we use this?"
+body: |
+  Everyone's talking about **Kettlecrack**, a flaw in a logging library that's in about half the Java
+  and JavaScript apps on the planet. Sending a crafted string to anything that logs it runs code on the
+  server.
+
+  I think we pull it in through a dependency of a dependency. Not sure how to check quickly.
+on_arrive:
+  update_fields:
+    - type: app_stack
+      where: { path: $.language, in: [java, javascript] }
+      field: runtime
+      value: behind
+checks:
+  - id: not_affected
+    info: true
+    label: Our stack doesn't use the affected library
+    passes_when: { path: app_stack.language, in: [python, go] }
+    pass_text: "Actually, never mind: we don't use it. Lucky."
+    fail_text: We do pull it in. Runtime and libraries are now behind until they're patched.
+  - id: dep_scanning
+    info: true
+    label: Dependency scanning on
+    passes_when: { path: app_stack.dependency_scanning, eq: true }
+    pass_text: Dependency scanning answered Nadia's question in minutes.
+    fail_text: Nobody has a list of what the app pulls in, so finding out takes an afternoon of digging.
+choices:
+  - id: patch
+    label: Patch now
+    hours: 4
+    effects:
+      update_fields:
+        - { type: app_stack, field: runtime, value: current }
+    result: Patched and redeployed.
+  - id: wait
+    label: Wait for the next patching run
+    result: It goes into the next scheduled run.

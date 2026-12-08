@@ -1,0 +1,30 @@
+id: launch_video
+when:
+  all:
+    - { path: flags.pitch_launch_video, eq: true }
+    - { path: week, eq: 2 }
+from: Lena Kowalski — marketing
+title: Launch video in six formats?
+body: |
+  Hi! We've finally got the product video back from the editor. I need it in six sizes for the
+  website, social and the Kestrel pitch deck.
+
+  I had a look and Nimbus has a transcoding service, **Nimbus Reel**. Could someone set that up? Fast
+  priority would be lovely, we're on a deadline.
+choices:
+  - id: reel
+    label: Set up Nimbus Reel
+    result: Lena sends a thumbs-up and three more video files.
+    creates_task:
+      id: setup_reel
+      title: Set up Nimbus Reel
+      description: Create a media transcoding resource in the Console.
+      deadline_week: 4
+      done_when:
+        for_each: { type: media_transcoding, require_any: { path: $.state, eq: running } }
+      on_done: { flags: { marketing_happy: true } }
+      prevention: A one-off job rarely needs standing infrastructure. Ask what the job is before you choose the tool.
+  - id: export
+    label: Export the six sizes from the editor's tool instead
+    hours: 1
+    result: The editor sends the formats the next morning. No new service needed.

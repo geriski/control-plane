@@ -1,0 +1,43 @@
+id: ext_cinderfall_dump
+when:
+  all:
+    - { path: flags.ev_cinderfall, eq: true }
+    - any:
+        - all: [{ path: flags.slot_a_w3, eq: true }, { path: week, eq: 3 }]
+        - all: [{ path: flags.slot_a_w6, eq: true }, { path: week, eq: 6 }]
+        - all: [{ path: flags.slot_a_w9, eq: true }, { path: week, eq: 9 }]
+from: Helen Ashdown — CEO (forwarding a news item)
+title: "FW: 3 billion passwords leaked??"
+body: |
+  Saw this on the news this morning. Someone has posted a giant file of old passwords from every breach
+  ever. I'm sure it's not really a problem for a company our size, nobody's targeting a scheduling app.
+  Should I change mine though? I use the same one for most things, if I'm honest. — Helen
+
+  > **Cloudline Daily:** The "Cinderfall dump" combines usernames and passwords from more than 900 past
+  > breaches into one searchable file. Researchers expect a wave of automated login attempts against
+  > business services over the coming weeks, aimed at anyone who reuses passwords.
+on_arrive:
+  flags: { cinderfall_live: true }
+checks:
+  - id: mfa_on
+    info: true
+    label: MFA is on
+    passes_when: { path: identity.mfa, in: [admins, everyone] }
+    pass_text: A reused password alone won't get anyone into the Nimbus console.
+    fail_text: MFA is off. Anyone whose password is in the dump can be logged in as by a stranger.
+choices:
+  - id: reset
+    label: Force a password reset for everyone today
+    hours: 2
+    effects: { flags: { passwords_reset: true } }
+    result: Everyone grumbles and picks a new password. Helen asks if she can use her dog's name again. (No.)
+  - id: mfa
+    label: Turn on MFA for everyone this week
+    hours: 4
+    effects:
+      update_fields:
+        - { type: identity, field: mfa, value: everyone, as_change: true }
+    result: "Helen: \"Another app on my phone? Fine.\" (Made straight away, outside change approval.)"
+  - id: shrug
+    label: "Reply: \"Change yours, Helen, we're fine\""
+    result: Helen changes her password. She uses the new one everywhere.

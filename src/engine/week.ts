@@ -20,7 +20,8 @@ import { cloudBill, monthlyRevenue } from './costs.ts';
 import { deliverEvents, checkTasks } from './events.ts';
 import { evaluate, instancesOf } from './predicates.ts';
 import { runDueProcesses, scheduleDueProcesses } from './processes.ts';
-import { createRng, type Rng } from './rng.ts';
+import { applyEffects } from './effects.ts';
+import { createRng, sample, type Rng } from './rng.ts';
 import type { GameState, ResourceInstance, WeekReport } from './state.ts';
 import { rollThreats } from './threats.ts';
 import { log, money } from './util.ts';
@@ -93,8 +94,31 @@ export function newGame(content: ContentPack, scenarioId: string, seed: number):
     counter: 0,
   };
   log(state, 'start', `${s.name}: week 1 begins with ${money(state.cash)} in the bank.`);
+  resolveDraws(state, content);
   startOfWeek(state, content);
   return state;
+}
+
+/** Salt for the draw rng, so draws never shift the dice of the main game rng. */
+const DRAW_SALT = 0x5bd1e995;
+
+/**
+ * Resolve the scenario's run draws from the seed, before week 1. Uses its own
+ * rng stream, so adding or changing draws leaves threat and audit rolls alone.
+ */
+export function resolveDraws(state: GameState, content: ContentPack): void {
+  const scenario = content.scenarios[state.scenarioId];
+  if (!scenario?.draws.length) return;
+  const rng = createRng((state.seed ^ DRAW_SALT) | 0);
+  state.draws = {};
+  for (const draw of scenario.draws) {
+    const chosen = sample(rng, draw.options, draw.pick);
+    state.draws[draw.id] = chosen.map((o) => o.flag);
+    for (const o of chosen) {
+      state.flags[o.flag] = true;
+      applyEffects(state, content, o.effects, `${draw.label}: ${o.label ?? o.flag}`);
+    }
+  }
 }
 
 function startOfWeek(state: GameState, content: ContentPack): void {
@@ -168,14 +192,16 @@ function applyDecay(state: GameState, content: ContentPack): void {
     const type = r && content.resources[r.type];
     if (!r || !type) continue;
     for (const f of type.fields) {
-      if (!f.decays || f.decays.value === null) continue;
+      if (!f.decays) continue;
+      const rule = [f.decays].flat().find((d) => !d.when || evaluate(d.when, state, r));
+      if (!rule || rule.value === null) continue;
       const last = r.setWeek[f.id] ?? 1;
-      if (state.week - last + 1 >= f.decays.after_weeks && r.fields[f.id] !== f.decays.value) {
-        r.fields[f.id] = f.decays.value;
+      if (state.week - last + 1 >= rule.after_weeks && r.fields[f.id] !== rule.value) {
+        r.fields[f.id] = rule.value;
         log(
           state,
           'field_decay',
-          `${r.name}: ${f.label} is now ${f.options?.find((o) => o.value === f.decays!.value)?.label ?? String(f.decays.value)}.`,
+          `${r.name}: ${f.label} is now ${f.options?.find((o) => o.value === rule.value)?.label ?? String(rule.value)}.`,
           {
             resourceId: r.id,
             field: f.id,

@@ -1,0 +1,11 @@
+id: policy_pack_review
+name: Policy pack review
+description: >
+  Write or refresh the information security policy and the operating procedures, and get them signed
+  off. First on every ISO checklist; this auditor tests whether controls operated, not what a policy says.
+cadences: [none, quarterly]
+manual_hours: 8
+outcome:
+  pass_details: "Week {week}: policy set reviewed and approved."
+refs:
+  iso27001_2022: ["A.5.1", "A.5.37"] # TODO verify

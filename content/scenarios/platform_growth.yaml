@@ -1,0 +1,223 @@
+# Placeholder scenario for the platform layer (container cluster, scaling, streaming, test
+# environments and system hardening). Numbers are first guesses, not balanced.
+id: platform_growth
+name: Growing pains
+summary: A year on, Brightloop runs on a container cluster. Keep it hardened, scaled and patched through Kestrel's renewal audit.
+briefing: |
+  A year after the first audit, **Brightloop** has Kestrel Freight signed and its app on a **Nimbus
+  Fleet** container cluster with hand-built nodes, manual scaling and containers running as root.
+
+  Kestrel's renewal depends on another audit at the end of week 12, which now covers the servers. Peak
+  season will arrive at some point; so will news you can't predict. The application's language is
+  drawn for each run, and it changes how fast the stack falls behind.
+
+  You have 12 weeks and 60 engineer hours a week.
+weeks: 12
+start:
+  cash: 140000
+  revenue_monthly: 9000
+  salaries_monthly: 32000
+  engineers: 2
+  hours_per_engineer: 30
+fat_finger_chance: 0.03
+drift_detected_when: { path: settings.config_scanning, eq: true }
+fat_fingers:
+  - { type: bucket, field: public_access, value: true, message: "{resource} was made public while its settings were being edited." }
+  - { type: network, field: admin_access, value: open, message: "Admin access was opened to the internet while debugging." }
+  - { type: container_cluster, field: run_as, value: root, message: "A deployment on {resource} went out running as root." }
+  - { type: container_cluster, field: image_source, value: public, message: "{resource} pulled an image from the public registry." }
+  - { type: load_balancer, field: health_checks, value: false, message: "Health checks on {resource} were switched off during a deploy." }
+  - { type: test_environment, field: data, value: full_copy, message: "Someone refreshed {resource} from a full production copy." }
+catalogue:
+  - bucket
+  - database
+  - message_queue
+  - secret_store
+  - edge_network
+  - function_app
+  - container_cluster
+  - load_balancer
+  - managed_streaming
+  - selfhosted_streaming
+  - test_environment
+  - data_warehouse
+  - ml_notebook
+  - managed_ai
+clients:
+  - { id: kestrel, name: Kestrel Freight, trust: 70, main: true, signed: true, revenue_monthly: 14000 }
+resources:
+  - id: customer-exports
+    type: bucket
+    name: customer-exports
+    client: kestrel
+    fields: { public_access: false, classification: customer_data, region: uk-south, encryption: provider, owner: engineering }
+  - id: web-assets
+    type: bucket
+    name: web-assets
+    fields: { public_access: true, classification: public, owner: marketing }
+  - id: core-db
+    type: database
+    name: core-db
+    client: kestrel
+    fields: { region: uk-south, backup_retention: "7", encryption: provider, owner: engineering, classification: customer_data }
+  - id: app-cluster
+    type: container_cluster
+    name: app-cluster
+    client: kestrel
+    fields: { region: uk-south, owner: engineering }
+  - id: app-lb
+    type: load_balancer
+    name: app-lb
+    fields: { region: uk-south, owner: engineering }
+  - id: exports-queue
+    type: message_queue
+    name: exports-queue
+    client: kestrel
+    fields: { region: uk-south, classification: customer_data, encryption: provider, owner: engineering }
+  - { id: app_stack, type: app_stack, name: Application stack, fields: {} }
+  - { id: identity, type: identity, name: Identity, fields: { mfa: admins, admin_users: 4 } }
+  - { id: network, type: network, name: Network, fields: { admin_access: allowlist } }
+  - { id: settings, type: settings, name: Account settings, fields: { log_retention: "90" } }
+processes:
+  access_review: none
+  backup_restore_test: none
+  patching: none
+  change_approval: none
+  key_rotation: none
+  hardening_manual: none
+  hardening_golden_image: none
+  hardening_managed_images: none
+  vulnerability_scan: none
+  capacity_review: none
+  test_environment_review: none
+  asset_inventory_review: none
+  secret_rotation: none
+  log_review: none
+  config_baseline_review: none
+  supplier_review: none
+  incident_drill: none
+  mock_audit: none
+  security_awareness_training: none
+  policy_pack_review: none
+  privileged_access_review: none
+  pen_test: none
+  server_room_maintenance: none
+  clock_sync_check: none
+draws:
+  - id: stack_language
+    label: Application language
+    options:
+      - flag: lang_python
+        label: Python
+        effects: { update_fields: [{ type: app_stack, field: language, value: python }] }
+      - flag: lang_java
+        label: Java
+        effects: { update_fields: [{ type: app_stack, field: language, value: java }] }
+      - flag: lang_go
+        label: Go
+        effects: { update_fields: [{ type: app_stack, field: language, value: go }] }
+      - flag: lang_javascript
+        label: JavaScript (Node)
+        effects: { update_fields: [{ type: app_stack, field: language, value: javascript }] }
+  - id: busy_week
+    label: Kestrel peak season
+    options:
+      - { flag: busy_w5, label: "Weeks 5–6" }
+      - { flag: busy_w8, label: "Weeks 8–9" }
+      - { flag: busy_w10, label: "Weeks 10–11" }
+  - id: slot_a_event
+    label: "Outside world: a new vulnerability"
+    options:
+      - { flag: ev_tidewrack, label: "Tidewrack database flaw" }
+      - { flag: ev_openlid, label: "Openlid storage bug" }
+      - { flag: ev_kettlecrack, label: "Kettlecrack library flaw" }
+  - id: slot_a_week
+    label: "Outside world: vulnerability week"
+    options:
+      - { flag: slot_a_w3, label: "Week 3" }
+      - { flag: slot_a_w6, label: "Week 6" }
+      - { flag: slot_a_w9, label: "Week 9" }
+  - id: slot_b_event
+    label: "Outside world: a regional event"
+    options:
+      - { flag: ev_selvan, label: "Selvan Strait cable cuts (eu-west)" }
+      - { flag: ev_heatwave, label: "us-east heatwave" }
+      - { flag: ev_flood, label: "uk-south flood" }
+      - { flag: ev_energy, label: "Energy price shock" }
+  - id: slot_b_week
+    label: "Outside world: regional event week"
+    options:
+      - { flag: slot_b_w4, label: "Week 4" }
+      - { flag: slot_b_w7, label: "Week 7" }
+      - { flag: slot_b_w10, label: "Week 10" }
+  - id: slot_c_event
+    label: "Outside world: industry, suppliers and rules"
+    options:
+      - { flag: ev_ransomware_wave, label: "Ransomware wave in logistics" }
+      - { flag: ev_competitor, label: "Competitor breach" }
+      - { flag: ev_breach_rule, label: "Breach notification rule" }
+      - { flag: ev_keylog, label: "Nimbus support logs exposed credentials" }
+      - { flag: ev_insurer, label: "Cyber insurer raises the bar" }
+      - { flag: ev_contractor, label: "Contractor glut" }
+  - id: slot_c_week
+    label: "Outside world: industry event week"
+    options:
+      - { flag: slot_c_w5, label: "Week 5" }
+      - { flag: slot_c_w8, label: "Week 8" }
+events:
+  - platform_welcome
+  - platform_audit_announced
+  - test_environment_idea
+  - streaming_proposal
+  - kestrel_peak_season
+  - kestrel_peak_over
+  - nimbus_price_rise
+  - runway_warning
+  - incident_kestrel_call
+  - ext_tidewrack_db_flaw
+  - ext_openlid_storage_flaw
+  - ext_kettlecrack_library
+  - ext_selvan_cable_cuts
+  - ext_east_heatwave
+  - ext_south_flood
+  - ext_energy_price_shock
+  - ext_logistics_ransomware_wave
+  - ext_competitor_breach
+  - ext_breach_notice_rule
+  - ext_nimbus_key_logging
+  - ext_insurer_hardens
+  - ext_contractor_glut
+threats:
+  - public_bucket_scrape
+  - credential_stuffing
+  - database_exploit
+  - admin_brute_force
+  - zone_outage
+  - leaked_db_password
+  - traffic_flood
+  - vulnerable_dependency
+  - autoscaler_supply_chain
+  - container_breakout
+  - capacity_outage
+  - streaming_broker_exploit
+  - test_data_leak
+  - drifted_server_compromise
+  - bad_image_rollout
+  - function_abused
+  - tidewrack_exploited
+  - eu_west_degraded
+  - heatwave_zone_shutdown
+  - logged_credential_reused
+audit: platform_renewal
+documents:
+  - { id: kestrel-contract, title: "Kestrel Freight — contract schedule 2" }
+audit_outcomes:
+  unqualified:
+    text: A clean opinion. Kestrel Freight renew for another year.
+    effects: { trust: { kestrel: 10 } }
+  qualified:
+    text: A qualified opinion. Kestrel Freight renew, with a remediation plan written into the contract.
+    effects: { trust: { kestrel: -10 } }
+  adverse:
+    text: An adverse opinion. Kestrel Freight give notice.
+    effects: { drop_client: kestrel, trust: { kestrel: -40 } }

@@ -1,0 +1,18 @@
+id: dlp_monitoring
+name: Data leakage monitoring
+description: >
+  Watch outbound traffic and sharing links for customer data leaving the company. Switching the
+  sharing link off removes the same exposure for a fraction of the effort.
+cadences: [none, monthly]
+manual_hours: 4
+automation: { unlock_hours: 12, hours_per_run: 1 }
+outcome:
+  exception_when:
+    any:
+      - for_each: { type: ml_notebook, require_any: { path: $.public_link, eq: true } }
+      - for_each: { type: data_warehouse, require_any: { path: $.share_link, eq: true } }
+  pass_details: "Week {week}: no data leaving through unapproved channels."
+  exception_details: "Week {week}: customer data reachable through a public link."
+refs:
+  iso27001_2022: ["A.8.12"] # TODO verify
+  soc2: ["CC6.7"] # TODO verify

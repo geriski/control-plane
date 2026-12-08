@@ -1,0 +1,9 @@
+id: server_room_maintenance
+name: Server room maintenance
+description: Inspect power backup, cooling, cabling and the equipment maintenance log.
+cadences: [none, quarterly]
+manual_hours: 4
+outcome:
+  pass_details: "Week {week}: Brightloop's server room is a cupboard holding the office router and a box of hoodies. Both are in good order."
+refs:
+  iso27001_2022: ["A.7.8", "A.7.11", "A.7.12", "A.7.13"] # TODO verify

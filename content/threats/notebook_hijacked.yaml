@@ -1,0 +1,22 @@
+id: notebook_hijacked
+name: Notebook hijacked
+headline: Your Nimbus bill shows a GPU notebook running at full tilt all week. Nobody on the team was using it
+exposed_when:
+  for_each:
+    type: ml_notebook
+    require_any:
+      all:
+        - { path: $.state, eq: running }
+        - { path: $.public_link, eq: true }
+weekly_chance: 0.1
+modifiers:
+  - { when: { path: settings.config_scanning, eq: true }, multiply: 0.3, label: "Config scanning flagged the public notebook link" }
+consequences: { cash: -9000, trust: { main: -3 } }
+postmortem:
+  summary: >
+    A notebook with a public link is a computer anyone can run code on. Crypto-miners search for them
+    constantly, and the stolen compute went on Brightloop's bill.
+  prevention: >
+    Never share notebooks publicly, use idle shutdown, and set a billing alert on experiment accounts.
+refs:
+  iso27001_2022: ["A.8.9"] # TODO verify

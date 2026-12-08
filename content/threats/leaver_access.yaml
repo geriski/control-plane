@@ -8,6 +8,9 @@ exposed_when:
 weekly_chance: 0.1
 modifiers:
   - { when: { path: identity.sso, eq: true }, multiply: 0.2, label: "Single sign-on removed access centrally" }
+  - when: { evidence_within: { process: leaver_offboarding, weeks: 4, outcome: pass } }
+    multiply: 0.2
+    label: "Offboarding removed the account the week they left"
 consequences: { cash: -10000, trust: { main: -12 } }
 postmortem:
   summary: >

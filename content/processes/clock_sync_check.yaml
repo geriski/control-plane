@@ -1,0 +1,9 @@
+id: clock_sync_check
+name: Clock synchronisation check
+description: Confirm every system's clock agrees, so log timestamps line up. Nimbus already keeps managed services in sync.
+cadences: [none, monthly]
+manual_hours: 1
+outcome:
+  pass_details: "Week {week}: all clocks in sync with the Nimbus time service."
+refs:
+  iso27001_2022: ["A.8.17"] # TODO verify

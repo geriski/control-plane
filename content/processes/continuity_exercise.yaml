@@ -1,0 +1,20 @@
+id: continuity_exercise
+name: Continuity exercise
+description: >
+  Rehearse losing a zone or a region, and time the recovery. Rehearsing failover with nothing to fail
+  over to tells you what the console already shows.
+cadences: [none, quarterly]
+manual_hours: 8
+outcome:
+  exception_when:
+    for_each:
+      type: database
+      require_any:
+        any:
+          - { path: $.multi_zone, eq: false }
+          - { path: $.backup_retention, eq: "0" }
+  pass_details: "Week {week}: recovery rehearsed within the agreed time."
+  exception_details: "Week {week}: recovery could not be rehearsed: no standby or no backups."
+refs:
+  iso27001_2022: ["A.5.29", "A.5.30"] # TODO verify
+  soc2: ["A1.3"] # TODO verify

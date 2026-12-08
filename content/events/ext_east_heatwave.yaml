@@ -1,0 +1,43 @@
+id: ext_east_heatwave
+when:
+  all:
+    - { path: flags.ev_heatwave, eq: true }
+    - any:
+        - all: [{ path: flags.slot_b_w4, eq: true }, { path: week, eq: 4 }]
+        - all: [{ path: flags.slot_b_w7, eq: true }, { path: week, eq: 7 }]
+        - all: [{ path: flags.slot_b_w10, eq: true }, { path: week, eq: 10 }]
+from: Nimbus Status
+title: "us-east: rolling power restrictions during heatwave"
+body: |
+  A record heatwave has put the us-east power grid under strain. The grid operator has ordered rolling
+  restrictions, and **for the next three weeks** Nimbus will take individual us-east zones offline for
+  up to 12 hours at a time to stay within its power allowance.
+
+  Multi-zone databases fail over automatically. Single-zone resources are unavailable while their zone
+  is offline.
+checks:
+  - id: survive_zone
+    info: true
+    label: Databases survive a zone going dark
+    passes_when:
+      for_each:
+        type: database
+        where: { path: $.region, eq: us-east }
+        require: { path: $.multi_zone, eq: true }
+    pass_text: Your databases span zones or aren't in us-east. You'll see failovers in the logs and nothing else.
+    fail_text: A database lives in one us-east zone. When Nimbus switches that zone off, Brightloop goes with it.
+choices:
+  - id: multi_zone
+    label: Switch us-east databases to multi-zone now
+    hours: 4
+    effects:
+      update_fields:
+        - type: database
+          where: { path: $.region, eq: us-east }
+          field: multi_zone
+          value: true
+          as_change: true
+    result: "Nadia: \"Done. Expensive, but done.\" (+£900/month per database, made outside change approval.)"
+  - id: ride_out
+    label: Ride it out
+    result: Three weeks isn't long. Probably.

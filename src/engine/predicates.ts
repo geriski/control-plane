@@ -11,6 +11,7 @@
  *   trust.<client>          client trust
  *   clients.<id>.signed     client attributes
  *   processes.<id>.cadence  process cadence / automated
+ *   events.<id>.weeks_since weeks since the event arrived (0 in its arrival week), or null
  */
 import type { LeafPredicate, Predicate, Scalar } from '../content/schemas.ts';
 import type { GameState, ResourceInstance } from './state.ts';
@@ -49,6 +50,13 @@ export function resolvePath(state: GameState, path: string, current?: ResourceIn
       const p = rest[0] === undefined ? undefined : state.processes[rest[0]];
       if (!p) return undefined;
       return rest[1] === 'cadence' ? p.cadence : rest[1] === 'automated' ? p.automated : undefined;
+    }
+    case 'events': {
+      const item =
+        rest[0] === undefined ? undefined : state.inbox.find((i) => i.eventId === rest[0]);
+      if (rest[1] === 'arrived') return !!item;
+      if (rest[1] === 'weeks_since') return item ? state.week - item.arrivedWeek : null;
+      return undefined;
     }
     case 'resources': {
       const r = rest[0] === undefined ? undefined : state.resources[rest[0]];
@@ -155,7 +163,7 @@ export function predicateFields(
       return types.map((t) => ({ scope: t, field: rest[0] as string, isType: true }));
     if (head === 'resources' && rest[0] && rest[1])
       return [{ scope: rest[0], field: rest[1], isType: false }];
-    if (head && rest[0] && !['flags', 'trust', 'clients', 'processes'].includes(head))
+    if (head && rest[0] && !['flags', 'trust', 'clients', 'processes', 'events'].includes(head))
       return [{ scope: head, field: rest[0], isType: false }];
     return [];
   }

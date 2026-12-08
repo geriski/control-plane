@@ -1,5 +1,6 @@
 import type { ContentPack, Effects } from '../content/schemas.ts';
-import { applyChange } from './changes.ts';
+import { applyChange, fieldDef, formatValue } from './changes.ts';
+import { evaluate, instancesOf } from './predicates.ts';
 import type { GameState } from './state.ts';
 import { clamp, log, money } from './util.ts';
 
@@ -64,6 +65,31 @@ export function applyEffects(
         accidental: true,
       },
     );
+  }
+  for (const u of effects.update_fields ?? []) {
+    if (u.value === null) continue;
+    const value = u.value;
+    for (const r of instancesOf(state, u.type)) {
+      if (u.where && !evaluate(u.where, state, r)) continue;
+      const def = fieldDef(content, r.type, u.field);
+      if (!def) continue;
+      if (r.fields[u.field] === value) {
+        if (!u.as_change) r.setWeek[u.field] = state.week;
+        continue;
+      }
+      if (u.as_change) {
+        applyChange(
+          state,
+          content,
+          { kind: 'set', resourceId: r.id, field: u.field, value },
+          'console',
+        );
+      } else {
+        r.fields[u.field] = value;
+        r.setWeek[u.field] = state.week;
+        parts.push(`${r.name} ${def.label.toLowerCase()} → ${formatValue(def, value)}`);
+      }
+    }
   }
   if (parts.length) log(state, 'effects', `${reason}: ${parts.join(', ')}.`);
 }

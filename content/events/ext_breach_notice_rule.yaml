@@ -1,0 +1,43 @@
+id: ext_breach_notice_rule
+when:
+  all:
+    - { path: flags.ev_breach_rule, eq: true }
+    - any:
+        - all: [{ path: flags.slot_c_w5, eq: true }, { path: week, eq: 5 }]
+        - all: [{ path: flags.slot_c_w8, eq: true }, { path: week, eq: 8 }]
+from: Data Trust Authority — bulletin
+title: "New rule: breach reports within 72 hours, with logs"
+body: |
+  From three weeks today, organisations must report personal data breaches to the Authority within
+  **72 hours**, and must be able to provide at least **90 days of access logs** for the affected systems.
+checks:
+  - id: logs_90
+    info: true
+    label: Logs kept 90 days
+    passes_when: { path: settings.log_retention, in: ["90", "365"] }
+    pass_text: You already keep 90 days of logs.
+    fail_text: You keep 7 days of logs. After a breach you couldn't show the Authority what happened.
+choices:
+  - id: raise
+    label: Raise log retention to 90 days now
+    hours: 1
+    effects:
+      update_fields:
+        - type: settings
+          where: { path: $.log_retention, eq: "7" }
+          field: log_retention
+          value: "90"
+          as_change: true
+    result: Done (+£90/month, made outside change approval).
+  - id: later
+    label: Note it for later
+    result: Added to the list.
+    creates_task:
+      id: logs_90
+      title: Keep 90 days of logs
+      deadline_in_weeks: 3
+      done_when: { path: settings.log_retention, in: ["90", "365"] }
+      on_miss: { trust: { main: -5 } }
+      prevention: Logs you didn't keep can't be produced later. Retention has to be set before the incident, not after.
+      refs:
+        iso27001_2022: ["A.8.15", "A.5.5", "A.5.26"] # TODO verify

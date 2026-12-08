@@ -1,0 +1,65 @@
+id: ext_south_flood
+when:
+  all:
+    - { path: flags.ev_flood, eq: true }
+    - any:
+        - all: [{ path: flags.slot_b_w4, eq: true }, { path: week, eq: 4 }]
+        - all: [{ path: flags.slot_b_w7, eq: true }, { path: week, eq: 7 }]
+        - all: [{ path: flags.slot_b_w10, eq: true }, { path: week, eq: 10 }]
+from: Nadia Whitlow — engineering (forwarding Nimbus Status)
+title: "FW: uk-south zone 2 flooded"
+body: |
+  Heads up. Nimbus has lost one of the uk-south zones; flood water got into the building overnight. Our
+  stuff is in uk-south now, isn't it? Checking.
+
+  > **Nimbus Status:** uk-south zone 2 is unavailable following flooding at the facility. Multi-zone
+  > databases have failed over. Single-zone resources in zone 2 are unavailable, and data written since
+  > the last backup may not be recoverable.
+checks:
+  - id: survive_zone_loss
+    label: Databases survive a zone loss
+    passes_when:
+      for_each:
+        type: database
+        where: { path: $.region, eq: uk-south }
+        require: { path: $.multi_zone, eq: true }
+    on_fail: { cash: -4000, trust: { main: -6 } }
+    fail_text: >
+      The main database was in the flooded building and nowhere else. Bookings were offline for most of a
+      day while Nimbus brought it back.
+    prevention: >
+      Data residency decides where data lives, not whether it survives. Multi-zone keeps a copy in
+      another building in the same region.
+    refs:
+      iso27001_2022: ["A.8.14"] # TODO verify
+      soc2: ["A1.2"] # TODO verify
+  - id: no_data_lost
+    label: No data lost
+    passes_when:
+      for_each:
+        type: database
+        where: { path: $.region, eq: uk-south }
+        require:
+          any:
+            - { path: $.multi_zone, eq: true }
+            - { path: $.backup_retention, in: ["7", "35"] }
+    on_fail: { cash: -8000, trust: { main: -12 } }
+    fail_text: >
+      With no backups, bookings made since Nimbus's own last snapshot were gone. Customers re-entered a
+      day of appointments by hand.
+    prevention: >
+      Backups are what you restore from when the building is gone. Test them, so you know they work
+      before you need them.
+    refs:
+      iso27001_2022: ["A.8.13"] # TODO verify
+      soc2: ["A1.2"] # TODO verify
+      cis: ["11.2"] # TODO verify
+choices:
+  - id: tell_kestrel
+    label: Tell Kestrel what happened before they notice
+    hours: 1
+    effects: { trust: { kestrel: 3 } }
+    result: "Kestrel: \"Appreciated. Please send the incident summary when you have it.\" (If nothing of yours was in uk-south, you were lucky this time.)"
+  - id: say_nothing
+    label: Say nothing
+    result: Maybe they didn't notice.

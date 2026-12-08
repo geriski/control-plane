@@ -143,6 +143,26 @@ export const EffectsSchema = z
     set_fields: z
       .array(z.object({ resource: id, field: id, value: Scalar }).strict())
       .optional(),
+    /**
+     * Set a field on every instance of a type (optionally filtered by `where`).
+     * By default this is a fact about the world, like a process run effect: no
+     * change record (a disclosed flaw makes patch level "behind"). With
+     * `as_change: true` it is the player's own unticketed console change, so it
+     * lands in the change log and can be sampled by the auditor.
+     */
+    update_fields: z
+      .array(
+        z
+          .object({
+            type: z.union([id, z.array(id).min(1)]),
+            where: PredicateSchema.optional(),
+            field: id,
+            value: Scalar,
+            as_change: z.boolean().optional(),
+          })
+          .strict(),
+      )
+      .optional(),
   })
   .strict();
 export type Effects = z.infer<typeof EffectsSchema>;
@@ -162,6 +182,15 @@ const OptionSchema = z
   .strict();
 export type FieldOption = z.infer<typeof OptionSchema>;
 
+const DecayRule = z
+  .object({
+    value: Scalar,
+    after_weeks: z.number().int().positive(),
+    when: PredicateSchema.optional(),
+  })
+  .strict();
+export type DecayRule = z.infer<typeof DecayRule>;
+
 const FieldSchema = z
   .object({
     id,
@@ -177,8 +206,12 @@ const FieldSchema = z
     cost_per_unit: z.number().optional(),
     /** Not editable in the console (e.g. patch level, driven by a process). */
     readonly: z.boolean().optional(),
-    /** The field drifts to `value` if nothing has set it for `after_weeks`. */
-    decays: z.object({ value: Scalar, after_weeks: z.number().int().positive() }).strict().optional(),
+    /**
+     * The field drifts to `value` if nothing has set it for `after_weeks`. A list
+     * of rules is checked in order and the first whose `when` holds (for this
+     * instance, via `$.field`) applies; a rule without `when` always applies.
+     */
+    decays: z.union([DecayRule, z.array(DecayRule).min(1)]).optional(),
     refs: Refs.optional(),
   })
   .strict()
@@ -226,6 +259,8 @@ export const ProcessSchema = z
     description: z.string(),
     cadences: z.array(Cadence).min(1),
     manual_hours: z.number().min(0),
+    /** Cash paid each time the process runs (e.g. an outside firm's fee). */
+    cash_per_run: z.number().min(0).optional(),
     automation: z
       .object({ unlock_hours: z.number().min(0), hours_per_run: z.number().min(0) })
       .strict()
@@ -293,14 +328,19 @@ const TaskDefSchema = z
     id,
     title: z.string(),
     description: z.string().optional(),
-    deadline_week: z.number().int().positive(),
+    /** A fixed deadline week, or `deadline_in_weeks` after the week the task is created. */
+    deadline_week: z.number().int().positive().optional(),
+    deadline_in_weeks: z.number().int().min(0).optional(),
     done_when: PredicateSchema,
     on_miss: EffectsSchema.default({}),
     on_done: EffectsSchema.optional(),
     refs: Refs.optional(),
     prevention: z.string().optional(),
   })
-  .strict();
+  .strict()
+  .refine((t) => (t.deadline_week === undefined) !== (t.deadline_in_weeks === undefined), {
+    message: 'a task needs exactly one of deadline_week / deadline_in_weeks',
+  });
 export type TaskDef = z.infer<typeof TaskDefSchema>;
 
 const TaskRefSchema = z
@@ -324,13 +364,22 @@ const CheckSchema = z
   .object({
     id,
     label: z.string(),
+    /** Only run (and show) the check when this holds, e.g. a drawn run flag. */
+    applies_when: PredicateSchema.optional(),
+    /**
+     * Information only: tells the player where they stand. No effects and no
+     * post-mortem; the pass or fail text is shown in the message instead.
+     */
+    info: z.boolean().optional(),
     passes_when: PredicateSchema,
     on_fail: EffectsSchema.default({}),
+    pass_text: z.string().optional(),
     fail_text: z.string(),
-    prevention: z.string(),
+    prevention: z.string().optional(),
     refs: Refs.optional(),
   })
-  .strict();
+  .strict()
+  .refine((c) => c.info || c.prevention, { message: 'a check that has effects needs prevention text' });
 export type Check = z.infer<typeof CheckSchema>;
 
 export const EventSchema = z
@@ -374,6 +423,8 @@ const AuditTestBase = {
   name: z.string().optional(),
   /** Exceptions on a minor test don't count towards a qualified opinion. */
   minor: z.boolean().optional(),
+  /** Only part of this audit when this holds at fieldwork (e.g. a drawn run flag). */
+  include_when: PredicateSchema.optional(),
   refs: Refs.optional(),
   prevention: z.string().optional(),
 };
@@ -454,6 +505,25 @@ export type Auditor = z.infer<typeof AuditorSchema>;
 // Scenarios
 // ---------------------------------------------------------------------------
 
+const DrawOptionSchema = z
+  .object({
+    flag: id,
+    label: z.string().optional(),
+    effects: EffectsSchema.optional(),
+  })
+  .strict();
+
+const DrawSchema = z
+  .object({
+    id,
+    label: z.string(),
+    pick: z.number().int().positive().default(1),
+    options: z.array(DrawOptionSchema).min(1),
+  })
+  .strict()
+  .refine((d) => d.pick <= d.options.length, { message: 'pick is larger than the option list' });
+export type Draw = z.infer<typeof DrawSchema>;
+
 export const ScenarioSchema = z
   .object({
     id,
@@ -499,6 +569,8 @@ export const ScenarioSchema = z
           .strict(),
       )
       .min(1),
+    /** Resource types the player can create in this scenario; omit to allow every creatable type. */
+    catalogue: z.array(id).optional(),
     resources: z.array(
       z
         .object({
@@ -511,6 +583,12 @@ export const ScenarioSchema = z
         .strict(),
     ),
     processes: z.record(id, Cadence).default({}),
+    /**
+     * Run flags drawn from the seed before week 1. Each draw picks `pick`
+     * options; each chosen option sets its flag to true and applies its effects.
+     * Content then keys events, threats and checks to those flags.
+     */
+    draws: z.array(DrawSchema).default([]),
     events: z.array(id).default([]),
     threats: z.array(id).default([]),
     audit: id.optional(),

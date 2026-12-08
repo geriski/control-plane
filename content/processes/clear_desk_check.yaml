@@ -1,0 +1,9 @@
+id: clear_desk_check
+name: Clear desk check
+description: Walk the office after hours looking for papers and unlocked screens. There is no office to walk.
+cadences: [none, monthly]
+manual_hours: 1
+outcome:
+  pass_details: "Week {week}: desks clear, screens locked."
+refs:
+  iso27001_2022: ["A.7.7"] # TODO verify

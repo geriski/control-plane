@@ -1,0 +1,11 @@
+id: audit_scope_data_classification
+when:
+  all:
+    - { path: flags.audit_extra_data_classification, eq: true }
+    - { path: week, eq: 2 }
+from: Margaret Vance — Halden & Rowe
+title: "Audit scope: data classification"
+body: |
+  A short addition to the scope Kestrel described. I'll also **inspect data classification**: every
+  resource holding Kestrel data should be classified as customer data on the day of fieldwork.
+choices: []

@@ -89,10 +89,14 @@ describe('tasks', () => {
     );
     s = runTo(s, 10);
     const review = s.inbox.find((i) => i.eventId === 'kestrel_security_review')!;
-    expect(review.checkResults).toEqual([
+    expect(review.checkResults.slice(0, 2)).toEqual([
       { checkId: 'admin_mfa', label: expect.any(String), passed: true },
       { checkId: 'log_retention', label: expect.any(String), passed: false },
     ]);
+    // Checks that only apply to some runs (drawn flags) are absent unless their flag is set.
+    const ids = review.checkResults.map((c) => c.checkId);
+    expect(ids.includes('training')).toBe(s.flags.kestrel_strict === true);
+    expect(ids).not.toContain('assurances');
     expect(s.postmortems.filter((p) => p.kind === 'review_failure')).toHaveLength(1);
   });
 });

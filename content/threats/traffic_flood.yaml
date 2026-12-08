@@ -1,0 +1,23 @@
+id: traffic_flood
+name: Traffic flood
+headline: A flood of junk requests knocked the booking pages offline for most of a day
+exposed_when:
+  not:
+    for_each:
+      type: edge_network
+      require_any:
+        all:
+          - { path: $.web_firewall, eq: true }
+          - { path: $.state, eq: running }
+weekly_chance: 0.02
+consequences: { cash: -2000, trust: { main: -5 } }
+downtime_hours: 8
+postmortem:
+  summary: >
+    Traffic arrived faster than the application could answer. With nothing in front of it, every
+    request reached the servers.
+  prevention: >
+    Put a filtering layer in front of public services and decide in advance how much downtime the
+    business can accept.
+refs:
+  iso27001_2022: [] # TODO verify

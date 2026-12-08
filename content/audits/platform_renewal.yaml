@@ -1,0 +1,44 @@
+id: platform_renewal
+name: Renewal audit (Type II style)
+auditor: margaret
+period: { from_week: 1, to_week: 12 }
+announce_week: 2
+fieldwork_week: 12
+tests:
+  - control: access_review
+    type: periodic_evidence
+    required_cadence: monthly
+    sample_size: 2
+    expand_on_exception: 1
+  - control: change_approval
+    type: population_sample
+    population: change_records
+    sample_size: 3
+    expand_on_exception: 2
+  - control: patching
+    type: periodic_evidence
+    required_cadence: monthly
+    sample_size: 1
+    expand_on_exception: 1
+  - control: backup_restore_test
+    type: periodic_evidence
+    required_cadence: quarterly
+    sample_size: 1
+  - control: cluster_hardened
+    name: Hardened server baseline
+    type: config_inspection
+    description: every cluster's nodes are on a hardened baseline
+    check: { for_each: { type: container_cluster, require: { path: $.baseline, eq: hardened } } }
+    prevention: >
+      Hand-built servers drift the moment someone logs in to fix something. Harden on a schedule, or
+      build from an image and replace servers rather than repair them.
+    refs:
+      iso27001_2022: ["A.8.9"] # TODO verify
+  - control: non_root_containers
+    name: Containers run as non-root
+    type: config_inspection
+    description: no cluster runs containers as root
+    check: { for_each: { type: container_cluster, require: { path: $.run_as, eq: non_root } } }
+    prevention: Run containers as a non-root user, so a compromised container is not one step from the node.
+    refs:
+      iso27001_2022: ["A.8.2"] # TODO verify

@@ -1,0 +1,12 @@
+id: security_awareness_training
+name: Security awareness training
+description: Everyone completes a short course on phishing, password managers and reporting incidents.
+cadences: [none, quarterly]
+manual_hours: 3
+automation: { unlock_hours: 4, hours_per_run: 0.5 }
+outcome:
+  pass_details: "Week {week}: all staff completed security training this quarter."
+refs:
+  iso27001_2022: ["A.6.3"] # TODO verify
+  soc2: ["CC1.4", "CC2.2"] # TODO verify
+  cis: ["14.1"] # TODO verify

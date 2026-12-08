@@ -1,0 +1,19 @@
+id: hardening_managed_images
+name: "System hardening: Nimbus-managed images"
+description: >
+  Read Nimbus's release notes and confirm the nodes rolled onto the new image. On "latest" nodes are
+  replaced weekly and never drift; on "pinned" they drift after six weeks.
+cadences: [none, monthly]
+optional: true
+manual_hours: 0.25
+outcome:
+  exception_when:
+    for_each: { type: container_cluster, require_any: { path: $.baseline, eq: drifted } }
+  pass_details: "Week {week}: nodes replaced from the current Nimbus image; no hand changes found."
+  exception_details: "Week {week}: servers had drifted from the baseline before this run. They are hardened again now."
+run_effects:
+  - { type: container_cluster, field: baseline, value: hardened }
+refs:
+  iso27001_2022: ["A.8.9", "A.8.8", "A.8.19"] # TODO verify
+  soc2: ["CC7.1", "CC8.1"] # TODO verify
+  cis: ["4.1"] # TODO verify

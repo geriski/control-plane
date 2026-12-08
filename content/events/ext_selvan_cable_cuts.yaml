@@ -1,0 +1,41 @@
+id: ext_selvan_cable_cuts
+when:
+  all:
+    - { path: flags.ev_selvan, eq: true }
+    - any:
+        - all: [{ path: flags.slot_b_w4, eq: true }, { path: week, eq: 4 }]
+        - all: [{ path: flags.slot_b_w7, eq: true }, { path: week, eq: 7 }]
+        - all: [{ path: flags.slot_b_w10, eq: true }, { path: week, eq: 10 }]
+from: Cloudline Daily
+title: Selvan Strait fighting cuts cables into Nimbus eu-west
+body: |
+  Fighting in the **Selvan Strait** has damaged two of the three undersea cables that carry traffic into
+  Nimbus's eu-west region. Nimbus reports "elevated latency and intermittent loss of connectivity" and
+  says repairs can't start until cable ships can safely reach the area, which may take months.
+
+  It advises customers with critical workloads in eu-west to consider other regions. Energy markets rose
+  sharply on the news.
+on_arrive:
+  flags: { selvan_conflict: true }
+checks:
+  - id: nothing_in_eu_west
+    info: true
+    label: Nothing critical in eu-west
+    passes_when:
+      all:
+        - for_each: { type: database, require: { path: $.region, ne: eu-west } }
+        - for_each:
+            type: bucket
+            where: { path: $.classification, eq: customer_data }
+            require: { path: $.region, ne: eu-west }
+    pass_text: Nothing you run depends on eu-west.
+    fail_text: Some of your customer data lives in eu-west. Expect outages until the cables are repaired, or move it.
+choices:
+  - id: tell_kestrel
+    label: Tell Kestrel proactively that we've checked
+    hours: 1
+    effects: { trust: { kestrel: 2 } }
+    result: "Kestrel's ops manager: \"Thanks, you're the first supplier to get in touch.\""
+  - id: nothing
+    label: Nothing to do
+    result: You close the newsletter.

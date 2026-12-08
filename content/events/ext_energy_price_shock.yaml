@@ -1,0 +1,30 @@
+id: ext_energy_price_shock
+when:
+  all:
+    - { path: flags.ev_energy, eq: true }
+    - any:
+        - all: [{ path: flags.slot_b_w4, eq: true }, { path: week, eq: 4 }]
+        - all: [{ path: flags.slot_b_w7, eq: true }, { path: week, eq: 7 }]
+        - all: [{ path: flags.slot_b_w10, eq: true }, { path: week, eq: 10 }]
+from: Holly Brennan — account manager, Nimbus
+title: A heads-up on pricing (and an offer)
+body: |
+  Hi team! I wanted you to hear this from me first. Energy prices have jumped since the Selvan Strait
+  conflict, so Nimbus list prices go up **8%** from this week.
+
+  The good news: if you commit to 12 months today, I can take **15% off**. There's a one-off commitment
+  fee of £2,000. Happy to jump on a call!
+on_arrive: { price_multiplier: 1.08 }
+choices:
+  - id: commit
+    label: Commit for 12 months
+    hours: 1
+    effects: { cash: -2000, price_multiplier: 0.85 }
+    result: "Holly: \"Wonderful, welcome to the family!\" (Over the weeks left before the audit, the fee isn't earned back. A commitment discount pays over a year, not a quarter.)"
+  - id: accept
+    label: Accept the rise
+    result: The new prices apply from this week.
+  - id: review_bill
+    label: Go through the bill line by line
+    hours: 2
+    result: The biggest lines are often things nobody remembers asking for. The asset inventory review would tell you who owns them.
