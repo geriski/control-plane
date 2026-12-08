@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { content, useGame, type Screen } from '../store/game.ts';
-import { scenarioAssessmentWords } from '../engine/index.ts';
+import { currentAssessmentWords } from '../engine/index.ts';
 import { downloadSave } from '../store/save.ts';
 import { Badge, Button, cx } from './components.tsx';
 import { ConceptModal } from './learning.tsx';
@@ -74,7 +74,7 @@ function Nav() {
     { id: 'glossary', label: 'Glossary', badge: game.concepts?.length },
     {
       id: 'audit',
-      label: scenarioAssessmentWords(content, game.scenarioId).room,
+      label: currentAssessmentWords(content, game).room,
       show: game.phase !== 'playing' && !!game.audit,
     },
     { id: 'end', label: 'Results', show: game.phase === 'ended' },

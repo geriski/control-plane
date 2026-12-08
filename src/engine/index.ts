@@ -5,7 +5,7 @@
  */
 export type * from './state.ts';
 export { ok, fail } from './state.ts';
-export { newGame, endWeek, resolveDraws } from './week.ts';
+export { newGame, endWeek, resolveDraws, finishAssessment } from './week.ts';
 export {
   applyChange,
   queueChange,
@@ -37,6 +37,7 @@ export {
   auditOpinion,
   assessmentWords,
   scenarioAssessmentWords,
+  currentAssessmentWords,
   isReviewSession,
   isIso,
   isExcluded,

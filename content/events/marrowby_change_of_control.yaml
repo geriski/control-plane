@@ -1,0 +1,22 @@
+id: marrowby_change_of_control
+week: 14
+from: Marrowby Insurance — vendor management
+title: We hear you may be sold
+body: |
+  We understand Brightloop may be acquired. Our regulator will want to know who will hold our
+  customers' data, and where. Our contract allows us to terminate on a change of control.
+choices:
+  - id: call
+    label: Set up a call with Ashgrove's team and Marrowby
+    hours: 4
+    effects: { trust: { marrowby: 5, ashgrove: 3 } }
+    result: Ashgrove confirm the data stays in the EU and nothing changes for a year. Marrowby are reassured, and Ashgrove note how you handled it.
+  - id: reassure
+    label: Send a short reassuring email
+    hours: 1
+    effects: { trust: { marrowby: -5 } }
+    result: Marrowby reply that an email from you is not what their regulator meant.
+  - id: ignore
+    label: Say nothing until the deal is done
+    effects: { trust: { marrowby: -15 } }
+    result: Marrowby's lawyers write to Helen directly.

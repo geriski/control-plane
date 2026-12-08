@@ -14,7 +14,14 @@
  */
 import { produce } from 'immer';
 import type { ContentPack } from '../content/schemas.ts';
-import { startAuditDraft } from './audit.ts';
+import {
+  addAuditPostmortems,
+  auditOpinion,
+  currentRequest,
+  finishAudit,
+  startAuditDraft,
+} from './audit.ts';
+import type { AuditResult } from './state.ts';
 import { checkObligations, clientsLeave, isMultiClient } from './clients.ts';
 import { applyChange, defaultFields } from './changes.ts';
 import { unlockConcepts } from './concepts.ts';
@@ -323,6 +330,15 @@ export function endWeek(
     checkGameOver(d, content);
     d.rngState = rng.state;
     if (d.phase !== 'playing') return;
+    const interim = scenario.interim_audit
+      ? content.audits[scenario.interim_audit.audit]
+      : undefined;
+    if (interim && week === interim.fieldwork_week && !d.flags.interim_audit_done) {
+      d.flags.interim_audit_done = true;
+      d.phase = 'audit';
+      startAuditDraft(d, content, interim.id);
+      return;
+    }
     const audit = scenario.audit ? content.audits[scenario.audit] : undefined;
     if (week >= scenario.weeks || (audit && week >= audit.fieldwork_week)) {
       if (audit) {
@@ -348,4 +364,39 @@ export function endWeek(
       warnings: entries.filter((e) => e.warn),
     },
   };
+}
+
+/**
+ * Finish the assessment in progress. The scenario's final audit ends the run
+ * (finishAudit); an interim audit applies its own outcome and play resumes
+ * with the next week.
+ */
+export function finishAssessment(
+  state: GameState,
+  content: ContentPack,
+): { state: GameState; result: AuditResult } {
+  const scenario = content.scenarios[state.scenarioId]!;
+  const interim = scenario.interim_audit;
+  if (!interim || state.audit?.auditId !== interim.audit) return finishAudit(state, content);
+  const base = auditOpinion(state, content);
+  if (!base || currentRequest(state))
+    throw new Error('The audit is not finished: answer every request first.');
+  const outcome = interim.outcomes[base.opinion];
+  const result: AuditResult = { ...base, outcomeText: outcome.text };
+  const audit = content.audits[interim.audit]!;
+  const next = produce(state, (d) => {
+    addAuditPostmortems(d, content, audit);
+    applyEffects(d, content, outcome.effects, `${audit.name}: ${base.opinion}`);
+    (d.interimResults ??= []).push({ ...result, auditId: audit.id, week: d.week });
+    log(d, 'audit', `${audit.name} complete: ${base.opinion}. ${outcome.text}`, {
+      opinion: base.opinion,
+      auditId: audit.id,
+    });
+    d.audit = null;
+    d.phase = 'playing';
+    d.week += 1;
+    log(d, 'start', `Week ${d.week} begins.`);
+    startOfWeek(d, content);
+  });
+  return { state: next, result };
 }

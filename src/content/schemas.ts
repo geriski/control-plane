@@ -730,6 +730,23 @@ export const ScenarioSchema = z
     events: z.array(id).default([]),
     threats: z.array(id).default([]),
     audit: id.optional(),
+    /**
+     * Level 8 up: a second assessment part-way through the run (at its own fieldwork week).
+     * The player answers it in the audit room, its outcome applies, and play resumes.
+     */
+    interim_audit: z
+      .object({
+        audit: id,
+        outcomes: z
+          .object({
+            unqualified: z.object({ text: z.string(), effects: EffectsSchema.default({}) }).strict(),
+            qualified: z.object({ text: z.string(), effects: EffectsSchema.default({}) }).strict(),
+            adverse: z.object({ text: z.string(), effects: EffectsSchema.default({}) }).strict(),
+          })
+          .strict(),
+      })
+      .strict()
+      .optional(),
     documents: z.array(z.object({ id, title: z.string() }).strict()).default([]),
     audit_outcomes: z
       .object({

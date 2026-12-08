@@ -300,6 +300,8 @@ export interface GameState {
   log: LogEntry[];
   audit: AuditState | null;
   auditResult: AuditResult | null;
+  /** Results of assessments finished part-way through the run (level 8 up). */
+  interimResults?: (AuditResult & { auditId: string; week: number })[];
   /** Colleagues' hints so far (absent in older saves). */
   hints?: GivenHint[];
   /** Concept cards unlocked so far (absent in older saves). */

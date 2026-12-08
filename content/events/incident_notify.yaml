@@ -1,0 +1,25 @@
+id: incident_notify
+when: { all: [{ path: flags.incident_active, eq: true }, { path: flags.incident_notified, ne: true }] }
+from: Daniel Reeve — finance
+title: Who do we tell, and when?
+body: |
+  Legal's view: Hollin's contract says **24 hours** from when we knew. Kestrel, Marrowby and Ostrander
+  weren't affected, but each asks to hear about security incidents promptly. Telling everyone costs us
+  some trust today. Not telling them costs more if they hear it somewhere else.
+choices:
+  - id: tell_everyone
+    label: Tell Hollin now, and the other clients today
+    hours: 4
+    effects:
+      flags: { incident_notified: true }
+      trust: { hollin: -6, kestrel: -2, marrowby: -2, ostrander: -2, calder: -2 }
+    result: Four calls and four letters. Uncomfortable, and every client thanks you for hearing it from you first.
+  - id: tell_hollin
+    label: Tell Hollin now, nobody else
+    hours: 2
+    effects: { flags: { incident_notified: true }, trust: { hollin: -6 } }
+    result: Hollin are told within the day. The others don't hear anything, for now.
+  - id: wait
+    label: Wait until we know more
+    effects: { flags: { incident_notified: true, notified_late: true } }
+    result: A week later you know more, and Hollin find out from Nimbus's status page. Their contract said 24 hours.

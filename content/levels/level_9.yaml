@@ -1,0 +1,12 @@
+# Level 9: a major incident inside the observation window. Contain it, tell each client on their own
+# contract's terms, write it up, and keep the processes running.
+id: level_9
+number: 9
+name: Live incident
+summary: A scripted major incident in a drawn week, breach-notice terms per client, and the incident itself as an audit sample.
+weeks: { min: 19, max: 21 }
+hints: { every_weeks: 3, per_week: 1, reasons: false, wrong_chance: 0.4 }
+unlocks:
+  resources: []
+  processes: []
+  threats: []

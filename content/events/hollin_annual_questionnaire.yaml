@@ -1,0 +1,23 @@
+id: hollin_annual_questionnaire
+week: 6
+from: Hollin Health — information governance
+title: Annual supplier questionnaire
+body: |
+  It's that time of year. We've checked your answers against what we can see.
+checks:
+  - id: uk_only
+    label: Patient data, standby included, only in the UK
+    passes_when:
+      all:
+        - for_each: { type: [bucket, database], where: { path: $.client, eq: hollin }, require: { path: $.region, eq: uk-south } }
+        - for_each: { type: standby_site, where: { all: [{ path: $.client, eq: hollin }, { path: $.mode, ne: "off" }] }, require: { path: $.region, eq: uk-west } }
+    on_fail: { trust: { hollin: -10 } }
+    fail_text: Some of Hollin's patient data, or its standby copy, was outside the UK.
+    prevention: Check where standby copies live as carefully as where the main copy lives.
+  - id: restore_tested
+    label: A backup restore tested in the last quarter
+    passes_when: { evidence_within: { process: backup_restore_test, weeks: 13 } }
+    on_fail: { trust: { hollin: -8 } }
+    fail_text: There was no restore test in the last quarter, so nobody knows whether Hollin's backups work.
+    prevention: Test restores at least quarterly, and keep the record.
+choices: []

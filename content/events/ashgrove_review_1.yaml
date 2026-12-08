@@ -1,0 +1,24 @@
+id: ashgrove_review_1
+week: 8
+from: Ashgrove Software — deal team
+title: Due diligence review, round one
+body: |
+  Our advisers have completed their first technical review.
+checks:
+  - id: mfa_everyone
+    label: MFA for every account
+    passes_when: { path: identity.mfa, eq: everyone }
+    on_fail: { trust: { ashgrove: -10 } }
+    fail_text: Not every account used a second factor.
+    prevention: Enforce MFA for everyone.
+  - id: no_public_customer_data
+    label: No customer data in a public bucket
+    passes_when:
+      for_each:
+        type: bucket
+        where: { path: $.classification, eq: customer_data }
+        require: { path: $.public_access, eq: false }
+    on_fail: { trust: { ashgrove: -15, calder: -5 } }
+    fail_text: A bucket holding customer data was public. Buyers price that in.
+    prevention: Make every customer-data bucket private.
+choices: []

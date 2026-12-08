@@ -1,4 +1,4 @@
-import { money, scenarioAssessmentWords, type LogEntry } from '../../engine/index.ts';
+import { money, currentAssessmentWords, type LogEntry } from '../../engine/index.ts';
 import { content, useGame } from '../../store/game.ts';
 import { Badge, Button, cx } from '../components.tsx';
 
@@ -88,7 +88,7 @@ export function WeekReportModal() {
             {game.phase === 'playing'
               ? `Start week ${game.week}`
               : game.phase === 'audit'
-                ? `Go to the ${scenarioAssessmentWords(content, game.scenarioId).room.toLowerCase()}`
+                ? `Go to the ${currentAssessmentWords(content, game).room.toLowerCase()}`
                 : 'See results'}
           </Button>
         </div>

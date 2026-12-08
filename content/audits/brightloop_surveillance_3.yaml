@@ -1,0 +1,55 @@
+# Level 8: an ISO-style surveillance audit in week 10, in the same run as a Type 2-style audit.
+id: brightloop_surveillance_3
+name: ISO 27001-style surveillance audit
+kind: iso
+soa_lock_week: 2
+auditor: margaret
+period: { from_week: 1, to_week: 10 }
+announce_week: 2
+fieldwork_week: 10
+tests:
+  - control: access_review
+    type: periodic_evidence
+    required_cadence: monthly
+    sample_size: 1
+  - control: change_approval
+    type: population_sample
+    population: change_records
+    sample_size: 3
+  - control: patching
+    type: periodic_evidence
+    required_cadence: monthly
+    sample_size: 1
+  - control: backup_restore_test
+    type: periodic_evidence
+    required_cadence: quarterly
+    sample_size: 1
+  - control: contract_obligations_review
+    type: periodic_evidence
+    required_cadence: quarterly
+    sample_size: 1
+    refs:
+      iso27001_2022: ["A.5.31"] # TODO verify
+  - control: failover_drill
+    type: periodic_evidence
+    required_cadence: quarterly
+    sample_size: 1
+    why: Three clients now depend on Brightloop staying up when a whole region doesn't. A continuity plan nobody has rehearsed is a document, not a control.
+    prevention: Rehearse failover to each standby at least once a quarter, and record how long it took.
+    refs:
+      iso27001_2022: ["A.5.30"] # TODO verify
+  - control: encryption_at_rest
+    name: Encryption at rest
+    type: config_inspection
+    description: every bucket and database is encrypted at rest
+    check:
+      for_each: { type: [bucket, database], require: { path: $.encryption, ne: none } }
+    refs:
+      iso27001_2022: ["A.8.24"]
+  - control: admin_mfa
+    name: MFA for administrators
+    type: config_inspection
+    description: multi-factor authentication is enforced for administrator accounts
+    check: { path: identity.mfa, in: [admins, everyone] }
+    refs:
+      iso27001_2022: ["A.8.5"]

@@ -11,7 +11,7 @@ import {
   automateProcess,
   currentRequest,
   endWeek,
-  finishAudit,
+  finishAssessment,
   isMultiClient,
   newGame,
   setApplicability,
@@ -130,8 +130,10 @@ const EXTRA_SCOPE: Record<string, string> = {
 /** Processes on from week 1 (with change approval), then fix config steadily. */
 /** The tests of the scenario's own audit, whatever its kind. */
 const auditTests = (content: ContentPack, scenarioId: string) => {
-  const id = content.scenarios[scenarioId]?.audit;
-  return (id ? content.audits[id]?.tests : undefined) ?? [];
+  const s = content.scenarios[scenarioId];
+  return [s?.audit, s?.interim_audit?.audit].flatMap((id) =>
+    id ? (content.audits[id]?.tests ?? []) : [],
+  );
 };
 
 const DECOY_CONTROLS = [
@@ -244,12 +246,16 @@ export function playGame(
   difficulty?: Difficulty,
 ): PlayResult {
   let s = newGame(content, scenarioId, seed, difficulty);
-  for (let guard = 0; guard < 100 && s.phase === 'playing'; guard++) {
-    s = strategy(s, content);
-    s = endWeek(s, content).state;
+  for (let guard = 0; guard < 100; guard++) {
+    while (s.phase === 'playing') {
+      s = strategy(s, content);
+      s = endWeek(s, content).state;
+    }
+    if (s.phase !== 'audit') return { state: s, audit: null };
+    s = answerAuditHonestly(s, content);
+    const done = finishAssessment(s, content);
+    if (done.state.phase !== 'playing') return { state: done.state, audit: done.result };
+    s = done.state;
   }
-  if (s.phase !== 'audit') return { state: s, audit: null };
-  s = answerAuditHonestly(s, content);
-  const done = finishAudit(s, content);
-  return { state: done.state, audit: done.result };
+  return { state: s, audit: null };
 }
