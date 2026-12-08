@@ -10,6 +10,7 @@ import { addPostmortem, changeTimeline, startingValues } from './postmortem.ts';
 import type { Rng } from './rng.ts';
 import type { GameState, TimelineEntry } from './state.ts';
 import { log, money, nextId, pct } from './util.ts';
+import { TIER_LABELS, difficultyOf, incidentFactor } from './difficulty.ts';
 
 export interface ThreatOdds {
   base: number;
@@ -21,6 +22,12 @@ export function threatOdds(threat: Threat, state: GameState): ThreatOdds {
   const applied = threat.modifiers
     .filter((m) => evaluate(m.when, state))
     .map((m) => ({ label: m.label ?? 'mitigation in place', multiply: m.multiply }));
+  const factor = incidentFactor(state);
+  if (factor !== 1)
+    applied.push({
+      label: `${TIER_LABELS[difficultyOf(state).incidents]} difficulty`,
+      multiply: factor,
+    });
   const chance = Math.min(
     1,
     applied.reduce((c, m) => c * m.multiply, threat.weekly_chance),

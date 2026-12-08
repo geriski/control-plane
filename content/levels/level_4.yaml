@@ -1,0 +1,29 @@
+id: level_4
+number: 4
+name: Platform
+summary: Containers, load balancing, streaming, test environments and server hardening, with the application's language drawn for each run.
+weeks: { min: 12, max: 14 }
+unlocks:
+  resources:
+    - container_cluster
+    - load_balancer
+    - managed_streaming
+    - selfhosted_streaming
+    - test_environment
+  processes:
+    - hardening_manual
+    - hardening_golden_image
+    - hardening_managed_images
+    - capacity_review
+    - test_environment_review
+  threats:
+    - vulnerable_dependency
+    - autoscaler_supply_chain
+    - container_breakout
+    - capacity_outage
+    - streaming_broker_exploit
+    - test_data_leak
+    - drifted_server_compromise
+    - bad_image_rollout
+  events:
+    - ext_kettlecrack_library

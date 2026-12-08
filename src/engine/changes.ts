@@ -200,8 +200,7 @@ export function pendingValue(
 export function creatable(content: ContentPack, scenarioId: string, typeId: string): boolean {
   const type = content.resources[typeId];
   if (!type || type.kind === 'account' || type.create_hours === undefined) return false;
-  const catalogue = content.scenarios[scenarioId]?.catalogue;
-  return !catalogue || catalogue.includes(typeId);
+  return content.scenarios[scenarioId]?.catalogue.includes(typeId) ?? false;
 }
 
 export function queueChange(

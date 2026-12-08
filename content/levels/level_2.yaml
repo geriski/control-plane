@@ -1,0 +1,23 @@
+id: level_2
+number: 2
+name: Secrets and logs
+summary: Queues, secrets and an edge network, the processes that look after them, and one surprise from the outside world.
+weeks: { min: 8, max: 10 }
+unlocks:
+  resources: [message_queue, secret_store, edge_network]
+  processes: [key_rotation, asset_inventory_review, secret_rotation, leaver_offboarding, log_review]
+  threats:
+    - admin_brute_force
+    - zone_outage
+    - leaked_db_password
+    - traffic_flood
+    - tidewrack_exploited
+    - reused_password_login
+  events:
+    - runway_warning
+    - nimbus_price_rise
+    # Outside world, slot A (a new vulnerability)
+    - ext_tidewrack_db_flaw
+    - ext_cinderfall_dump
+    - ext_openlid_storage_flaw
+  outside_slots: [slot_a]

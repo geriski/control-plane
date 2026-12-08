@@ -18,26 +18,26 @@ checks:
   - id: db_private
     label: Database private
     passes_when: { path: network.db_exposure, eq: private }
-    on_fail: { trust: { kestrel: -4 } }
+    on_fail: { trust: { main: -4 } }
     fail_text: Your database is reachable from the internet. That is exactly how Grey Lantern got in elsewhere.
     prevention: Keep databases on a private network.
   - id: backups
     label: Backups kept 7 days or more
     passes_when: { for_each: { type: database, require: { path: $.backup_retention, in: ["7", "35"] } } }
-    on_fail: { trust: { kestrel: -4 } }
+    on_fail: { trust: { main: -4 } }
     fail_text: A database with no backups can't be restored, only paid for.
     prevention: Keep at least 7 days of backups.
   - id: restore_tested
     label: Restore tested recently
     passes_when: { evidence_within: { process: backup_restore_test, weeks: 8, outcome: pass } }
-    on_fail: { trust: { kestrel: -4 } }
+    on_fail: { trust: { main: -4 } }
     fail_text: Backups nobody has restored are a hope, not a control.
     prevention: Run a backup restore test at least quarterly, and keep the record.
 choices:
   - id: honest
     label: Reply honestly, with dates for anything not yet done
     hours: 1
-    effects: { trust: { kestrel: 2 } }
+    effects: { trust: { main: 2 } }
     result: "Kestrel: \"Thank you for being straight with us.\""
   - id: yes_to_all
     label: Reply "yes to all three"

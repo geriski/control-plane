@@ -22,6 +22,12 @@ import type {
   TimelineEntry,
 } from './state.ts';
 import { clamp, log, template } from './util.ts';
+import {
+  AUDIT_CREDIBILITY_PENALTY,
+  AUDIT_MAX_QUALIFIED,
+  AUDIT_SAMPLE_DELTA,
+  difficultyOf,
+} from './difficulty.ts';
 
 export const CREDIBILITY_EXCEPTION = 10;
 export const CREDIBILITY_MISLEADING = 25;
@@ -101,6 +107,11 @@ function drawMore(
   return ordered.map((k, i) => makeRequest(test, testIndex, k, already + i + 1, expansion, audit));
 }
 
+/** A test's starting sample size after the auditor difficulty knob (never below 1). */
+export function sampleSize(state: GameState, written: number): number {
+  return Math.max(1, written + AUDIT_SAMPLE_DELTA[difficultyOf(state).auditor]);
+}
+
 /** Whether a test is part of this run's audit (tests can depend on drawn run flags). */
 export function testIncluded(test: AuditTest, state: GameState): boolean {
   return !test.include_when || evaluate(test.include_when, state);
@@ -126,7 +137,9 @@ export function startAuditDraft(state: GameState, content: ContentPack, auditId:
       a.requests.push(makeRequest(test, i, String(i), 1, false, audit));
       a.sampled[i] = [String(i)];
     } else {
-      a.requests.push(...drawMore(state, audit, a, i, test.sample_size, rng, false));
+      a.requests.push(
+        ...drawMore(state, audit, a, i, sampleSize(state, test.sample_size), rng, false),
+      );
     }
   });
   state.rngState = rng.state;
@@ -325,8 +338,9 @@ export function answerAuditRequest(
           : `Here you are: ${evidenceIds.join(', ')}${disclosed ? '. I should point out that it records an exception.' : '.'}`;
     a.dialogue.push({ speaker: 'player', text: said }, { speaker: 'auditor', text: reply });
 
-    if (j.verdict === 'exception') a.credibility -= CREDIBILITY_EXCEPTION;
-    if (j.verdict === 'misleading') a.credibility -= CREDIBILITY_MISLEADING;
+    const penalty = AUDIT_CREDIBILITY_PENALTY[difficultyOf(d).auditor];
+    if (j.verdict === 'exception') a.credibility -= Math.round(CREDIBILITY_EXCEPTION * penalty);
+    if (j.verdict === 'misleading') a.credibility -= Math.round(CREDIBILITY_MISLEADING * penalty);
     a.credibility = clamp(a.credibility, 0, 100);
     log(d, 'audit', `${req.id}: ${j.verdict.replace('_', ' ')}. ${j.reason}`, {
       requestId,
@@ -385,7 +399,11 @@ export function auditOpinion(
   }
   for (const m of major) minor.delete(m);
   let opinion: Opinion =
-    major.size === 0 ? 'unqualified' : major.size <= 2 ? 'qualified' : 'adverse';
+    major.size === 0
+      ? 'unqualified'
+      : major.size <= AUDIT_MAX_QUALIFIED[difficultyOf(state).auditor]
+        ? 'qualified'
+        : 'adverse';
   if (a.credibility < ADVERSE_CREDIBILITY) opinion = 'adverse';
   return {
     opinion,
@@ -466,7 +484,7 @@ function addAuditPostmortems(state: GameState, content: ContentPack, audit: Audi
     const sampledOf =
       test.type === 'config_inspection'
         ? null
-        : `The auditor sampled ${a.sampled[i]?.length ?? 0} of ${population(state, audit, i, test).length} ${test.type === 'periodic_evidence' ? 'periods' : 'changes'} (sample size ${test.sample_size}, +${test.expand_on_exception} for each exception${a.lowCredibilityApplied ? ', +1 for low credibility' : ''}).`;
+        : `The auditor sampled ${a.sampled[i]?.length ?? 0} of ${population(state, audit, i, test).length} ${test.type === 'periodic_evidence' ? 'periods' : 'changes'} (sample size ${sampleSize(state, test.sample_size)}, +${test.expand_on_exception} for each exception${a.lowCredibilityApplied ? ', +1 for low credibility' : ''}).`;
     addPostmortem(state, {
       kind: 'audit_exception',
       week: audit.fieldwork_week,

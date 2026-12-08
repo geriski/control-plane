@@ -24,18 +24,18 @@ checks:
             all:
               - { path: $.public_access, eq: true }
               - { path: $.classification, eq: customer_data }
-    on_fail: { trust: { kestrel: -6 } }
+    on_fail: { trust: { main: -6 } }
     fail_text: Kestrel's procurement lead checked. Your customer-data bucket is listable from the internet, just like Tallyslot's was.
     prevention: When a peer is breached, check for the same failure in your own set-up that day.
 choices:
   - id: reply
     label: Reply to Kestrel with what we actually do
     hours: 1
-    effects: { trust: { kestrel: 3 } }
+    effects: { trust: { main: 3 } }
     result: You explain your controls plainly, and say when anything still open will be fixed.
   - id: pen_test
     label: Book Tom's pen tester
-    effects: { cash: -6000, trust: { kestrel: 2 } }
+    effects: { cash: -6000, trust: { main: 2 } }
     result: The report arrives three weeks later. It lists the things config scanning would have flagged for £240 a month.
   - id: fine
     label: Tell Tom it's fine

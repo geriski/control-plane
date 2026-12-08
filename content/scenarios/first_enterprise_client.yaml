@@ -10,6 +10,9 @@ briefing: |
   week 12 and meet their contract requirements.
 
   You have 12 weeks and 60 engineer hours a week. You can't fix everything. Choose.
+# Level 3: everything from levels 1 to 3 (decoy services, the full Annex A process list,
+# three outside-world slots). Below are only the parts of the story that are Brightloop's own.
+level: 3
 weeks: 12
 start:
   cash: 120000
@@ -33,19 +36,6 @@ fat_fingers:
   - { type: secret_store, field: readers, value: all_engineers, message: "Who can read secrets in {resource} flipped back to all engineers." }
   - { type: message_queue, field: encryption, value: none, message: "Encryption on {resource} was dropped to none." }
   - { type: edge_network, field: web_firewall, value: false, message: "The web firewall on {resource} was switched to count-only." }
-catalogue:
-  - bucket
-  - database
-  - message_queue
-  - secret_store
-  - edge_network
-  - function_app
-  - data_warehouse
-  - ml_notebook
-  - managed_ai
-  - device_hub
-  - ground_station
-  - media_transcoding
 clients:
   - { id: kestrel, name: Kestrel Freight, trust: 60, main: true, signed: false, revenue_monthly: 14000 }
 resources:
@@ -66,42 +56,6 @@ resources:
   - { id: identity, type: identity, name: Identity, fields: {} }
   - { id: network, type: network, name: Network, fields: {} }
   - { id: settings, type: settings, name: Account settings, fields: {} }
-processes:
-  access_review: none
-  backup_restore_test: none
-  patching: none
-  change_approval: none
-  key_rotation: none
-  # Core: each cuts a Scenario 1 threat, defuses a hidden check, or can be tested.
-  asset_inventory_review: none
-  secret_rotation: none
-  contract_obligations_review: none
-  data_classification_review: none
-  leaver_offboarding: none
-  log_review: none
-  config_baseline_review: none
-  vulnerability_scan: none
-  # Situational: worth it only when a particular pitch, draw or event is in play.
-  supplier_review: none
-  incident_drill: none
-  endpoint_check: none
-  data_deletion_review: none
-  mock_audit: none
-  security_awareness_training: none
-  # Low value for a six-person remote company on Nimbus: real Annex A controls that apply lightly here.
-  policy_pack_review: none
-  privileged_access_review: none
-  segregation_of_duties_review: none
-  pen_test: none
-  threat_intel_briefing: none
-  authority_contacts: none
-  dlp_monitoring: none
-  continuity_exercise: none
-  physical_access_review: none
-  clear_desk_check: none
-  server_room_maintenance: none
-  clock_sync_check: none
-  media_disposal: none
 # Drawn from the seed before week 1, so replays differ. The end screen lists what was drawn.
 draws:
   - id: decoy_pitches
@@ -131,47 +85,6 @@ draws:
       - { flag: audit_extra_log_review, label: "Security log review" }
       - { flag: audit_extra_config_review, label: "Configuration baseline review" }
       - { flag: audit_extra_data_classification, label: "Data classification" }
-  - id: slot_a_event
-    label: "Outside world: a new vulnerability"
-    options:
-      - { flag: ev_tidewrack, label: "Tidewrack database flaw" }
-      - { flag: ev_cinderfall, label: "Cinderfall password dump" }
-      - { flag: ev_openlid, label: "Openlid storage bug" }
-  - id: slot_a_week
-    label: "Outside world: vulnerability week"
-    options:
-      - { flag: slot_a_w3, label: "Week 3" }
-      - { flag: slot_a_w6, label: "Week 6" }
-      - { flag: slot_a_w9, label: "Week 9" }
-  - id: slot_b_event
-    label: "Outside world: a regional event"
-    options:
-      - { flag: ev_selvan, label: "Selvan Strait cable cuts (eu-west)" }
-      - { flag: ev_heatwave, label: "us-east heatwave" }
-      - { flag: ev_flood, label: "uk-south flood" }
-      - { flag: ev_energy, label: "Energy price shock" }
-  - id: slot_b_week
-    label: "Outside world: regional event week"
-    options:
-      - { flag: slot_b_w4, label: "Week 4" }
-      - { flag: slot_b_w7, label: "Week 7" }
-      - { flag: slot_b_w10, label: "Week 10" }
-  - id: slot_c_event
-    label: "Outside world: industry, suppliers and rules"
-    options:
-      - { flag: ev_ransomware_wave, label: "Ransomware wave in logistics" }
-      - { flag: ev_competitor, label: "Competitor breach" }
-      - { flag: ev_pellow, label: "Pellow ruling on us-east data" }
-      - { flag: ev_breach_rule, label: "Breach notification rule" }
-      - { flag: ev_keylog, label: "Nimbus support logs exposed credentials" }
-      - { flag: ev_ai_leak, label: "AI provider exposed prompts" }
-      - { flag: ev_insurer, label: "Cyber insurer raises the bar" }
-      - { flag: ev_contractor, label: "Contractor glut" }
-  - id: slot_c_week
-    label: "Outside world: industry event week"
-    options:
-      - { flag: slot_c_w5, label: "Week 5" }
-      - { flag: slot_c_w8, label: "Week 8" }
 events:
   - welcome
   - audit_announced
@@ -179,11 +92,9 @@ events:
   - sales_export_feature
   - marketing_site
   - engineer_resigns
-  - nimbus_price_rise
   - support_export_request
   - kestrel_security_review
   - auditor_request_list
-  - runway_warning
   - incident_kestrel_call
   - annex_a_checklist
   - audit_scope_log_review
@@ -196,44 +107,6 @@ events:
   - skyport_credits
   - kestrel_telemetry_promise
   - ml_hack_week
-  # Outside world (one per slot per run, by draw)
-  - ext_tidewrack_db_flaw
-  - ext_cinderfall_dump
-  - ext_openlid_storage_flaw
-  - ext_selvan_cable_cuts
-  - ext_east_heatwave
-  - ext_south_flood
-  - ext_energy_price_shock
-  - ext_logistics_ransomware_wave
-  - ext_competitor_breach
-  - ext_pellow_ruling
-  - ext_breach_notice_rule
-  - ext_nimbus_key_logging
-  - ext_ai_provider_leak
-  - ext_insurer_hardens
-  - ext_contractor_glut
-threats:
-  - public_bucket_scrape
-  - credential_stuffing
-  - database_exploit
-  - admin_brute_force
-  - leaver_access
-  - zone_outage
-  - leaked_db_password
-  - traffic_flood
-  - retained_customer_data
-  # Only reachable if the player buys a decoy and leaves it at its defaults
-  - notebook_hijacked
-  - notebook_data_leak
-  - warehouse_link_leak
-  - device_hub_hijacked
-  - function_abused
-  # Only live once the matching outside-world event has arrived
-  - tidewrack_exploited
-  - reused_password_login
-  - eu_west_degraded
-  - heatwave_zone_shutdown
-  - logged_credential_reused
 audit: kestrel_type2
 documents:
   - { id: kestrel-contract, title: "Kestrel Freight — contract schedule 2" }

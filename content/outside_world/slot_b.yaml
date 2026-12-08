@@ -1,0 +1,16 @@
+# Outside-world slot B: a regional event, in one of three weeks.
+id: slot_b
+draws:
+  - id: slot_b_event
+    label: "Outside world: a regional event"
+    options:
+      - { flag: ev_selvan, label: "Selvan Strait cable cuts (eu-west)" }
+      - { flag: ev_heatwave, label: "us-east heatwave" }
+      - { flag: ev_flood, label: "uk-south flood" }
+      - { flag: ev_energy, label: "Energy price shock" }
+  - id: slot_b_week
+    label: "Outside world: regional event week"
+    options:
+      - { flag: slot_b_w4, label: "Week 4" }
+      - { flag: slot_b_w7, label: "Week 7" }
+      - { flag: slot_b_w10, label: "Week 10" }

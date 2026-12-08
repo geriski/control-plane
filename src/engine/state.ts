@@ -3,6 +3,7 @@
  * be saved to localStorage and exported to a file.
  */
 import type { Cadence, Effects, Predicate, Refs, Scalar } from '../content/schemas.ts';
+import type { Difficulty } from './difficulty.ts';
 
 export type FieldValue = string | number | boolean;
 export type ChangeSource = 'console' | 'iac' | 'pipeline';
@@ -233,6 +234,8 @@ export interface GameState {
   version: 1;
   scenarioId: string;
   seed: number;
+  /** Chosen by the player at the start (absent in older saves, which played at Standard). */
+  difficulty?: Difficulty;
   rngState: number;
   week: number;
   phase: Phase;

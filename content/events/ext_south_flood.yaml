@@ -58,7 +58,7 @@ choices:
   - id: tell_kestrel
     label: Tell Kestrel what happened before they notice
     hours: 1
-    effects: { trust: { kestrel: 3 } }
+    effects: { trust: { main: 3 } }
     result: "Kestrel: \"Appreciated. Please send the incident summary when you have it.\" (If nothing of yours was in uk-south, you were lucky this time.)"
   - id: say_nothing
     label: Say nothing

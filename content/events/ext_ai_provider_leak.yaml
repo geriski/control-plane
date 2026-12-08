@@ -22,7 +22,7 @@ checks:
             all:
               - { path: $.state, eq: running }
               - { path: $.data_sharing, eq: opted_in }
-    on_fail: { cash: -3000, trust: { kestrel: -10 } }
+    on_fail: { cash: -3000, trust: { main: -10 } }
     fail_text: >
       Customer emails, some from Kestrel, were among the exposed prompts. Kestrel had never been told the
       provider existed.

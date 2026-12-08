@@ -510,6 +510,8 @@ const DrawOptionSchema = z
     flag: id,
     label: z.string().optional(),
     effects: EffectsSchema.optional(),
+    /** Only offered in scenarios at this level or higher (used by shared outside-world slots). */
+    min_level: z.number().int().min(1).optional(),
   })
   .strict();
 
@@ -519,10 +521,56 @@ const DrawSchema = z
     label: z.string(),
     pick: z.number().int().positive().default(1),
     options: z.array(DrawOptionSchema).min(1),
+    /** Set by the loader on draws that come from a shared outside-world slot. */
+    outside_slot: id.optional(),
   })
   .strict()
   .refine((d) => d.pick <= d.options.length, { message: 'pick is larger than the option list' });
 export type Draw = z.infer<typeof DrawSchema>;
+
+/**
+ * A shared outside-world slot: an event draw and a week draw that go together.
+ * Levels unlock slots; every scenario at or above that level gets them.
+ */
+export const OutsideSlotSchema = z
+  .object({
+    id,
+    draws: z.array(DrawSchema).min(1),
+  })
+  .strict();
+export type OutsideSlot = z.infer<typeof OutsideSlotSchema>;
+
+const Unlocks = z
+  .object({
+    resources: z.array(id).default([]),
+    processes: z.array(id).default([]),
+    threats: z.array(id).default([]),
+    events: z.array(id).default([]),
+    outside_slots: z.array(id).default([]),
+  })
+  .strict();
+
+/**
+ * A level on the shared ladder. Each level adds to the ones below it: a
+ * scenario at level N gets everything unlocked at levels 1 to N.
+ */
+export const LevelSchema = z
+  .object({
+    id,
+    number: z.number().int().min(1).max(10),
+    name: z.string(),
+    summary: z.string(),
+    weeks: z.object({ min: z.number().int().positive(), max: z.number().int().positive() }).strict(),
+    unlocks: Unlocks.default({
+      resources: [],
+      processes: [],
+      threats: [],
+      events: [],
+      outside_slots: [],
+    }),
+  })
+  .strict();
+export type Level = z.infer<typeof LevelSchema>;
 
 export const ScenarioSchema = z
   .object({
@@ -530,6 +578,14 @@ export const ScenarioSchema = z
     name: z.string(),
     summary: z.string(),
     briefing: z.string(),
+    /**
+     * The scenario's level on the shared ladder (content/levels). It gets every
+     * resource type, process, threat, event and outside-world slot unlocked at
+     * that level or below. The lists below add scenario-only items on top.
+     */
+    level: z.number().int().min(1).max(10),
+    /** Shared items this scenario leaves out, even though its level unlocks them. */
+    exclude: Unlocks.partial().strict().default({}),
     weeks: z.number().int().positive(),
     start: z
       .object({
@@ -569,8 +625,8 @@ export const ScenarioSchema = z
           .strict(),
       )
       .min(1),
-    /** Resource types the player can create in this scenario; omit to allow every creatable type. */
-    catalogue: z.array(id).optional(),
+    /** Extra resource types the player can create, on top of those the level unlocks. */
+    catalogue: z.array(id).default([]),
     resources: z.array(
       z
         .object({
@@ -617,5 +673,7 @@ export interface ContentPack {
   audits: Record<string, Audit>;
   auditors: Record<string, Auditor>;
   scenarios: Record<string, Scenario>;
+  levels: Record<string, Level>;
+  outside_world: Record<string, OutsideSlot>;
   docs: Record<string, string>;
 }

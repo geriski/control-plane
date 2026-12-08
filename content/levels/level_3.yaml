@@ -1,0 +1,69 @@
+id: level_3
+number: 3
+name: Temptations
+summary: Services you don't need, the full Annex A process list (including the low-value ones) and three surprises from the outside world.
+weeks: { min: 10, max: 12 }
+unlocks:
+  resources:
+    - function_app
+    - data_warehouse
+    - ml_notebook
+    - managed_ai
+    - device_hub
+    - ground_station
+    - media_transcoding
+  processes:
+    # Core
+    - contract_obligations_review
+    - data_classification_review
+    - config_baseline_review
+    - vulnerability_scan
+    # Situational: worth it only when a particular pitch, draw or event is in play.
+    - supplier_review
+    - incident_drill
+    - endpoint_check
+    - data_deletion_review
+    - mock_audit
+    - security_awareness_training
+    # Low value for a small remote company on Nimbus: real Annex A controls that apply lightly here.
+    - policy_pack_review
+    - privileged_access_review
+    - segregation_of_duties_review
+    - pen_test
+    - threat_intel_briefing
+    - authority_contacts
+    - dlp_monitoring
+    - continuity_exercise
+    - physical_access_review
+    - clear_desk_check
+    - server_room_maintenance
+    - clock_sync_check
+    - media_disposal
+  threats:
+    - retained_customer_data
+    # Only reachable if the player buys a decoy and leaves it at its defaults
+    - notebook_hijacked
+    - notebook_data_leak
+    - warehouse_link_leak
+    - device_hub_hijacked
+    - function_abused
+    # Only live once the matching outside-world event has arrived
+    - eu_west_degraded
+    - heatwave_zone_shutdown
+    - logged_credential_reused
+  events:
+    # Outside world, slot B (a regional event)
+    - ext_selvan_cable_cuts
+    - ext_east_heatwave
+    - ext_south_flood
+    - ext_energy_price_shock
+    # Outside world, slot C (industry, suppliers and rules)
+    - ext_logistics_ransomware_wave
+    - ext_competitor_breach
+    - ext_pellow_ruling
+    - ext_breach_notice_rule
+    - ext_nimbus_key_logging
+    - ext_ai_provider_leak
+    - ext_insurer_hardens
+    - ext_contractor_glut
+  outside_slots: [slot_b, slot_c]

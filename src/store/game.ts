@@ -6,7 +6,14 @@ import { create } from 'zustand';
 import { content } from '../content/index.ts';
 import * as engine from '../engine/index.ts';
 import type { Cadence } from '../content/schemas.ts';
-import type { AuditResult, ConfigChange, GameState, Result, WeekReport } from '../engine/index.ts';
+import type {
+  AuditResult,
+  ConfigChange,
+  Difficulty,
+  GameState,
+  Result,
+  WeekReport,
+} from '../engine/index.ts';
 import { autosave, clearAutosave, loadAutosave, parseSave } from './save.ts';
 
 export type Screen =
@@ -39,7 +46,7 @@ interface Store {
   dismissToast(): void;
   dismissReport(): void;
 
-  start(scenarioId: string, seed?: number): void;
+  start(scenarioId: string, seed?: number, difficulty?: Difficulty): void;
   continueSaved(): void;
   load(raw: string): void;
   quit(): void;
@@ -86,9 +93,9 @@ export const useGame = create<Store>((set, get) => {
     dismissToast: () => set({ toast: null }),
     dismissReport: () => set({ report: null }),
 
-    start: (scenarioId, seed) => {
+    start: (scenarioId, seed, difficulty) => {
       const s = seed ?? Math.floor(Math.random() * 2 ** 31);
-      const game = engine.newGame(content, scenarioId, s);
+      const game = engine.newGame(content, scenarioId, s, difficulty);
       autosave(game);
       set({
         game,

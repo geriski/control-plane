@@ -41,3 +41,4 @@ export {
 export { cloudBill, resourceCost, burn, monthlyRevenue, fieldCost } from './costs.ts';
 export { evaluate, resolvePath, instancesOf } from './predicates.ts';
 export { hoursLeft, money, hours, pct } from './util.ts';
+export * from './difficulty.ts';

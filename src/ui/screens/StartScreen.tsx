@@ -1,12 +1,20 @@
 import { useRef, useState } from 'react';
+import { STANDARD, type Difficulty } from '../../engine/index.ts';
 import { content, useGame } from '../../store/game.ts';
-import { Button, Card, Markdown } from '../components.tsx';
+import { Badge, Button, Card, Markdown } from '../components.tsx';
+import { DifficultyPicker } from '../DifficultyPicker.tsx';
 
 export function StartScreen() {
   const { start, continueSaved, hasAutosave, load, toast } = useGame();
   const [seed, setSeed] = useState('');
+  const [difficulty, setDifficulty] = useState<Difficulty>(STANDARD);
+  const [custom, setCustom] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const scenarios = Object.values(content.scenarios);
+  const scenarios = Object.values(content.scenarios).sort(
+    (a, b) => a.level - b.level || a.name.localeCompare(b.name),
+  );
+  const levelName = (n: number) =>
+    Object.values(content.levels).find((l) => l.number === n)?.name ?? '';
   return (
     <div className="min-h-full bg-slate-900 py-16">
       <div className="mx-auto max-w-4xl px-8">
@@ -44,19 +52,30 @@ export function StartScreen() {
           </label>
         </div>
         {toast && <p className="mt-4 text-sm text-rose-400">{toast}</p>}
+        <div className="mt-6">
+          <DifficultyPicker
+            value={difficulty}
+            custom={custom}
+            onChange={setDifficulty}
+            onCustom={setCustom}
+          />
+        </div>
         <div className="mt-8 space-y-6">
           {scenarios.map((s) => (
             <Card key={s.id} className="p-6">
               <div className="flex items-start justify-between gap-6">
                 <div>
-                  <h2 className="text-lg font-semibold">{s.name}</h2>
+                  <Badge>
+                    Level {s.level} · {levelName(s.level)}
+                  </Badge>
+                  <h2 className="mt-2 text-lg font-semibold">{s.name}</h2>
                   <p className="text-sm text-slate-500">
                     {s.weeks} weeks · {s.summary}
                   </p>
                 </div>
                 <Button
                   variant="primary"
-                  onClick={() => start(s.id, seed ? Number(seed) : undefined)}
+                  onClick={() => start(s.id, seed ? Number(seed) : undefined, difficulty)}
                 >
                   Start
                 </Button>

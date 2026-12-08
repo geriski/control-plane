@@ -147,3 +147,29 @@ true` (pass or fail text shown in the message, no effects, no post-mortem); audi
     recommended, rather than raising Scenario 1's starting bill. Percentage pricing and a weekly load
     model are approximated: node counts and test-environment schedules are fixed option lists, and
     load is a peak-season flag plus the Capacity outage threat.
+
+## Levels and difficulty
+
+38. **Levels are a shared ladder in `content/levels/`.** Each level lists the resource types,
+    processes, threats, events and outside-world slots it unlocks. A scenario sets `level: N` and
+    gets everything from levels 1 to N; its own `catalogue`, `processes`, `events`, `threats` and
+    `draws` now only add scenario-specific extras, and `exclude` leaves shared items out. The loader
+    expands each scenario once, so the engine still reads plain lists. A scenario's length must sit
+    inside its level's week range.
+39. **Outside-world slots are shared** (`content/outside_world/`). An option can carry `min_level`
+    (Kettlecrack needs the level 4 application stack). Shared events give trust to the `main` client
+    instead of naming Kestrel; their text still mentions Kestrel and needs a `{client}` pass before a
+    non-Kestrel scenario reaches level 2.
+40. **Existing scenarios:** Tabletop drill is level 1 and First enterprise client level 3, both with
+    exactly the same items as before. Growing pains (level 4) now also gets the level 3 extras it
+    used to leave out (13 more processes, 7 more threats, 3 more outside events) apart from the
+    space and media decoys, which it excludes. It was a placeholder balance anyway.
+41. **Difficulty is the player's, not the scenario's.** Four knobs (incidents, auditor, cash,
+    client), four tiers each, with Relaxed/Standard/Tough/Brutal presets and Custom. Standard is
+    tier 1 everywhere and plays exactly as the content is written; older saves load as Standard.
+    Numbers live in `src/engine/difficulty.ts`. Difficulty is in the save and on the end screen,
+    and replays keep it.
+42. **Relaxed incidents drops the last outside-world slot** rather than adding a separate knob. The
+    proposal had Brutal draw an extra slot, but outside events are tied to their slot's week flags,
+    so an extra slot needs its own events; left for later. The skipped slot's dice are still rolled,
+    so every other draw matches Standard for the same seed.
