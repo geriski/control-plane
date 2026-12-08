@@ -1,0 +1,17 @@
+# Outside-world slot A: a new vulnerability, in one of three weeks.
+id: slot_a
+draws:
+  - id: slot_a_event
+    label: "Outside world: a new vulnerability"
+    options:
+      - { flag: ev_tidewrack, label: "Tidewrack database flaw" }
+      - { flag: ev_cinderfall, label: "Cinderfall password dump" }
+      - { flag: ev_openlid, label: "Openlid storage bug" }
+      # Needs the application stack, which arrives at level 4.
+      - { flag: ev_kettlecrack, label: "Kettlecrack library flaw", min_level: 4 }
+  - id: slot_a_week
+    label: "Outside world: vulnerability week"
+    options:
+      - { flag: slot_a_w3, label: "Week 3" }
+      - { flag: slot_a_w6, label: "Week 6" }
+      - { flag: slot_a_w9, label: "Week 9" }

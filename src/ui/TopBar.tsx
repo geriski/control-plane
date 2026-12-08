@@ -1,4 +1,11 @@
-import { burn, hours, hoursLeft, money } from '../engine/index.ts';
+import {
+  burn,
+  describeDifficulty,
+  difficultyOf,
+  hours,
+  hoursLeft,
+  money,
+} from '../engine/index.ts';
 import { content, useGame } from '../store/game.ts';
 import { Button, cx, Meter } from './components.tsx';
 
@@ -13,7 +20,9 @@ export function TopBar() {
     <header className="flex h-16 shrink-0 items-center gap-8 border-b border-slate-800 bg-slate-900 px-6 text-white">
       <div className="w-48">
         <div className="text-sm font-semibold tracking-wide">Control Plane</div>
-        <div className="text-xs text-slate-400">Nimbus console</div>
+        <div className="truncate text-xs text-slate-400">
+          Level {scenario.level} · {describeDifficulty(difficultyOf(game)).split(' (')[0]}
+        </div>
       </div>
       <Stat label="Week" value={`${game.week} / ${scenario.weeks}`} />
       <Stat

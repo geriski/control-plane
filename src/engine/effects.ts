@@ -3,6 +3,7 @@ import { applyChange, fieldDef, formatValue } from './changes.ts';
 import { evaluate, instancesOf } from './predicates.ts';
 import type { GameState } from './state.ts';
 import { clamp, log, money } from './util.ts';
+import { scaleTrust } from './difficulty.ts';
 
 /** Apply content-defined effects to a mutable state. Logs each one. */
 export function applyEffects(
@@ -22,8 +23,9 @@ export function applyEffects(
     const c =
       key === 'main' ? Object.values(state.clients).find((x) => x.main) : state.clients[key];
     if (!c) continue;
-    c.trust = clamp(c.trust + delta, 0, 100);
-    parts.push(`${c.name} trust ${delta > 0 ? '+' : ''}${delta}`);
+    const scaled = scaleTrust(state, delta);
+    c.trust = clamp(c.trust + scaled, 0, 100);
+    parts.push(`${c.name} trust ${scaled > 0 ? '+' : ''}${scaled}`);
   }
   for (const [k, v] of Object.entries(effects.flags ?? {})) state.flags[k] = v;
   if (effects.capacity) {

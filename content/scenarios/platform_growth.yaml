@@ -12,6 +12,11 @@ briefing: |
   drawn for each run, and it changes how fast the stack falls behind.
 
   You have 12 weeks and 60 engineer hours a week.
+# Level 4: everything from levels 1 to 4. It leaves out the space and media decoys,
+# which only make sense with the pitches in "First enterprise client".
+level: 4
+exclude:
+  resources: [device_hub, ground_station, media_transcoding]
 weeks: 12
 start:
   cash: 140000
@@ -28,21 +33,6 @@ fat_fingers:
   - { type: container_cluster, field: image_source, value: public, message: "{resource} pulled an image from the public registry." }
   - { type: load_balancer, field: health_checks, value: false, message: "Health checks on {resource} were switched off during a deploy." }
   - { type: test_environment, field: data, value: full_copy, message: "Someone refreshed {resource} from a full production copy." }
-catalogue:
-  - bucket
-  - database
-  - message_queue
-  - secret_store
-  - edge_network
-  - function_app
-  - container_cluster
-  - load_balancer
-  - managed_streaming
-  - selfhosted_streaming
-  - test_environment
-  - data_warehouse
-  - ml_notebook
-  - managed_ai
 clients:
   - { id: kestrel, name: Kestrel Freight, trust: 70, main: true, signed: true, revenue_monthly: 14000 }
 resources:
@@ -78,31 +68,6 @@ resources:
   - { id: identity, type: identity, name: Identity, fields: { mfa: admins, admin_users: 4 } }
   - { id: network, type: network, name: Network, fields: { admin_access: allowlist } }
   - { id: settings, type: settings, name: Account settings, fields: { log_retention: "90" } }
-processes:
-  access_review: none
-  backup_restore_test: none
-  patching: none
-  change_approval: none
-  key_rotation: none
-  hardening_manual: none
-  hardening_golden_image: none
-  hardening_managed_images: none
-  vulnerability_scan: none
-  capacity_review: none
-  test_environment_review: none
-  asset_inventory_review: none
-  secret_rotation: none
-  log_review: none
-  config_baseline_review: none
-  supplier_review: none
-  incident_drill: none
-  mock_audit: none
-  security_awareness_training: none
-  policy_pack_review: none
-  privileged_access_review: none
-  pen_test: none
-  server_room_maintenance: none
-  clock_sync_check: none
 draws:
   - id: stack_language
     label: Application language
@@ -125,45 +90,6 @@ draws:
       - { flag: busy_w5, label: "Weeks 5–6" }
       - { flag: busy_w8, label: "Weeks 8–9" }
       - { flag: busy_w10, label: "Weeks 10–11" }
-  - id: slot_a_event
-    label: "Outside world: a new vulnerability"
-    options:
-      - { flag: ev_tidewrack, label: "Tidewrack database flaw" }
-      - { flag: ev_openlid, label: "Openlid storage bug" }
-      - { flag: ev_kettlecrack, label: "Kettlecrack library flaw" }
-  - id: slot_a_week
-    label: "Outside world: vulnerability week"
-    options:
-      - { flag: slot_a_w3, label: "Week 3" }
-      - { flag: slot_a_w6, label: "Week 6" }
-      - { flag: slot_a_w9, label: "Week 9" }
-  - id: slot_b_event
-    label: "Outside world: a regional event"
-    options:
-      - { flag: ev_selvan, label: "Selvan Strait cable cuts (eu-west)" }
-      - { flag: ev_heatwave, label: "us-east heatwave" }
-      - { flag: ev_flood, label: "uk-south flood" }
-      - { flag: ev_energy, label: "Energy price shock" }
-  - id: slot_b_week
-    label: "Outside world: regional event week"
-    options:
-      - { flag: slot_b_w4, label: "Week 4" }
-      - { flag: slot_b_w7, label: "Week 7" }
-      - { flag: slot_b_w10, label: "Week 10" }
-  - id: slot_c_event
-    label: "Outside world: industry, suppliers and rules"
-    options:
-      - { flag: ev_ransomware_wave, label: "Ransomware wave in logistics" }
-      - { flag: ev_competitor, label: "Competitor breach" }
-      - { flag: ev_breach_rule, label: "Breach notification rule" }
-      - { flag: ev_keylog, label: "Nimbus support logs exposed credentials" }
-      - { flag: ev_insurer, label: "Cyber insurer raises the bar" }
-      - { flag: ev_contractor, label: "Contractor glut" }
-  - id: slot_c_week
-    label: "Outside world: industry event week"
-    options:
-      - { flag: slot_c_w5, label: "Week 5" }
-      - { flag: slot_c_w8, label: "Week 8" }
 events:
   - platform_welcome
   - platform_audit_announced
@@ -171,43 +97,7 @@ events:
   - streaming_proposal
   - kestrel_peak_season
   - kestrel_peak_over
-  - nimbus_price_rise
-  - runway_warning
   - incident_kestrel_call
-  - ext_tidewrack_db_flaw
-  - ext_openlid_storage_flaw
-  - ext_kettlecrack_library
-  - ext_selvan_cable_cuts
-  - ext_east_heatwave
-  - ext_south_flood
-  - ext_energy_price_shock
-  - ext_logistics_ransomware_wave
-  - ext_competitor_breach
-  - ext_breach_notice_rule
-  - ext_nimbus_key_logging
-  - ext_insurer_hardens
-  - ext_contractor_glut
-threats:
-  - public_bucket_scrape
-  - credential_stuffing
-  - database_exploit
-  - admin_brute_force
-  - zone_outage
-  - leaked_db_password
-  - traffic_flood
-  - vulnerable_dependency
-  - autoscaler_supply_chain
-  - container_breakout
-  - capacity_outage
-  - streaming_broker_exploit
-  - test_data_leak
-  - drifted_server_compromise
-  - bad_image_rollout
-  - function_abused
-  - tidewrack_exploited
-  - eu_west_degraded
-  - heatwave_zone_shutdown
-  - logged_credential_reused
 audit: platform_renewal
 documents:
   - { id: kestrel-contract, title: "Kestrel Freight — contract schedule 2" }

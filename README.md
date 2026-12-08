@@ -24,7 +24,10 @@ Requires Node 23.6 or later (scripts use Node's built-in TypeScript support).
 ## Layout
 
 - `content/`: all game data as YAML and markdown (resources, processes, threats, events, audits,
-  auditors, scenarios, docs). Validated by `src/content/schemas.ts`.
+  auditors, scenarios, levels, outside-world slots, docs). Validated by `src/content/schemas.ts`.
+  Levels (`content/levels/`) form a shared ladder: a scenario sets `level: N` and gets everything
+  unlocked at levels 1 to N, plus its own story. Difficulty is chosen by the player on the start
+  screen (`src/engine/difficulty.ts`).
 - `src/engine/`: pure, deterministic game engine. No React, DOM or randomness outside `rng.ts`.
 - `src/store/`: Zustand store wrapping the engine, plus saves (autosave and JSON export/import).
 - `src/ui/`: React screens.

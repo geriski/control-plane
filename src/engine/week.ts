@@ -25,8 +25,21 @@ import { createRng, sample, type Rng } from './rng.ts';
 import type { GameState, ResourceInstance, WeekReport } from './state.ts';
 import { rollThreats } from './threats.ts';
 import { log, money } from './util.ts';
+import {
+  CLOUD_PRICES,
+  START_CASH,
+  STANDARD,
+  difficultyOf,
+  incidentFactor,
+  type Difficulty,
+} from './difficulty.ts';
 
-export function newGame(content: ContentPack, scenarioId: string, seed: number): GameState {
+export function newGame(
+  content: ContentPack,
+  scenarioId: string,
+  seed: number,
+  difficulty: Difficulty = STANDARD,
+): GameState {
   const s = content.scenarios[scenarioId];
   if (!s) throw new Error(`Unknown scenario "${scenarioId}"`);
   const resources: Record<string, ResourceInstance> = {};
@@ -48,14 +61,18 @@ export function newGame(content: ContentPack, scenarioId: string, seed: number):
     version: 1,
     scenarioId,
     seed,
+    difficulty: { ...difficulty },
     rngState: seed | 0,
     week: 1,
     phase: 'playing',
-    cash: s.start.cash,
+    cash:
+      START_CASH[difficulty.cash] === 1
+        ? s.start.cash
+        : Math.round((s.start.cash * START_CASH[difficulty.cash]) / 1000) * 1000,
     revenueMonthly: s.start.revenue_monthly,
     salariesMonthly: s.start.salaries_monthly,
     capacityHours: s.start.engineers * s.start.hours_per_engineer,
-    priceMultiplier: 1,
+    priceMultiplier: CLOUD_PRICES[difficulty.cash],
     hoursSpent: 0,
     toilHours: 0,
     dueProcesses: {},
@@ -111,8 +128,13 @@ export function resolveDraws(state: GameState, content: ContentPack): void {
   if (!scenario?.draws.length) return;
   const rng = createRng((state.seed ^ DRAW_SALT) | 0);
   state.draws = {};
+  // Relaxed incidents: the last outside-world slot is skipped. Its dice are
+  // still rolled, so the other draws come out the same as at Standard.
+  const slots = [...new Set(scenario.draws.map((d) => d.outside_slot).filter(Boolean))];
+  const skipped = difficultyOf(state).incidents === 0 ? slots.at(-1) : undefined;
   for (const draw of scenario.draws) {
     const chosen = sample(rng, draw.options, draw.pick);
+    if (skipped && draw.outside_slot === skipped) continue;
     state.draws[draw.id] = chosen.map((o) => o.flag);
     for (const o of chosen) {
       state.flags[o.flag] = true;
@@ -151,7 +173,11 @@ function applyPending(state: GameState, content: ContentPack, rng: Rng): void {
     // Fat finger: every console change carries a small chance of a side effect.
     const roll = rng.next();
     const pick = rng.next();
-    if (records.length && roll < scenario.fat_finger_chance && scenario.fat_fingers.length) {
+    if (
+      records.length &&
+      roll < scenario.fat_finger_chance * incidentFactor(state) &&
+      scenario.fat_fingers.length
+    ) {
       fatFinger(state, content, pick);
     }
   }

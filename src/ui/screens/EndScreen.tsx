@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { money } from '../../engine/index.ts';
+import { describeDifficulty, difficultyOf, money } from '../../engine/index.ts';
 import { content, useGame } from '../../store/game.ts';
 import { Badge, Button, Card, CardHeader, Empty, ScreenTitle } from '../components.tsx';
 
@@ -62,12 +62,19 @@ export function EndScreen() {
               </li>
             ))}
             <li>Incidents: {game.incidents.length}</li>
+            <li>
+              Level {content.scenarios[game.scenarioId]?.level} · Difficulty:{' '}
+              {describeDifficulty(difficultyOf(game))}
+            </li>
           </ul>
           <div className="mt-6 flex gap-2">
-            <Button variant="primary" onClick={() => start(game.scenarioId)}>
+            <Button
+              variant="primary"
+              onClick={() => start(game.scenarioId, undefined, difficultyOf(game))}
+            >
               Replay with a new seed
             </Button>
-            <Button onClick={() => start(game.scenarioId, game.seed)}>
+            <Button onClick={() => start(game.scenarioId, game.seed, difficultyOf(game))}>
               Replay seed {game.seed}
             </Button>
           </div>
@@ -77,8 +84,8 @@ export function EndScreen() {
         <Card className="mt-6 overflow-hidden">
           <CardHeader title={`This run (seed ${game.seed})`} />
           <p className="px-4 pt-3 text-sm text-slate-500">
-            Drawn before week 1. Replaying the same seed gives the same draws; a new seed may go
-            differently.
+            Drawn before week 1. Replaying the same seed at the same difficulty gives the same
+            draws; a new seed may go differently.
           </p>
           <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 px-4 py-3 text-sm">
             {draws.map((d) => (

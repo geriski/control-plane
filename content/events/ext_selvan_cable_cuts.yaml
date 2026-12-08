@@ -34,7 +34,7 @@ choices:
   - id: tell_kestrel
     label: Tell Kestrel proactively that we've checked
     hours: 1
-    effects: { trust: { kestrel: 2 } }
+    effects: { trust: { main: 2 } }
     result: "Kestrel's ops manager: \"Thanks, you're the first supplier to get in touch.\""
   - id: nothing
     label: Nothing to do

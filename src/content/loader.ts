@@ -9,11 +9,14 @@ import {
   AuditSchema,
   AuditorSchema,
   EventSchema,
+  LevelSchema,
+  OutsideSlotSchema,
   ProcessSchema,
   ResourceTypeSchema,
   ScenarioSchema,
   ThreatSchema,
   type ContentPack,
+  type Draw,
   type Effects,
   type Predicate,
 } from './schemas.ts';
@@ -34,6 +37,8 @@ const SCHEMAS = {
   audits: AuditSchema,
   auditors: AuditorSchema,
   scenarios: ScenarioSchema,
+  levels: LevelSchema,
+  outside_world: OutsideSlotSchema,
 } as const;
 
 type Folder = keyof typeof SCHEMAS;
@@ -55,6 +60,8 @@ export function loadContent(files: ContentFile[]): LoadResult {
     audits: {},
     auditors: {},
     scenarios: {},
+    levels: {},
+    outside_world: {},
     docs: {},
   };
 
@@ -96,6 +103,7 @@ export function loadContent(files: ContentFile[]): LoadResult {
   }
 
   errors.push(...crossCheck(pack));
+  if (!errors.length) errors.push(...expandScenarios(pack));
   return errors.length ? { ok: false, errors } : { ok: true, pack };
 }
 
@@ -174,8 +182,49 @@ export function crossCheck(pack: ContentPack): string[] {
         err(`audits/${a.id}.yaml`, `tests.${i}.control`, `unknown process "${t.control}"`);
     });
   }
+  const levelNumbers = new Map<number, string>();
+  const unlockedAt = new Map<string, number>();
+  for (const l of Object.values(pack.levels)) {
+    const file = `levels/${l.id}.yaml`;
+    if (levelNumbers.has(l.number))
+      err(file, 'number', `level ${l.number} is also defined in levels/${levelNumbers.get(l.number)}.yaml`);
+    levelNumbers.set(l.number, l.id);
+    if (l.weeks.min > l.weeks.max) err(file, 'weeks', 'min is larger than max');
+    const u = l.unlocks;
+    const kinds = [
+      ['resources', u.resources, pack.resources],
+      ['processes', u.processes, pack.processes],
+      ['threats', u.threats, pack.threats],
+      ['events', u.events, pack.events],
+      ['outside_slots', u.outside_slots, pack.outside_world],
+    ] as const;
+    for (const [kind, ids, known] of kinds) {
+      for (const x of ids) {
+        if (!(known as Record<string, unknown>)[x]) err(file, `unlocks.${kind}`, `unknown id "${x}"`);
+        const key = `${kind}:${x}`;
+        if (unlockedAt.has(key))
+          err(file, `unlocks.${kind}`, `"${x}" is already unlocked at level ${unlockedAt.get(key)}`);
+        unlockedAt.set(key, l.number);
+      }
+    }
+  }
+  const nums = [...levelNumbers.keys()].sort((a, b) => a - b);
+  nums.forEach((n, i) => {
+    if (n !== i + 1) err('levels', 'number', `levels must run 1, 2, 3… with no gaps (missing ${i + 1})`);
+  });
+  for (const o of Object.values(pack.outside_world)) {
+    o.draws.forEach((d, i) => {
+      for (const opt of d.options)
+        checkEffects(`outside_world/${o.id}.yaml`, `draws.${i}.${opt.flag}`, opt.effects);
+    });
+  }
+
   for (const s of Object.values(pack.scenarios)) {
     const file = `scenarios/${s.id}.yaml`;
+    const level = [...Object.values(pack.levels)].find((l) => l.number === s.level);
+    if (!level) err(file, 'level', `no level ${s.level} in content/levels`);
+    else if (s.weeks < level.weeks.min || s.weeks > level.weeks.max)
+      err(file, 'weeks', `level ${s.level} runs ${level.weeks.min}–${level.weeks.max} weeks, not ${s.weeks}`);
     const resIds = new Set<string>();
     const clientIds = new Set(s.clients.map((c) => c.id));
     s.resources.forEach((r, i) => {
@@ -211,6 +260,62 @@ export function crossCheck(pack: ContentPack): string[] {
     s.fat_fingers.forEach((f, i) => {
       if (!pack.resources[f.type]) err(file, `fat_fingers.${i}.type`, `unknown resource type "${f.type}"`);
     });
+  }
+  return errors;
+}
+
+/** The levels at or below `level`, lowest first. */
+export function levelsUpTo(pack: ContentPack, level: number) {
+  return Object.values(pack.levels)
+    .filter((l) => l.number <= level)
+    .sort((a, b) => a.number - b.number);
+}
+
+/**
+ * Turn each scenario's level into concrete lists. After this, a scenario's
+ * catalogue, processes, threats, events and draws hold everything it uses:
+ * the shared items its level unlocks (minus its excludes), then its own extras.
+ * The engine only ever reads the expanded lists.
+ */
+export function expandScenarios(pack: ContentPack): string[] {
+  const errors: string[] = [];
+  for (const s of Object.values(pack.scenarios)) {
+    const file = `scenarios/${s.id}.yaml`;
+    const levels = levelsUpTo(pack, s.level);
+    const ex = s.exclude;
+    const shared = (pick: (l: (typeof levels)[number]) => string[], skip: string[] = []) =>
+      levels.flatMap(pick).filter((x) => !skip.includes(x));
+    const merge = (a: string[], b: string[]) => [...new Set([...a, ...b])];
+
+    for (const [kind, list] of Object.entries(ex)) {
+      const unlocked = levels.flatMap((l) => l.unlocks[kind as keyof typeof l.unlocks]);
+      for (const x of list ?? [])
+        if (!unlocked.includes(x))
+          errors.push(`content/${file}: exclude.${kind}: "${x}" is not unlocked at level ${s.level}`);
+    }
+
+    s.catalogue = merge(shared((l) => l.unlocks.resources, ex.resources), s.catalogue);
+    s.threats = merge(shared((l) => l.unlocks.threats, ex.threats), s.threats);
+    s.events = merge(s.events, shared((l) => l.unlocks.events, ex.events));
+    const processes: Record<string, (typeof s.processes)[string]> = {};
+    for (const p of shared((l) => l.unlocks.processes, ex.processes)) processes[p] = 'none';
+    s.processes = { ...processes, ...s.processes };
+
+    const slotDraws: Draw[] = [];
+    for (const slotId of shared((l) => l.unlocks.outside_slots, ex.outside_slots)) {
+      for (const d of pack.outside_world[slotId]!.draws) {
+        const options = d.options.filter((o) => (o.min_level ?? 1) <= s.level);
+        if (options.length < d.pick) {
+          errors.push(`content/${file}: outside_world/${slotId}: draw "${d.id}" has too few options at level ${s.level}`);
+          continue;
+        }
+        slotDraws.push({ ...d, options, outside_slot: slotId });
+      }
+    }
+    const own = new Set(s.draws.map((d) => d.id));
+    for (const d of slotDraws)
+      if (own.has(d.id)) errors.push(`content/${file}: draws: "${d.id}" is already a shared outside-world draw`);
+    s.draws = [...s.draws, ...slotDraws];
   }
   return errors;
 }

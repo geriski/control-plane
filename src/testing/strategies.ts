@@ -4,6 +4,7 @@
  * and returns the state after the player's actions for that week.
  */
 import type { ContentPack } from '../content/schemas.ts';
+import type { Difficulty } from '../engine/difficulty.ts';
 import {
   ACKNOWLEDGE,
   answerAuditRequest,
@@ -165,8 +166,9 @@ export function playGame(
   scenarioId: string,
   seed: number,
   strategy: Strategy,
+  difficulty?: Difficulty,
 ): PlayResult {
-  let s = newGame(content, scenarioId, seed);
+  let s = newGame(content, scenarioId, seed, difficulty);
   for (let guard = 0; guard < 100 && s.phase === 'playing'; guard++) {
     s = strategy(s, content);
     s = endWeek(s, content).state;

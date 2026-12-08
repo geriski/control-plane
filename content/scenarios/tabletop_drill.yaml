@@ -11,6 +11,8 @@ briefing: |
   This drill is built from the classic tabletop exercises: an employee leaving with access, a storage
   bucket someone left open, and a ransomware warning doing the rounds. Eight weeks, fewer hours, less
   cash. Good for learning the controls before the main scenario.
+# Level 1 gives it buckets, a database, the four core processes and the four classic threats.
+level: 1
 weeks: 8
 start:
   cash: 70000
@@ -22,7 +24,6 @@ fat_finger_chance: 0.05
 drift_detected_when: { path: settings.config_scanning, eq: true }
 fat_fingers:
   - { type: bucket, field: public_access, value: true, message: "{resource} was made public during a debugging session." }
-catalogue: [bucket, database]
 clients:
   - { id: orchard, name: Orchard Retail Group, trust: 70, main: true, signed: true, revenue_monthly: 8000 }
 resources:
@@ -39,22 +40,12 @@ resources:
   - { id: identity, type: identity, name: Identity, fields: { mfa: admins, admin_users: 4 } }
   - { id: network, type: network, name: Network, fields: { admin_access: allowlist } }
   - { id: settings, type: settings, name: Account settings, fields: {} }
-processes:
-  access_review: none
-  backup_restore_test: none
-  patching: none
-  change_approval: none
 events:
   - drill_briefing
   - drill_leaver
   - drill_open_bucket
   - drill_ransomware_advisory
   - drill_orchard_review
-threats:
-  - public_bucket_scrape
-  - credential_stuffing
-  - database_exploit
-  - leaver_access
 audit: orchard_audit
 documents: []
 audit_outcomes:

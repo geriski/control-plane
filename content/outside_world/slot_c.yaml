@@ -1,0 +1,19 @@
+# Outside-world slot C: industry, suppliers and rules, in one of two weeks.
+id: slot_c
+draws:
+  - id: slot_c_event
+    label: "Outside world: industry, suppliers and rules"
+    options:
+      - { flag: ev_ransomware_wave, label: "Ransomware wave in logistics" }
+      - { flag: ev_competitor, label: "Competitor breach" }
+      - { flag: ev_pellow, label: "Pellow ruling on us-east data" }
+      - { flag: ev_breach_rule, label: "Breach notification rule" }
+      - { flag: ev_keylog, label: "Nimbus support logs exposed credentials" }
+      - { flag: ev_ai_leak, label: "AI provider exposed prompts" }
+      - { flag: ev_insurer, label: "Cyber insurer raises the bar" }
+      - { flag: ev_contractor, label: "Contractor glut" }
+  - id: slot_c_week
+    label: "Outside world: industry event week"
+    options:
+      - { flag: slot_c_w5, label: "Week 5" }
+      - { flag: slot_c_w8, label: "Week 8" }

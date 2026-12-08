@@ -1,0 +1,11 @@
+# The shared ladder. Each level adds to the ones below it: a scenario at level N
+# gets every item unlocked at levels 1 to N, then adds its own story on top.
+id: level_1
+number: 1
+name: Basics
+summary: Two storage services, four core processes and the classic tabletop threats. No outside world.
+weeks: { min: 6, max: 8 }
+unlocks:
+  resources: [bucket, database]
+  processes: [access_review, backup_restore_test, patching, change_approval]
+  threats: [public_bucket_scrape, credential_stuffing, database_exploit, leaver_access]
