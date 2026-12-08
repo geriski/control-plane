@@ -8,7 +8,10 @@ import { setProcessCadence } from './processes.ts';
 import { endWeek, newGame } from './week.ts';
 import type { GameState } from './state.ts';
 
+// The Type II-style engine, tested on Brightloop. (Its own scenario now has an ISO-style audit;
+// the Type II audit is kept for the higher levels.)
 const content = calmContent();
+content.scenarios[SCENARIO]!.audit = 'kestrel_type2';
 
 function toAudit(setup: (s: GameState) => GameState = (s) => s, seed = 1): GameState {
   let s = setup(newGame(content, SCENARIO, seed));

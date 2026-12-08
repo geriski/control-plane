@@ -2,7 +2,7 @@ id: audit_sampling
 term: "Audit sampling"
 order: 80
 triggers:
-  audit: true
+  audit: [type2]
 short: "Auditors don't check everything. They test a sample, and widen it when they find problems."
 body: |
   With dozens of changes and months of operation, an auditor picks a sample: two months of access reviews, three changes from the log. If the sample is clean, she gains confidence in the whole. If she finds an exception, she draws more, so one gap tends to lead to more scrutiny, not less.

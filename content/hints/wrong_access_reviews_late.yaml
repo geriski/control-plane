@@ -1,7 +1,7 @@
 id: wrong_access_reviews_late
 from: lead
 priority: 80
-min_level: 4
+min_level: 7
 wrong: true
 when: { path: processes.access_review.cadence, eq: none }
 text: "Don't bother with access reviews until the last month. The auditor only looks at recent evidence."

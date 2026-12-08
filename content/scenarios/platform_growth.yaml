@@ -2,12 +2,13 @@
 # environments and system hardening). Numbers are first guesses, not balanced.
 id: platform_growth
 name: Growing pains
-summary: A year on, Brightloop runs on a container cluster. Keep it hardened, scaled and patched through Kestrel's renewal audit.
+summary: A year on, Brightloop runs on a container cluster. Keep it hardened, scaled and patched through the first surveillance audit.
 briefing: |
-  A year after the first audit, **Brightloop** has Kestrel Freight signed and its app on a **Nimbus
+  A year after certification, **Brightloop** has Kestrel Freight signed and its app on a **Nimbus
   Fleet** container cluster with hand-built nodes, manual scaling and containers running as root.
 
-  Kestrel's renewal depends on another audit at the end of week 12, which now covers the servers. Peak
+  Kestrel's renewal depends on keeping the certificate: a surveillance audit at the end of week 12
+  now covers the servers, and checks that last year's log-review finding was fixed. Peak
   season will arrive at some point; so will news you can't predict. The application's language is
   drawn for each run, and it changes how fast the stack falls behind.
 
@@ -109,11 +110,11 @@ documents:
   - { id: kestrel-contract, title: "Kestrel Freight — contract schedule 2" }
 audit_outcomes:
   unqualified:
-    text: A clean opinion. Kestrel Freight renew for another year.
+    text: No nonconformities. The certificate stands and Kestrel Freight renew for another year.
     effects: { trust: { kestrel: 10 } }
   qualified:
-    text: A qualified opinion. Kestrel Freight renew, with a remediation plan written into the contract.
+    text: Minor nonconformities. The certificate stands with corrective actions, and Kestrel Freight renew with the plan written into the contract.
     effects: { trust: { kestrel: -10 } }
   adverse:
-    text: An adverse opinion. Kestrel Freight give notice.
+    text: A major nonconformity puts the certificate at risk. Kestrel Freight give notice.
     effects: { drop_client: kestrel, trust: { kestrel: -40 } }

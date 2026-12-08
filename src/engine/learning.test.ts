@@ -17,8 +17,8 @@ function play(s: GameState, weeks: number): GameState {
   return s;
 }
 
-function toAudit(s: GameState): GameState {
-  while (s.phase === 'playing') s = endWeek(s, content).state;
+function toAudit(s: GameState, pack = content): GameState {
+  while (s.phase === 'playing') s = endWeek(s, pack).state;
   return s;
 }
 
@@ -108,10 +108,18 @@ describe('concept cards', () => {
     expect(ids).toContain('mfa');
   });
 
-  it('adds the audit cards when fieldwork begins', () => {
+  it('adds the audit cards that fit the kind of audit when fieldwork begins', () => {
+    // First enterprise client has an ISO-style audit: no sampling or Type II opinion cards.
     const s = toAudit(newGame(content, SCENARIO, 1));
     const ids = s.concepts!.map((c) => c.id);
-    expect(ids).toEqual(
+    expect(ids).toEqual(expect.arrayContaining(['certification_audit', 'honest_disclosure']));
+    expect(ids).not.toContain('audit_sampling');
+    expect(ids).not.toContain('audit_opinions');
+
+    const type2 = structuredClone(content);
+    type2.scenarios[SCENARIO]!.audit = 'kestrel_type2';
+    const t = toAudit(newGame(type2, SCENARIO, 1), type2);
+    expect(t.concepts!.map((c) => c.id)).toEqual(
       expect.arrayContaining(['audit_sampling', 'audit_opinions', 'honest_disclosure']),
     );
   });

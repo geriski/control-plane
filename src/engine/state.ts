@@ -219,6 +219,8 @@ export interface AuditState {
   /** Per test: the periods/changes already sampled (to expand without repeats). */
   sampled: Record<number, string[]>;
   dialogue: { speaker: 'auditor' | 'player'; text: string }[];
+  /** ISO-style audits: controls excluded from the statement of applicability without good reason. */
+  exclusions?: { testIndex: number; control: string; problem: string }[];
 }
 
 export type Opinion = 'unqualified' | 'qualified' | 'adverse';

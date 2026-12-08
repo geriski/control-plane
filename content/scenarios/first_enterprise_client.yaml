@@ -1,13 +1,16 @@
 id: first_enterprise_client
 name: First enterprise client
-summary: Brightloop, a six-person scheduling start-up, needs to pass a security audit to land its first big contract.
+summary: Brightloop, a six-person scheduling start-up, needs an ISO 27001-style certificate to land its first big contract.
 briefing: |
   You've just joined **Brightloop**, a six-person B2B scheduling company, to look after its cloud
   infrastructure on Nimbus. The CTO built it over a weekend: public buckets, no MFA, admin access open
   to the internet, a single-zone database with no backups, no encryption and 7-day logs.
 
-  **Kestrel Freight** will sign a £14,000/month contract if you pass a security audit at the end of
-  week 12 and meet their contract requirements.
+  **Kestrel Freight** will sign a £14,000/month contract if Brightloop is certified against an
+  ISO 27001-style standard at the end of week 12 and meets their contract requirements. The
+  certification auditor checks each process in scope once, for its most recent run, and looks at the
+  console on the day. In weeks 1 and 2 you decide what is in scope: the **statement of applicability**
+  on the Processes screen.
 
   You have 12 weeks and 60 engineer hours a week. You can't fix everything. Choose.
 # Level 3: everything from levels 1 to 3 (decoy services, the full Annex A process list,
@@ -113,16 +116,16 @@ events:
   - skyport_credits
   - kestrel_telemetry_promise
   - ml_hack_week
-audit: kestrel_type2
+audit: kestrel_certification
 documents:
   - { id: kestrel-contract, title: "Kestrel Freight — contract schedule 2" }
 audit_outcomes:
   unqualified:
-    text: A clean opinion. Kestrel Freight sign the contract.
+    text: Margaret recommends certification with no nonconformities. Kestrel Freight sign the contract.
     effects: { sign_client: kestrel, trust: { kestrel: 10 } }
   qualified:
-    text: A qualified opinion. Kestrel Freight sign, with a remediation deadline written into the contract.
+    text: Certification is recommended once you close the minor nonconformities. Kestrel Freight sign, with the corrective-action deadline written into the contract.
     effects: { sign_client: kestrel, trust: { kestrel: -10 } }
   adverse:
-    text: An adverse opinion. Kestrel Freight walk away.
+    text: A major nonconformity, so no certificate this time. Kestrel Freight walk away.
     effects: { drop_client: kestrel, trust: { kestrel: -40 } }

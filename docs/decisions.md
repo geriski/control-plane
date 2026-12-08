@@ -215,3 +215,23 @@ true` (pass or fail text shown in the message, no effects, no post-mortem); audi
     which now runs 6–10 weeks. Kick-off call (4 weeks, Wrenfield Bookings and Stillwater Leisure)
     is the new level 1, and its worst outcome costs trust but never the client. Tabletop drill is
     now 6 weeks with Orchard's vendor review instead of Margaret's audit.
+49. **ISO-style audits are an audit `kind`.** `kind: iso` is point in time. For each periodic
+    process in scope the auditor asks once for the most recent run, in the last cadence window
+    before fieldwork (4 weeks for monthly, 13 for quarterly). No run at all in the audit period is
+    a major nonconformity (exception); a run that exists but is outside its window, shown or
+    admitted, is minor. Samples never expand. One unapproved change among approved ones is minor;
+    major only if none was approved. Any major (more than one at Relaxed) or five minors means no
+    certificate; any minor means certificate with corrective actions.
+50. **Statement of applicability.** Tests marked `applicability: optional` in an ISO audit are in
+    scope unless the player excludes them on the Processes screen by the audit's `soa_lock_week`
+    (stored as run flags `soa_excluded_<control>`). An exclusion is justified when
+    `exclusion_ok_when` holds or is absent; otherwise the auditor raises a minor nonconformity with
+    `exclusion_problem`. First enterprise client's optional controls are four decoys (office access,
+    clear desk, server room, media disposal: fine to exclude) and supplier review (not fine). The
+    Annex A checklist email now arrives in week 1 and its 6-hour option writes a sensible statement.
+51. **Existing Brightloop scenarios move to ISO.** First enterprise client is a certification audit
+    (`kestrel_certification`), Growing pains a surveillance audit that also checks last year's log
+    review corrective action. The Type II-style `kestrel_type2` audit stays for levels 7–10 and for
+    the engine tests. Concept cards can now target audit kinds (`triggers.audit: [type2]`); new cards
+    explain certification audits and the statement of applicability. Hints that only hold for
+    audits over a period (`wrong_access_reviews_late`, `wrong_nearest_record`) start at level 7.

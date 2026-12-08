@@ -1,6 +1,10 @@
 import type { Cadence } from '../../content/schemas.ts';
 import {
   averageToil,
+  controlName,
+  isExcluded,
+  scenarioIsoAudit,
+  soaOpen,
   hours,
   processAvailable,
   ranThisPeriod,
@@ -35,6 +39,7 @@ export function ProcessesScreen() {
           <Badge tone="neutral">Average toil ≈ {hours(Math.round(toil * 10) / 10)}/week</Badge>
         }
       />
+      <ApplicabilityPanel />
       <div className="space-y-4">
         {ids.map((id) => {
           const def = content.processes[id]!;
@@ -111,6 +116,49 @@ export function ProcessesScreen() {
         })}
       </div>
     </div>
+  );
+}
+
+/** ISO-style audits: choose which optional controls are in scope (weeks 1 to soa_lock_week). */
+function ApplicabilityPanel() {
+  const { game, setApplicability } = useGame();
+  if (!game) return null;
+  const audit = scenarioIsoAudit(content, game.scenarioId);
+  const optional = audit?.tests.filter((t) => t.applicability === 'optional') ?? [];
+  if (!audit || !optional.length) return null;
+  const open = soaOpen(game, audit);
+  return (
+    <Card className="mb-6 px-6 py-4">
+      <div className="flex items-center justify-between">
+        <h2 className="font-semibold">Statement of applicability</h2>
+        <Badge tone={open ? 'accent' : 'neutral'}>
+          {open ? `Can change until the end of week ${audit.soa_lock_week}` : 'Fixed'}
+        </Badge>
+      </div>
+      <p className="mt-1 text-sm text-slate-600">
+        These controls are audited only if they are in scope. Excluding one you don't need saves its
+        upkeep, but the auditor will check that every exclusion is justified.
+      </p>
+      <ul className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1">
+        {optional.map((t) => {
+          const inScope = !isExcluded(t, game);
+          return (
+            <li key={t.control}>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={inScope}
+                  disabled={!open}
+                  onChange={(e) => setApplicability(t.control, e.target.checked)}
+                />
+                {controlName(content, t)}
+                <span className="text-xs text-slate-400">{inScope ? 'in scope' : 'excluded'}</span>
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
   );
 }
 

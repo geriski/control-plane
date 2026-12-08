@@ -429,6 +429,16 @@ const AuditTestBase = {
   prevention: z.string().optional(),
   /** Why the control matters, in plain words, for the auditor's feedback. Defaults to the process description. */
   why: z.string().optional(),
+  /**
+   * ISO-style audits only. `optional` tests appear in the statement of
+   * applicability: the player can exclude them early in the run, and an
+   * excluded test is not audited. An exclusion is justified when
+   * `exclusion_ok_when` holds (or is absent); otherwise the auditor raises a
+   * minor nonconformity, explained by `exclusion_problem`.
+   */
+  applicability: z.enum(['required', 'optional']).default('required'),
+  exclusion_ok_when: PredicateSchema.optional(),
+  exclusion_problem: z.string().optional(),
 };
 
 export const AuditTestSchema = z.discriminatedUnion('type', [
@@ -469,9 +479,13 @@ export const AuditSchema = z
      * How the assessment is run. `type2` (the default) samples evidence across
      * the whole period. `review_session` is a client's own, forgiving check: one
      * request per control, no expanded samples, and an honest "not yet" is a
-     * follow-up rather than an exception.
+     * follow-up rather than an exception. `iso` is a point-in-time certification
+     * audit: one request per control for its most recent run, a statement of
+     * applicability, and major or minor nonconformities.
      */
-    kind: z.enum(['type2', 'review_session']).default('type2'),
+    kind: z.enum(['type2', 'review_session', 'iso']).default('type2'),
+    /** ISO-style audits: the last week in which the statement of applicability can change. */
+    soa_lock_week: z.number().int().positive().default(2),
     auditor: id,
     period: z
       .object({ from_week: z.number().int().positive(), to_week: z.number().int().positive() })
@@ -494,6 +508,10 @@ export const AuditorSchema = z
       .object({
         intro: z.string(),
         request_periodic: z.string(),
+        /** ISO-style audits: asking for the most recent run. Falls back to request_periodic. */
+        request_latest: z.string().optional(),
+        /** ISO-style audits: raising an unjustified exclusion. Placeholders {control}, {problem}. */
+        unjustified_exclusion: z.string().optional(),
         request_sample: z.string(),
         request_inspection: z.string(),
         pass: z.string(),
@@ -765,8 +783,10 @@ export const ConceptSchema = z
         first_change: z.boolean().default(false),
         /** Something changed that nobody intended. */
         accidental_change: z.boolean().default(false),
-        /** Audit fieldwork begins. */
-        audit: z.boolean().default(false),
+        /** Audit fieldwork begins (any kind of assessment, or only the kinds listed). */
+        audit: z
+          .union([z.boolean(), z.array(z.enum(['type2', 'review_session', 'iso'])).min(1)])
+          .default(false),
         /** Any other condition. */
         when: PredicateSchema.optional(),
       })

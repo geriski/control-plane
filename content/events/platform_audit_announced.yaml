@@ -1,10 +1,14 @@
 id: platform_audit_announced
 week: 2
 from: Margaret Vance — Halden & Rowe
-title: Renewal audit scope
+title: Surveillance audit scope
 body: |
-  Good morning. For Kestrel's renewal I'll cover **weeks 1 to 12** and test access reviews, change
-  approval, patching and backup restore testing as before.
+  Good morning. Your certificate is a year old, so it's time for the first **surveillance audit**, at
+  the end of **week 12**. As before, I'll ask for the most recent access review, change approvals,
+  patching and backup restore test.
+
+  I'll also check last year's corrective action: the minor nonconformity on **security log review**.
+  I'll want to see a recent monthly review.
 
   New this year: on the day of fieldwork I'll **inspect the cluster** to confirm its nodes are on a
   hardened baseline and that containers don't run as root.

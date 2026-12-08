@@ -1,32 +1,43 @@
 id: annex_a_checklist
-week: 2
+week: 1
 from: Helen Ashdown — CEO
 title: "FW: \"Everything you need for ISO\""
 body: |
-  Fiona on our board sent this over when I told her about the audit. It's the full ISO 27001 list,
-  **93 controls**. She says her last company did the lot and sailed through.
+  Fiona on our board sent this over when I told her about the certification. It's the full ISO 27001
+  list, **93 controls**. She says her last company did the lot and sailed through.
 
-  Can we just switch them all on in the Processes screen? I'd rather overdo it than fail.
+  Can we just keep everything in scope? I'd rather overdo it than fail.
+
+  (The **statement of applicability** on the Processes screen decides which optional controls the
+  auditor will check. It can change until the end of **week 2**.)
 choices:
   - id: all_on
-    label: Switch them all on
-    effects: { flags: { all_controls: true } }
+    label: Keep everything in scope
     result: >
-      Helen: "Great, belt and braces." (Nothing is switched on for you: the Processes screen is yours to
-      set, and every process costs engineer hours each time it runs.)
+      Helen: "Great, belt and braces." Everything stays in scope, so the auditor will ask for the latest
+      run of every control on the list, including the office and server-room ones. Nothing runs unless
+      you set it running on the Processes screen.
   - id: soa
-    label: Write a Statement of Applicability
+    label: Write the statement of applicability properly
     hours: 6
-    effects: { flags: { soa_written: true }, trust: { kestrel: 2 } }
+    effects:
+      flags:
+        soa_written: true
+        soa_excluded_physical_access_review: true
+        soa_excluded_clear_desk_check: true
+        soa_excluded_server_room_maintenance: true
+        soa_excluded_media_disposal: true
+      trust: { kestrel: 2 }
     result: >
-      You go through the list and mark each control as applies or doesn't apply, with a reason. Physical
-      security of the servers is Nimbus's job. A server room is a cupboard. What matters is access,
-      change, backups, patching and logging, which are the controls this risk and this audit need.
+      You go through the list and mark each control as applies or doesn't, with a reason. There is no
+      office, so office access and clear desks are out. Physical security of the servers is Nimbus's
+      job, so server rooms and media disposal are out too. Supplier review stays in: Nimbus holds all
+      of Kestrel's data. You can still adjust it on the Processes screen until the end of week 2.
   - id: ask_margaret
     label: Ask Margaret Vance which controls are in scope
     hours: 1
     result: >
-      Margaret replies within the hour: "Happy to confirm scope: access reviews, change approval,
-      encryption at rest, backup restore testing, patching and MFA for administrators, plus anything I
-      tell you about separately. I can't advise which controls you should run; that would compromise my
-      independence."
+      Margaret replies within the hour: "Access reviews, change approval, encryption at rest, backup
+      restore testing, patching and MFA for administrators are always in scope, plus anything I tell
+      you about separately. For the rest, your statement of applicability decides, and I'll check that
+      each exclusion is justified. I can't write it for you: that would compromise my independence."
