@@ -284,6 +284,12 @@ export function crossCheck(pack: ContentPack): string[] {
     for (const e of s.events) if (!pack.events[e]) err(file, 'events', `unknown event "${e}"`);
     for (const t of s.threats) if (!pack.threats[t]) err(file, 'threats', `unknown threat "${t}"`);
     if (s.audit && !pack.audits[s.audit]) err(file, 'audit', `unknown audit "${s.audit}"`);
+    if (s.interim_audit) {
+      const ia = pack.audits[s.interim_audit.audit];
+      if (!ia) err(file, 'interim_audit.audit', `unknown audit "${s.interim_audit.audit}"`);
+      else if (ia.fieldwork_week >= s.weeks)
+        err(file, 'interim_audit.audit', `its fieldwork (week ${ia.fieldwork_week}) must come before the last week`);
+    }
     for (const d of s.documents) if (pack.docs[d.id] === undefined) err(file, 'documents', `missing docs/${d.id}.md`);
     if (s.clients.filter((c) => c.main).length !== 1) err(file, 'clients', 'exactly one client must be main');
     s.fat_fingers.forEach((f, i) => {

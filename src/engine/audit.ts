@@ -54,11 +54,14 @@ export function isExcluded(test: AuditTest, state: GameState): boolean {
   return test.applicability === 'optional' && state.flags[soaFlag(test.control)] === true;
 }
 
-/** The scenario's ISO audit, if it has one. */
+/** The scenario's ISO audit (its final audit, else its interim one), if it has one. */
 export function scenarioIsoAudit(content: ContentPack, scenarioId: string): Audit | undefined {
-  const id = content.scenarios[scenarioId]?.audit;
-  const audit = id ? content.audits[id] : undefined;
-  return isIso(audit) ? audit : undefined;
+  const s = content.scenarios[scenarioId];
+  for (const id of [s?.audit, s?.interim_audit?.audit]) {
+    const audit = id ? content.audits[id] : undefined;
+    if (isIso(audit)) return audit;
+  }
+  return undefined;
 }
 
 /** Whether the statement of applicability can still change this week. */
@@ -117,6 +120,12 @@ export interface AssessmentWords {
 export function scenarioAssessmentWords(content: ContentPack, scenarioId: string): AssessmentWords {
   const id = content.scenarios[scenarioId]?.audit;
   return assessmentWords(id ? content.audits[id] : undefined);
+}
+
+/** The words for the assessment in progress, else the scenario's own. */
+export function currentAssessmentWords(content: ContentPack, state: GameState): AssessmentWords {
+  const a = state.audit ? content.audits[state.audit.auditId] : undefined;
+  return a ? assessmentWords(a) : scenarioAssessmentWords(content, state.scenarioId);
 }
 
 /** Player-facing words for each kind of assessment. */
@@ -706,7 +715,7 @@ export function finishAudit(
   return { state: next, result };
 }
 
-function addAuditPostmortems(state: GameState, content: ContentPack, audit: Audit): void {
+export function addAuditPostmortems(state: GameState, content: ContentPack, audit: Audit): void {
   const a = state.audit!;
   audit.tests.forEach((test, i) => {
     const answers = a.answers.filter(

@@ -1,0 +1,28 @@
+id: major_incident
+when:
+  any:
+    - all: [{ path: flags.incident_w8, eq: true }, { path: week, eq: 8 }]
+    - all: [{ path: flags.incident_w11, eq: true }, { path: week, eq: 11 }]
+    - all: [{ path: flags.incident_w14, eq: true }, { path: week, eq: 14 }]
+from: Nimbus — security alert
+title: "Unusual data transfer from hollin-records"
+body: |
+  **Critical.** A service credential belonging to your account has been used from an unfamiliar
+  network to read large volumes of data from **hollin-records** over the last six hours. The transfer
+  is still in progress.
+
+  This is a live incident.
+on_arrive:
+  cash: -10000
+  flags: { incident_active: true }
+choices:
+  - id: contain_fully
+    label: Revoke every service credential, rotate them all, and check what else they reached
+    hours: 20
+    effects: { flags: { incident_contained: true } }
+    result: Twenty hours, most of a week. The transfer stops within the hour; by Friday you know exactly what was read, and nothing else was touched.
+  - id: contain_quickly
+    label: Revoke the one credential and get back to work
+    hours: 5
+    effects: { flags: { incident_contained: true }, trust: { hollin: -5 } }
+    result: The transfer stops. You don't know what else that credential could reach, and neither does Hollin.

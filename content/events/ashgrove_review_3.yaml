@@ -1,0 +1,20 @@
+id: ashgrove_review_3
+week: 22
+from: Ashgrove Software — deal team
+title: Due diligence review, final round
+body: |
+  Our final review before the report.
+checks:
+  - id: incident_written_up
+    label: Any incident this year has a written post-mortem
+    passes_when: { any: [{ path: flags.incident_active, ne: true }, { path: flags.incident_postmortem, eq: true }] }
+    on_fail: { trust: { ashgrove: -15 } }
+    fail_text: There was a serious incident this year and nothing written about it. Buyers assume the worst about what they can't read.
+    prevention: Write a post-mortem for every serious incident.
+  - id: access_reviews
+    label: An access review in the last month
+    passes_when: { evidence_within: { process: access_review, weeks: 4 } }
+    on_fail: { trust: { ashgrove: -8 } }
+    fail_text: Nobody had checked who has access to what for over a month.
+    prevention: Review access monthly.
+choices: []

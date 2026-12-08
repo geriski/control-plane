@@ -1,0 +1,12 @@
+id: two_audits_welcome
+week: 1
+from: Priya Shah — CTO
+title: Two auditors, one quarter
+body: |
+  Ostrander signed, so we have four clients and a third engineer. We also have two audits in one
+  quarter: Margaret's **surveillance audit** at the end of **week 10**, and Dev's **Type 2-style
+  audit** over weeks 5 to 16, with fieldwork at the end of week 18.
+
+  They test a lot of the same things. A monthly access review with a proper record answers
+  Margaret's "show me the latest" and Dev's "show me that month". Run things once, and run them well.
+choices: []

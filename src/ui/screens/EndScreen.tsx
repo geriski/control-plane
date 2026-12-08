@@ -67,6 +67,12 @@ export function EndScreen() {
               </li>
             ))}
             <li>Incidents: {game.incidents.length}</li>
+            {(game.interimResults ?? []).map((ir) => (
+              <li key={ir.auditId}>
+                Week {ir.week}: {content.audits[ir.auditId]?.name}:{' '}
+                {assessmentWords(content.audits[ir.auditId]).opinion[ir.opinion].label}
+              </li>
+            ))}
             <li>
               Level {content.scenarios[game.scenarioId]?.level} · Difficulty:{' '}
               {describeDifficulty(difficultyOf(game))}

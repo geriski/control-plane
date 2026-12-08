@@ -1,0 +1,20 @@
+id: ashgrove_review_2
+week: 16
+from: Ashgrove Software — deal team
+title: Due diligence review, round two
+body: |
+  Round two focuses on resilience and records.
+checks:
+  - id: standbys
+    label: Every client has a standby in a second region
+    passes_when: { for_each: { type: standby_site, require: { path: $.mode, ne: "off" } } }
+    on_fail: { trust: { ashgrove: -10 } }
+    fail_text: At least one client would be down for as long as its region was.
+    prevention: Give every client a standby that fits its contract.
+  - id: logs
+    label: Security logs kept for at least 90 days
+    passes_when: { path: settings.log_retention, in: ["90", "365"] }
+    on_fail: { trust: { ashgrove: -8 } }
+    fail_text: Logs didn't go back far enough to investigate anything older than a week.
+    prevention: Keep 90 days of security logs.
+choices: []

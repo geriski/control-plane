@@ -1,0 +1,272 @@
+# Level 10: see the 10-scenario ladder. Names are fictional: check none match a real company.
+id: due_diligence
+name: Due diligence
+summary: Ashgrove Software want to buy Brightloop. Six months of evidence, a recertification, five clients and a buyer reading every finding.
+briefing: |
+  **Ashgrove Software** want to buy **Brightloop**. Before they sign, their advisers want a Type
+  2-style report over a **24-week window** (fieldwork at the end of week 26), a fresh ISO-style
+  **recertification** in week 12, and their own reviews along the way. Every finding from earlier in
+  the run is in the data room.
+
+  Meanwhile there are five clients to keep, including **Calder Pay**, who arrived with a public
+  bucket and a contract that forbids one. Some clients may not like the idea of being sold.
+
+  You have 26 weeks and 90 engineer hours a week. This is everything at once.
+level: 10
+cast:
+  lead: Priya Shah — CTO
+  engineer: Nadia Whitlow — engineering
+  finance: Daniel Reeve — finance
+  sales: Tom Achebe — sales
+exclude:
+  resources: [device_hub, ground_station, media_transcoding]
+weeks: 26
+on_call_hours: 8
+start:
+  cash: 320000
+  revenue_monthly: 6000
+  salaries_monthly: 70000
+  engineers: 3
+  hours_per_engineer: 30
+fat_finger_chance: 0.03
+drift_detected_when: { path: settings.config_scanning, eq: true }
+fat_fingers:
+  - { type: bucket, field: public_access, value: true, message: "{resource} was made public while its settings were being edited." }
+  - { type: network, field: admin_access, value: open, message: "Admin access was opened to the internet while debugging." }
+  - { type: standby_site, field: region, value: us-east, message: "A failover script recreated {resource} in US East, the default." }
+clients:
+  - id: kestrel
+    name: Kestrel Freight
+    trust: 65
+    main: true
+    signed: true
+    revenue_monthly: 15000
+    obligations:
+      - id: encrypted
+        label: Kestrel data encrypted at rest (schedule 2)
+        holds_when:
+          for_each:
+            type: [bucket, database]
+            where: { path: $.client, eq: kestrel }
+            require: { path: $.encryption, ne: none }
+      - id: logs_90
+        label: Security logs kept for at least 90 days (schedule 2, 4.1)
+        holds_when: { path: settings.log_retention, in: ["90", "365"] }
+      - id: rto_4h
+        label: Recovery within 4 hours if a region fails (renewal)
+        holds_when:
+          for_each:
+            type: standby_site
+            where: { path: $.client, eq: kestrel }
+            require: { path: $.mode, eq: warm }
+  - id: hollin
+    name: Hollin Health
+    trust: 65
+    signed: true
+    revenue_monthly: 9000
+    obligations:
+      - id: uk_only
+        label: Patient data, standby included, only in the UK (clause 2.1)
+        holds_when:
+          all:
+            - for_each:
+                type: [bucket, database]
+                where: { path: $.client, eq: hollin }
+                require: { path: $.region, eq: uk-south }
+            - for_each:
+                type: standby_site
+                where: { all: [{ path: $.client, eq: hollin }, { path: $.mode, ne: "off" }] }
+                require: { path: $.region, eq: uk-west }
+      - id: backups_35
+        label: Patient data backed up for 35 days (clause 4.1)
+        holds_when:
+          for_each:
+            type: database
+            where: { path: $.client, eq: hollin }
+            require: { path: $.backup_retention, eq: "35" }
+      - id: breach_notice
+        label: Told within 24 hours of any breach of patient data (clause 6)
+        trust_per_week: -6
+        holds_when: { path: flags.notified_late, ne: true }
+  - id: ostrander
+    name: Ostrander Logistics
+    trust: 60
+    signed: true
+    revenue_monthly: 18000
+  - id: marrowby
+    name: Marrowby Insurance
+    trust: 60
+    signed: true
+    revenue_monthly: 11000
+    obligations:
+      - id: eu_only
+        label: Data, standby included, only in the EU (clause 1.1)
+        holds_when:
+          all:
+            - for_each:
+                type: [bucket, database]
+                where: { path: $.client, eq: marrowby }
+                require: { path: $.region, eq: eu-west }
+            - for_each:
+                type: standby_site
+                where: { all: [{ path: $.client, eq: marrowby }, { path: $.mode, ne: "off" }] }
+                require: { path: $.region, in: [eu-west, eu-north] }
+      - id: standby
+        label: A standby in a second region (clause 2.1)
+        holds_when:
+          for_each:
+            type: standby_site
+            where: { path: $.client, eq: marrowby }
+            require: { path: $.mode, ne: "off" }
+  - id: calder
+    name: Calder Pay
+    trust: 55
+    signed: true
+    revenue_monthly: 16000
+    obligations:
+      - id: mfa_everyone
+        label: MFA for every account (schedule 1, 2.3)
+        holds_when: { path: identity.mfa, eq: everyone }
+      - id: no_public
+        label: No Calder data in a public bucket (schedule 1, 3.1)
+        holds_when:
+          for_each:
+            type: bucket
+            where: { path: $.client, eq: calder }
+            require: { path: $.public_access, eq: false }
+  - id: ashgrove
+    name: Ashgrove Software (buyer)
+    trust: 50
+    signed: false
+    revenue_monthly: 0
+resources:
+  - id: customer-exports
+    type: bucket
+    name: customer-exports
+    client: kestrel
+    fields: { public_access: false, classification: customer_data, region: uk-south, encryption: provider, owner: engineering }
+  - id: core-db
+    type: database
+    name: core-db
+    client: kestrel
+    fields: { region: uk-south, multi_zone: true, backup_retention: "7", encryption: provider, owner: engineering, classification: customer_data }
+  - id: hollin-records
+    type: database
+    name: hollin-records
+    client: hollin
+    fields: { region: uk-south, backup_retention: "35", encryption: provider, owner: engineering, classification: customer_data }
+  - id: marrowby-policies
+    type: database
+    name: marrowby-policies
+    client: marrowby
+    fields: { region: eu-west, backup_retention: "7", encryption: provider, owner: engineering, classification: customer_data }
+  - id: kestrel-standby
+    type: standby_site
+    name: kestrel-standby
+    client: kestrel
+    fields: { mode: warm, region: uk-west }
+  - id: hollin-standby
+    type: standby_site
+    name: hollin-standby
+    client: hollin
+    fields: { mode: cold, region: uk-west }
+  - id: marrowby-standby
+    type: standby_site
+    name: marrowby-standby
+    client: marrowby
+    fields: { mode: cold, region: eu-north }
+  - id: web-assets
+    type: bucket
+    name: web-assets
+    fields: { public_access: true, classification: public, owner: marketing }
+  - id: app-cluster
+    type: container_cluster
+    name: app-cluster
+    fields: { region: uk-south, owner: engineering }
+  - { id: app_stack, type: app_stack, name: Application stack, fields: {} }
+  - { id: identity, type: identity, name: Identity, fields: { mfa: everyone, admin_users: 3 } }
+  - { id: network, type: network, name: Network, fields: { admin_access: allowlist } }
+  - { id: settings, type: settings, name: Account settings, fields: { log_retention: "90" } }
+  - id: calder-ledger
+    type: database
+    name: calder-ledger
+    client: calder
+    fields: { region: eu-west, multi_zone: true, backup_retention: "35", encryption: provider, owner: engineering, classification: customer_data }
+  - id: calder-statements
+    type: bucket
+    name: calder-statements
+    client: calder
+    fields: { public_access: true, classification: customer_data, region: eu-west, encryption: provider, owner: sales }
+  - id: calder-standby
+    type: standby_site
+    name: calder-standby
+    client: calder
+    fields: { mode: "off", region: us-east }
+draws:
+  - id: stack_language
+    label: Application language
+    options:
+      - flag: lang_python
+        label: Python
+        effects: { update_fields: [{ type: app_stack, field: language, value: python }] }
+      - flag: lang_java
+        label: Java
+        effects: { update_fields: [{ type: app_stack, field: language, value: java }] }
+      - flag: lang_go
+        label: Go
+        effects: { update_fields: [{ type: app_stack, field: language, value: go }] }
+      - flag: lang_javascript
+        label: JavaScript (Node)
+        effects: { update_fields: [{ type: app_stack, field: language, value: javascript }] }
+  - id: busy_week
+    label: Kestrel peak season
+    options:
+      - { flag: busy_w5, label: "Weeks 5–6" }
+      - { flag: busy_w8, label: "Weeks 8–9" }
+      - { flag: busy_w10, label: "Weeks 10–11" }
+  - id: incident_week
+    label: When the major incident hits
+    options:
+      - { flag: incident_w8, label: "Week 8" }
+      - { flag: incident_w11, label: "Week 11" }
+      - { flag: incident_w14, label: "Week 14" }
+events:
+  - due_diligence_welcome
+  - ashgrove_review_1
+  - ashgrove_review_2
+  - ashgrove_review_3
+  - marrowby_change_of_control
+  - major_incident
+  - incident_notify
+  - incident_review
+  - nimbus_region_postmortem
+  - kestrel_peak_season
+  - kestrel_peak_over
+audit: brightloop_type2_diligence
+interim_audit:
+  audit: brightloop_recertification_dd
+  outcomes:
+    unqualified:
+      text: Recertified with no nonconformities. Ashgrove's advisers tick a box.
+      effects: { trust: { ashgrove: 10 } }
+    qualified:
+      text: Recertified with corrective actions. Ashgrove's advisers add them to the data room.
+      effects: { trust: { ashgrove: -5 } }
+    adverse:
+      text: No new certificate. Ashgrove ask whether there is anything else they should know.
+      effects: { trust: { ashgrove: -25, kestrel: -10, hollin: -10, marrowby: -10, ostrander: -10, calder: -10 } }
+documents:
+  - { id: kestrel-contract, title: "Kestrel Freight — contract schedule 2" }
+  - { id: hollin-contract, title: "Hollin Health — data processing schedule" }
+  - { id: marrowby-contract, title: "Marrowby Insurance — outsourcing schedule" }
+  - { id: calder-contract, title: "Calder Pay — security schedule" }
+audit_outcomes:
+  unqualified:
+    text: A clean report after six months of evidence. Ashgrove sign at the full price.
+    effects: { sign_client: ashgrove, cash: 250000, trust: { ashgrove: 20 } }
+  qualified:
+    text: A qualified report. Ashgrove sign, but knock the price down by the cost of fixing every exception.
+    effects: { sign_client: ashgrove, cash: 100000, trust: { ashgrove: -10 } }
+  adverse:
+    text: An adverse report. Ashgrove walk away from the deal.
+    effects: { trust: { ashgrove: -40, kestrel: -10, hollin: -10, marrowby: -10, ostrander: -10, calder: -10 } }

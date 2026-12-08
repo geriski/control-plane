@@ -181,9 +181,12 @@ export const useGame = create<Store>((set, get) => {
     finishAudit: () => {
       const g = get().game;
       if (!g) return;
-      const { state, result } = engine.finishAudit(g, content);
+      const { state, result } = engine.finishAssessment(g, content);
       autosave(state);
-      set({ game: state, auditResult: result, screen: 'end' });
+      // An interim audit hands back to play; the final one ends the run.
+      if (state.phase === 'playing')
+        set({ game: state, toast: `${result.outcomeText}`, screen: 'inbox' });
+      else set({ game: state, auditResult: result, screen: 'end' });
     },
   };
 });

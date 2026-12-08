@@ -1,0 +1,13 @@
+# Level 10: everything at once. A buyer's due diligence: six months of evidence, a recertification,
+# the buyer's own reviews, five clients and a major incident.
+id: level_10
+number: 10
+name: Due diligence
+summary: Five clients, a buyer reviewing everything, an interim recertification and a 24-week Type 2-style window.
+weeks: { min: 24, max: 26 }
+# Nobody holds your hand any more.
+hints: { every_weeks: 1, per_week: 0, reasons: false, wrong_chance: 0 }
+unlocks:
+  resources: []
+  processes: []
+  threats: []

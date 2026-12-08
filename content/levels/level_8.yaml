@@ -1,0 +1,12 @@
+# Level 8: two assessments in one run. An ISO-style audit part-way through, a Type 2-style audit at
+# the end, and clients' questionnaires in between. The same evidence can serve all of them.
+id: level_8
+number: 8
+name: Two audits
+summary: An interim ISO-style audit and a final Type 2-style audit in the same run, with client questionnaires in between.
+weeks: { min: 17, max: 19 }
+hints: { every_weeks: 3, per_week: 1, reasons: false, wrong_chance: 0.4 }
+unlocks:
+  resources: []
+  processes: []
+  threats: []

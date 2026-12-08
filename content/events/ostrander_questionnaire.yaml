@@ -1,0 +1,20 @@
+id: ostrander_questionnaire
+week: 13
+from: Ostrander Logistics — vendor security
+title: Quarterly vendor check-in
+body: |
+  Our quarterly vendor check. A few items we verify directly.
+checks:
+  - id: mfa_everyone
+    label: MFA for every account
+    passes_when: { path: identity.mfa, eq: everyone }
+    on_fail: { trust: { ostrander: -10 } }
+    fail_text: Not every account used a second factor.
+    prevention: Enforce MFA for everyone.
+  - id: patched
+    label: Patching run in the last month
+    passes_when: { evidence_within: { process: patching, weeks: 4 } }
+    on_fail: { trust: { ostrander: -8 } }
+    fail_text: Nothing had been patched in the last month.
+    prevention: Patch monthly, and keep the record.
+choices: []

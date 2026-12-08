@@ -259,3 +259,18 @@ true` (pass or fail text shown in the message, no effects, no post-mortem); audi
     that starts mid-month would ask for evidence from a part-month nobody could have run it in).
     Ostrander Logistics signs only without an adverse report. People: a hire choice, a resignation,
     and `on_call_hours` on the scenario, so each incident costs the next week 8 engineer hours.
+56. **Interim audits (level 8 up).** A scenario can name an `interim_audit` with its own outcomes.
+    At that audit's fieldwork week the run goes to the audit room; `finishAssessment` applies the
+    interim outcome, records it in `interimResults` (shown on the results screen) and resumes play
+    the next week. The final audit still ends the run. The statement of applicability works for an
+    interim ISO-style audit too.
+57. **Levels 8–10.** Two audits (18 weeks): an ISO-style surveillance audit in week 10 and a Type
+    2-style audit over weeks 5–16, with Hollin's and Ostrander's questionnaires in between. Live
+    incident (20 weeks): a scripted breach of Hollin's data in a drawn week (8, 11 or 14), a choice
+    of how fully to contain it, who to tell (Hollin's contract now has a 24-hour breach-notice
+    obligation), and whether to write it up; the Type 2-style audit then inspects how the incident
+    was handled. Due diligence (26 weeks): five clients (Calder Pay arrives with a public bucket its
+    contract forbids), a buyer, Ashgrove Software, whose three reviews move its trust, an interim
+    recertification in week 12, the incident, Marrowby's change-of-control worry, and a Type
+    2-style audit over weeks 1–24 that decides whether and at what price the deal closes. Level 10
+    gives no hints.

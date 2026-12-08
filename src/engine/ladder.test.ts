@@ -8,7 +8,8 @@ import { calmContent, testContent } from '../testing/content.ts';
 import { must } from '../testing/helpers.ts';
 import { queueChange } from './changes.ts';
 import { obligationStatus } from './clients.ts';
-import { endWeek, newGame } from './week.ts';
+import { endWeek, finishAssessment, newGame } from './week.ts';
+import { answerAuditRequest, currentRequest } from './audit.ts';
 import type { GameState } from './state.ts';
 
 const content = calmContent();
@@ -73,5 +74,59 @@ describe('level 7: the observation window', () => {
     expect(outcomes.unqualified.effects.sign_client).toBe('ostrander');
     expect(outcomes.adverse.effects.sign_client).toBeUndefined();
     expect(newGame(content, 'observation_window', 1).clients.ostrander!.signed).toBe(false);
+  });
+});
+
+const toPhase = (s: GameState, phase: GameState['phase']) => {
+  while (s.phase === 'playing' && s.phase !== phase) s = week(s);
+  return s;
+};
+const answerNone = (s: GameState) => {
+  for (let r = currentRequest(s); r; r = currentRequest(s))
+    s = answerAuditRequest(s, content, r.id, 'none');
+  return s;
+};
+
+describe('level 8: two audits', () => {
+  it('runs an interim ISO-style audit in week 10, then play resumes', () => {
+    let s = toPhase(newGame(content, 'two_audits', 1), 'audit');
+    expect(s.week).toBe(10);
+    expect(s.audit!.auditId).toBe('brightloop_surveillance_3');
+    const { state, result } = finishAssessment(answerNone(s), content);
+    expect(state.phase).toBe('playing');
+    expect(state.week).toBe(11);
+    expect(state.audit).toBeNull();
+    expect(state.interimResults).toHaveLength(1);
+    expect(state.interimResults![0]!.opinion).toBe(result.opinion);
+    s = toPhase(state, 'audit');
+    expect(s.week).toBe(18);
+    expect(s.audit!.auditId).toBe('brightloop_type2_renewal');
+    expect(finishAssessment(answerNone(s), content).state.phase).toBe('ended');
+  });
+});
+
+describe('level 9: live incident', () => {
+  it('lands the major incident in the drawn week, and tests how it was handled', () => {
+    let s = newGame(content, 'live_incident', 1);
+    const drawn = [8, 11, 14].find((w) => s.flags[`incident_w${w}`] === true)!;
+    expect(drawn).toBeDefined();
+    while (s.week < drawn) s = week(s);
+    expect(s.inbox.map((i) => i.eventId)).toContain('major_incident');
+    expect(s.flags.incident_active).toBe(true);
+    s = toPhase(s, 'audit');
+    expect(s.audit!.requests.map((r) => r.control)).toContain('incident_handled');
+  });
+});
+
+describe('level 10: due diligence', () => {
+  it('has five signed clients, a buyer to win, and both audits', () => {
+    const s = newGame(content, 'due_diligence', 1);
+    const signed = Object.values(s.clients).filter((c) => c.signed);
+    expect(signed).toHaveLength(5);
+    expect(s.clients.ashgrove!.signed).toBe(false);
+    const sc = content.scenarios.due_diligence!;
+    expect(sc.weeks).toBe(26);
+    expect(content.audits[sc.interim_audit!.audit]!.kind).toBe('iso');
+    expect(content.audits[sc.audit!]!.kind).toBe('type2');
   });
 });

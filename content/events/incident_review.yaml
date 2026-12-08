@@ -1,0 +1,17 @@
+id: incident_review
+when: { all: [{ path: flags.incident_notified, eq: true }, { path: flags.incident_postmortem, ne: true }, { path: flags.incident_reviewed, ne: true }] }
+from: Priya Shah — CTO
+title: Do we write it up?
+body: |
+  The incident is contained. Before everyone moves on: a proper post-mortem would take a day, and the
+  auditor will almost certainly ask for one, because it falls inside the window.
+choices:
+  - id: write_it_up
+    label: Write the post-mortem and the follow-up actions
+    hours: 8
+    effects: { flags: { incident_postmortem: true, incident_reviewed: true } }
+    result: Timeline, root cause (a long-lived service credential with far too much access), and five follow-ups with owners.
+  - id: move_on
+    label: Move on, we know what happened
+    effects: { flags: { incident_reviewed: true } }
+    result: Everyone gets back to the backlog. What happened stays in three people's heads.
