@@ -196,3 +196,22 @@ true` (pass or fail text shown in the message, no effects, no post-mortem); audi
     change, the first accidental change, audit fieldwork, or any condition). At most two new cards a
     week, lowest `order` first, so week 1 isn't a wall of reading; the audit cards all arrive when
     fieldwork begins. Seen cards collect in the Glossary screen.
+
+## Scenario ladder
+
+46. **Ten scenarios, one per level** (approved by Gary, Dec 2026; plan in the "10-scenario
+    ladder" doc). Assessments scale with level: customer review sessions at levels 1–2, ISO-style
+    point-in-time audits at 3–6, SOC 2 Type 2-style audits over a period at 7–10. Levels 3–10
+    follow Brightloop as it grows from one client to five.
+47. **Review sessions are an audit `kind`.** `kind: review_session` on an audit reuses the audit
+    room with a client contact as the "auditor" (`auditors/rhona.yaml`, `auditors/joel.yaml`). It
+    asks once per control whether it ran at any point in the period, never expands a sample or
+    widens on low credibility, and treats an honest "none" as a follow-up (a minor finding, graded
+    missing). The opinion keeps the same three values but scores findings: a real gap counts 2, a
+    follow-up 1; any finding is "Follow-ups agreed", and 4 points at Standard (2 × the auditor
+    knob's qualified limit) is "Concerned client". The default `kind: type2` plays as before.
+48. **New level 1, Tabletop drill moves to level 2.** Level 1 now runs 3–5 weeks with two
+    threats (public bucket, credential stuffing); the leaver and database threats move to level 2,
+    which now runs 6–10 weeks. Kick-off call (4 weeks, Wrenfield Bookings and Stillwater Leisure)
+    is the new level 1, and its worst outcome costs trust but never the client. Tabletop drill is
+    now 6 weeks with Orchard's vendor review instead of Margaret's audit.

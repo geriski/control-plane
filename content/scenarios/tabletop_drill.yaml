@@ -3,20 +3,21 @@
 # advisories). Names are placeholders: check none match a real company before publishing.
 id: tabletop_drill
 name: Tabletop drill
-summary: A shorter, eight-week drill. A data analytics firm needs a clean audit for a retail client.
+summary: A six-week drill. A data analytics firm must get through its retail client's vendor review.
 briefing: |
   **Fernway Analytics** builds sales dashboards for retailers. **Orchard Retail Group** will renew
-  their contract only if an audit at the end of week 8 comes back clean.
+  their contract only if their vendor review at the end of week 6 goes well. It isn't a formal audit:
+  Orchard's vendor-risk lead, Joel Asante, will go through a handful of controls with you on a call.
 
   This drill is built from the classic tabletop exercises: an employee leaving with access, a storage
-  bucket someone left open, and a ransomware warning doing the rounds. Eight weeks, fewer hours, less
-  cash. Good for learning the controls before the main scenario.
-# Level 1 gives it buckets, a database, the four core processes and the four classic threats.
-level: 1
+  bucket someone left open, and a ransomware warning doing the rounds. Six weeks, fewer hours, less
+  cash, and a reviewer who would rather hear "not yet" than be shown the wrong thing.
+# Level 2: the level 1 basics plus secrets, queues, an edge network and one outside-world surprise.
+level: 2
 # Who gives advice in this scenario (content/hints).
 cast:
   lead: Ama Mensah — operations director
-weeks: 8
+weeks: 6
 start:
   cash: 70000
   revenue_monthly: 15000
@@ -49,15 +50,15 @@ events:
   - drill_open_bucket
   - drill_ransomware_advisory
   - drill_orchard_review
-audit: orchard_audit
+audit: orchard_review
 documents: []
 audit_outcomes:
   unqualified:
-    text: A clean opinion. Orchard renew for another year.
+    text: Joel has nothing to chase. Orchard renew for another year.
     effects: { trust: { orchard: 10 } }
   qualified:
-    text: A qualified opinion. Orchard renew, but want a remediation plan within a month.
+    text: Orchard renew, but Joel sends a list of follow-ups with dates and will check every one.
     effects: { trust: { orchard: -10 } }
   adverse:
-    text: An adverse opinion. Orchard give notice.
+    text: Joel's summary worries Orchard's risk team. They give notice.
     effects: { drop_client: orchard, trust: { orchard: -40 } }

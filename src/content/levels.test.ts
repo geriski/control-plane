@@ -23,8 +23,9 @@ describe('levels', () => {
     expect(nums).toEqual(nums.map((_, i) => i + 1));
   });
 
-  it('maps the existing scenarios onto levels 1, 3 and 4', () => {
-    expect(pack.scenarios.tabletop_drill!.level).toBe(1);
+  it('maps the scenarios onto levels 1 to 4', () => {
+    expect(pack.scenarios.kick_off_call!.level).toBe(1);
+    expect(pack.scenarios.tabletop_drill!.level).toBe(2);
     expect(pack.scenarios.first_enterprise_client!.level).toBe(3);
     expect(pack.scenarios.platform_growth!.level).toBe(4);
   });
@@ -43,10 +44,17 @@ describe('levels', () => {
   });
 
   it('never leaks items from a higher level into a lower scenario', () => {
+    const kickoff = pack.scenarios.kick_off_call!;
+    expect(kickoff.catalogue).toEqual(['bucket', 'database']);
+    expect(kickoff.threats).toEqual(['public_bucket_scrape', 'credential_stuffing']);
+    expect(kickoff.draws.filter((d) => d.outside_slot)).toEqual([]);
+    expect(kickoff.events).not.toContain('runway_warning');
     const drill = pack.scenarios.tabletop_drill!;
-    expect(drill.catalogue).toEqual(['bucket', 'database']);
-    expect(drill.draws.filter((d) => d.outside_slot)).toEqual([]);
-    expect(drill.events).not.toContain('runway_warning');
+    expect(drill.catalogue).not.toContain('function_app');
+    expect(drill.draws.filter((d) => d.outside_slot).map((d) => d.id)).toEqual([
+      'slot_a_event',
+      'slot_a_week',
+    ]);
     const fec = pack.scenarios.first_enterprise_client!;
     for (const higher of Object.values(pack.levels).filter((l) => l.number > fec.level)) {
       for (const r of higher.unlocks.resources) expect(fec.catalogue).not.toContain(r);
@@ -61,10 +69,10 @@ describe('levels', () => {
 
   it('rejects a scenario whose length does not fit its level', () => {
     const r = loadContent(
-      swap(files(), 'scenarios/tabletop_drill.yaml', (t) => t.replace('weeks: 8', 'weeks: 12')),
+      swap(files(), 'scenarios/kick_off_call.yaml', (t) => t.replace('weeks: 4', 'weeks: 12')),
     );
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.errors.join('\n')).toMatch(/level 1 runs 6–8 weeks, not 12/);
+    if (!r.ok) expect(r.errors.join('\n')).toMatch(/level 1 runs 3–5 weeks, not 12/);
   });
 
   it('rejects an item unlocked at two levels', () => {
@@ -79,7 +87,7 @@ describe('levels', () => {
 
   it('rejects excluding something the level does not unlock', () => {
     const r = loadContent(
-      swap(files(), 'scenarios/tabletop_drill.yaml', (t) =>
+      swap(files(), 'scenarios/kick_off_call.yaml', (t) =>
         t.replace('level: 1\n', 'level: 1\nexclude: { resources: [container_cluster] }\n'),
       ),
     );

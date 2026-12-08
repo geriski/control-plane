@@ -35,6 +35,9 @@ export {
   currentRequest,
   requestText,
   auditOpinion,
+  assessmentWords,
+  scenarioAssessmentWords,
+  isReviewSession,
   controlName,
   describeChange,
   auditNote,
@@ -42,7 +45,7 @@ export {
   annexRefs,
   gradeOf,
 } from './audit.ts';
-export type { AnnexRef, AuditNote, AuditFinding } from './audit.ts';
+export type { AnnexRef, AuditNote, AuditFinding, AssessmentWords } from './audit.ts';
 export { hintPolicy, castName, offerHints } from './hints.ts';
 export { unlockConcepts, unreadConcepts, markConceptsRead, CONCEPTS_PER_WEEK } from './concepts.ts';
 export { cloudBill, resourceCost, burn, monthlyRevenue, fieldCost } from './costs.ts';

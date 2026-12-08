@@ -1,0 +1,28 @@
+# Orchard's vendor-risk lead. Used for level 2 review sessions: still friendly, but he works
+# from a questionnaire and expects what you told him to be true.
+id: joel
+name: Joel Asante
+style: Orchard Retail Group's vendor-risk lead. Pleasant, methodical, has read your questionnaire answers twice.
+colour: "#ea580c"
+lines:
+  intro: "Morning. This is our annual vendor review: I'll go through a handful of the areas from our questionnaire. Shouldn't take long."
+  request_periodic: "Can you show me a {control} from the last few weeks? Any record from {period} will do."
+  request_sample: "I've picked {change} from your change log. Who approved it?"
+  request_inspection: "Could you share your console? I'd like to see for myself that {description}."
+  pass: "Thanks, that's what I hoped to see."
+  exception: "OK. I'll have to raise that with our risk team."
+  honest_none: "Thanks for being honest. I'll log it as a follow-up with a date, and I will chase it."
+  disclosed: "Thanks for flagging that. I'll note the open finding and check it's closed next quarter."
+  misleading: "That isn't what I asked for: it's from week {week}, or it's for a different control. I need to be able to rely on what you show me."
+  expand: "Let me look at one more."
+  credibility_low: "I'm going to be honest, I'm less sure about the rest of our questionnaire now."
+  outro: "That's everything. I'll send our summary to your operations director this afternoon."
+feedback:
+  periodic_strong: "You ran the {control} in {period} and kept the record. That's what our questionnaire asks for, and you can show it."
+  periodic_weak: "The {control} ran in {period} and found a problem. Fine, as long as the fix is recorded too. I'd want to see that next time."
+  periodic_missing: "There's no {control} in {period}. We'll agree a date for it to start. If it hasn't by then, it becomes a real issue for us."
+  sample_strong: "{change} had a ticket and an approver. That's how changes to our data should go in."
+  sample_missing: "{change} went in without a recorded approval. If one did, others may have too."
+  inspection_strong: "I can see for myself that {description}. That's the best evidence there is."
+  inspection_missing: "I can see that it isn't the case that {description}. That one goes straight to our risk team."
+  misleading: "What you showed me didn't match what I asked. I'd far rather hear 'not yet' than be shown the wrong thing."

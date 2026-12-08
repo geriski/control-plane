@@ -1,0 +1,64 @@
+# Level 1: the first scenario on the ladder. Four weeks, one friendly customer, two threats,
+# and a review session instead of an audit. Names are fictional: check none match a real company.
+id: kick_off_call
+name: Kick-off call
+summary: Four weeks. A three-person booking app gets ready for its first customer's security checklist.
+briefing: |
+  **Wrenfield Bookings** makes a class-booking app for gyms. **Stillwater Leisure** has just signed,
+  and their IT manager wants a short security call at the end of week 4.
+
+  It isn't an audit. Rhona will go through four questions from her board's checklist, and an honest
+  "not yet" is fine as long as you agree a date. Good first scenario: learn what each control is for
+  before anyone grades how often you ran it.
+level: 1
+# Who gives advice in this scenario (content/hints).
+cast:
+  lead: Sam Okoro — co-founder
+weeks: 4
+start:
+  cash: 45000
+  revenue_monthly: 6000
+  salaries_monthly: 11000
+  engineers: 2
+  hours_per_engineer: 20
+fat_finger_chance: 0.03
+drift_detected_when: { path: settings.config_scanning, eq: true }
+fat_fingers:
+  - { type: bucket, field: public_access, value: true, message: "{resource} was made public while someone was testing a share link." }
+clients:
+  - { id: stillwater, name: Stillwater Leisure, trust: 70, main: true, signed: true, revenue_monthly: 6000 }
+resources:
+  - id: class-timetables
+    type: bucket
+    name: class-timetables
+    fields: { public_access: true, classification: public, region: eu-west }
+  - id: member-exports
+    type: bucket
+    name: member-exports
+    client: stillwater
+    fields: { public_access: true, classification: customer_data, region: eu-west }
+  - id: bookings
+    type: database
+    name: bookings
+    client: stillwater
+    fields: { backup_retention: "7", region: eu-west, classification: customer_data }
+  - { id: identity, type: identity, name: Identity, fields: { mfa: "off", admin_users: 3 } }
+  - { id: network, type: network, name: Network, fields: { admin_access: allowlist } }
+  - { id: settings, type: settings, name: Account settings, fields: {} }
+events:
+  - kickoff_welcome
+  - stillwater_checklist
+  - kickoff_partner_link
+audit: stillwater_review
+documents: []
+# Nobody loses the client at level 1: the worst case costs goodwill.
+audit_outcomes:
+  unqualified:
+    text: Rhona ticks every box. Stillwater tell two other gym chains about you.
+    effects: { trust: { stillwater: 10 } }
+  qualified:
+    text: Rhona sends a short list of follow-ups with dates. Stillwater are happy to carry on.
+    effects: { trust: { stillwater: -5 } }
+  adverse:
+    text: Rhona tells her board she's concerned. Stillwater stay for now, but will check again in a month.
+    effects: { trust: { stillwater: -20 } }
