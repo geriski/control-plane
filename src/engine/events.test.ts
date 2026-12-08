@@ -15,7 +15,7 @@ const runTo = (s: GameState, week: number) => {
 describe('events', () => {
   it('scheduled events arrive in their week', () => {
     const s = newGame(content, SCENARIO, 1);
-    expect(s.inbox.map((i) => i.eventId)).toEqual(['welcome']);
+    expect(s.inbox.map((i) => i.eventId)).toEqual(['welcome', 'annex_a_checklist']);
     const s3 = runTo(s, 3);
     expect(s3.inbox.map((i) => i.eventId)).toContain('kestrel_residency');
   });

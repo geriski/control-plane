@@ -13,9 +13,23 @@ export const CONCEPTS_PER_WEEK = 2;
 
 export type ConceptStage = 'week' | 'audit';
 
-function triggered(c: Concept, state: GameState, stage: ConceptStage): boolean {
+/** Whether a concept is about the kind of assessment this scenario has. */
+function auditTriggerFits(c: Concept, state: GameState, content: ContentPack): boolean {
+  const t = c.triggers.audit;
+  if (!t) return false;
+  if (t === true) return true;
+  const id = content.scenarios[state.scenarioId]?.audit;
+  return t.includes(content.audits[id ?? '']?.kind ?? 'type2');
+}
+
+function triggered(
+  c: Concept,
+  state: GameState,
+  content: ContentPack,
+  stage: ConceptStage,
+): boolean {
   const t = c.triggers;
-  if (t.audit && (stage === 'audit' || state.audit)) return true;
+  if ((stage === 'audit' || state.audit) && auditTriggerFits(c, state, content)) return true;
   if (t.events.length && state.inbox.some((i) => t.events.includes(i.eventId))) return true;
   if (t.threats.length && state.incidents.some((i) => t.threats.includes(i.threatId))) return true;
   if (
@@ -37,10 +51,12 @@ export function unlockConcepts(state: GameState, content: ContentPack, stage: Co
   state.concepts ??= [];
   const seen = new Set(state.concepts.map((c) => c.id));
   const fresh = Object.values(content.concepts)
-    .filter((c) => !seen.has(c.id) && triggered(c, state, stage))
+    .filter((c) => !seen.has(c.id) && triggered(c, state, content, stage))
     .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
   const picked =
-    stage === 'audit' ? fresh.filter((c) => c.triggers.audit) : fresh.slice(0, CONCEPTS_PER_WEEK);
+    stage === 'audit'
+      ? fresh.filter((c) => auditTriggerFits(c, state, content))
+      : fresh.slice(0, CONCEPTS_PER_WEEK);
   for (const c of picked) state.concepts.push({ id: c.id, week: state.week, read: false });
 }
 

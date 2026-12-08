@@ -2,7 +2,7 @@ id: operating_effectiveness
 term: "Evidence over time"
 order: 2
 triggers:
-  events: [audit_announced, platform_audit_announced, drill_briefing]
+  audit: [type2]
 short: "An audit doesn't ask whether a control exists today. It asks whether it ran, every time it should have, across the whole period."
 body: |
   A "Type II" style audit covers a period, often months. The auditor picks samples from across it (a month here, a change there) and asks for the record that the control operated then.

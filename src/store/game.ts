@@ -57,6 +57,7 @@ interface Store {
   cancelChange(id: string): void;
   setCadence(processId: string, cadence: Cadence): void;
   automate(processId: string): void;
+  setApplicability(control: string, applies: boolean): void;
   respond(eventId: string, choiceId: string): void;
   endWeek(): void;
   answerAudit(requestId: string, evidenceIds: string[] | 'none', disclosed: boolean): void;
@@ -151,6 +152,9 @@ export const useGame = create<Store>((set, get) => {
     },
     automate: (processId) => {
       act((s) => engine.automateProcess(s, content, processId));
+    },
+    setApplicability: (control, applies) => {
+      act((s) => engine.setApplicability(s, content, control, applies));
     },
     respond: (eventId, choiceId) => {
       act((s) => engine.respondToEvent(s, content, eventId, choiceId));

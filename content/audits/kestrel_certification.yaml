@@ -1,0 +1,129 @@
+# Level 3: an ISO 27001-style certification audit. Point in time: Margaret asks for the most recent
+# run of each process in scope and inspects the console on the day. The statement of applicability
+# (Processes screen, weeks 1-2) decides which optional controls are in scope. Kestrel's contract asks
+# for the certificate. The Type II-style audit Brightloop used to face is kept in kestrel_type2.yaml
+# for the higher levels.
+id: kestrel_certification
+name: ISO 27001-style certification audit
+kind: iso
+soa_lock_week: 2
+auditor: margaret
+period: { from_week: 1, to_week: 12 }
+announce_week: 2
+fieldwork_week: 12
+tests:
+  - control: access_review
+    type: periodic_evidence
+    required_cadence: monthly
+    sample_size: 2
+    expand_on_exception: 1
+  - control: change_approval
+    type: population_sample
+    population: change_records
+    sample_size: 3
+    expand_on_exception: 2
+  - control: encryption_at_rest
+    name: Encryption at rest
+    type: config_inspection
+    description: every bucket and database is encrypted at rest
+    check:
+      for_each: { type: [bucket, database], require: { path: $.encryption, ne: none } }
+    prevention: Turn on encryption at rest for every bucket and database. Provider-managed keys cost nothing extra.
+    refs:
+      iso27001_2022: ["A.8.24"]
+      soc2: ["CC6.1"]
+      cis: ["3.11"]
+  - control: backup_restore_test
+    type: periodic_evidence
+    required_cadence: quarterly
+    sample_size: 1
+  - control: patching
+    type: periodic_evidence
+    required_cadence: monthly
+    sample_size: 1
+    expand_on_exception: 1
+  # One of the next three is added to each run's audit by the audit_extra draw, and Margaret announces
+  # it in week 2. A player who runs the matching process from week 1 has nothing to fear.
+  - control: log_review
+    type: periodic_evidence
+    required_cadence: monthly
+    sample_size: 2
+    expand_on_exception: 1
+    include_when: { path: flags.audit_extra_log_review, eq: true }
+    prevention: A log you keep but never read is a record of what you missed. Review it every month, and keep enough to cover the month.
+    refs:
+      iso27001_2022: ["A.8.15", "A.8.16"] # TODO verify
+  - control: config_baseline_review
+    type: periodic_evidence
+    required_cadence: monthly
+    sample_size: 1
+    expand_on_exception: 1
+    include_when: { path: flags.audit_extra_config_review, eq: true }
+    prevention: Drift happens between reviews. Review monthly, or let scanning do it daily.
+    refs:
+      iso27001_2022: ["A.8.9"] # TODO verify
+  - control: data_classification
+    name: Data classification
+    type: config_inspection
+    description: every resource tagged Kestrel is classified as customer data
+    include_when: { path: flags.audit_extra_data_classification, eq: true }
+    check:
+      for_each:
+        type: [bucket, database, message_queue, data_warehouse, ml_notebook, managed_ai, device_hub]
+        where: { path: $.client, eq: kestrel }
+        require: { path: $.classification, eq: customer_data }
+    prevention: Label data by what it is, not by what is convenient. The label decides which protections apply.
+    refs:
+      iso27001_2022: ["A.5.12"] # TODO verify
+  - control: admin_mfa
+    name: MFA for administrators
+    type: config_inspection
+    description: multi-factor authentication is enforced for administrator accounts
+    check: { path: identity.mfa, in: [admins, everyone] }
+    refs:
+      iso27001_2022: ["A.8.5"]
+      soc2: ["CC6.1"]
+      cis: ["6.5"]
+  # The statement of applicability. Each of these is in scope unless the player excludes it in weeks
+  # 1-2. The first four are Annex A controls that barely apply to a remote company on Nimbus, so
+  # excluding them is justified. The supplier review is the trap: excluding it is not.
+  - control: physical_access_review
+    type: periodic_evidence
+    required_cadence: monthly
+    sample_size: 1
+    applicability: optional
+    refs:
+      iso27001_2022: ["A.7.2"] # TODO verify
+  - control: clear_desk_check
+    type: periodic_evidence
+    required_cadence: monthly
+    sample_size: 1
+    applicability: optional
+    refs:
+      iso27001_2022: ["A.7.7"] # TODO verify
+  - control: server_room_maintenance
+    type: periodic_evidence
+    required_cadence: quarterly
+    sample_size: 1
+    applicability: optional
+    refs:
+      iso27001_2022: ["A.7.13"] # TODO verify
+  - control: media_disposal
+    type: periodic_evidence
+    required_cadence: quarterly
+    sample_size: 1
+    applicability: optional
+    refs:
+      iso27001_2022: ["A.7.14"] # TODO verify
+  - control: supplier_review
+    type: periodic_evidence
+    required_cadence: quarterly
+    sample_size: 1
+    applicability: optional
+    exclusion_ok_when: { path: week, lt: 0 } # never: Brightloop depends on Nimbus for everything
+    exclusion_problem: >
+      Nimbus hosts every byte of Kestrel's data. A supplier you depend on that much is exactly what
+      the supplier controls are for.
+    prevention: Keep supplier review in scope and run it each quarter. One look at Nimbus's own certificates and terms is enough.
+    refs:
+      iso27001_2022: ["A.5.19", "A.5.22"] # TODO verify

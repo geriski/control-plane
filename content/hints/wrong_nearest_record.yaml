@@ -1,7 +1,7 @@
 id: wrong_nearest_record
 from: lead
 priority: 40
-min_level: 4
+min_level: 7
 wrong: true
 when: { path: week, gte: 8 }
 text: "If the auditor asks for a month we missed, show her the nearest run we have. Auditors rarely check dates."

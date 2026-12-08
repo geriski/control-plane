@@ -76,14 +76,15 @@ investigate the Security Incident and meet its own regulatory obligations.
 
 ## 7. Assurance
 
-7.1 Before the Effective Date, the Supplier shall obtain an independent audit opinion on the operating
-effectiveness of its security controls over a period of not less than twelve weeks.
+7.1 Before the Effective Date, the Supplier shall obtain certification of its information security
+management system against ISO/IEC 27001, or an equivalent independent certification acceptable to
+the Customer.
 
 7.2 The Customer may carry out a security review of the Supplier's environment before the Effective
 Date. The Supplier shall co-operate with such review in good faith.
 
-7.3 A qualified audit opinion shall not prevent signature, provided the Supplier agrees a remediation
-plan with dates acceptable to the Customer.
+7.3 Minor nonconformities raised by the certification auditor shall not prevent signature, provided
+the Supplier agrees a corrective action plan with dates acceptable to the Customer.
 
 ## 8. Change management
 

@@ -6,6 +6,8 @@ colour: "#7c3aed"
 lines:
   intro: "Good morning. I'll be working through a sample of your controls today. Shall we start?"
   request_periodic: "Could you show me evidence of the {control} performed in {period}?"
+  request_latest: "Could you show me your most recent {control}? I'd expect one from {period}."
+  unjustified_exclusion: "I've read your statement of applicability. You've excluded {control}. {problem} I'll have to raise that as a minor nonconformity."
   request_sample: "I've picked {change} from your change log. May I see the ticket and approval for it?"
   request_inspection: "Next, I'd like to look at the console myself. I'm checking that {description}."
   pass: "Thank you, that's fine."

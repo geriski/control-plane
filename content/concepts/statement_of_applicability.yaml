@@ -1,0 +1,13 @@
+id: statement_of_applicability
+term: "Statement of applicability"
+order: 4
+triggers:
+  events: [annex_a_checklist]
+short: "The document that says which Annex A controls apply to you, and why the others don't."
+body: |
+  ISO 27001's Annex A lists 93 controls. Not all of them fit every company: a remote team on a cloud provider has no server room to maintain and no office desks to check. The **statement of applicability** lists each control as applicable or not, with a reason.
+
+  Anything you mark as applicable is audited, so including controls you don't need costs you their upkeep and risks findings. Anything you exclude must be justified: excluding a control whose risk still applies to you is itself a nonconformity.
+in_game: "On the Processes screen, weeks 1 and 2, you can exclude optional controls from the certification audit. Excluded controls aren't audited. An exclusion the auditor disagrees with is a minor nonconformity."
+refs:
+  iso27001_2022: ["6.1.3"] # TODO verify (clause, not Annex A)

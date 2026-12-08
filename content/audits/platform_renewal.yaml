@@ -1,5 +1,9 @@
+# Level 4: the first ISO 27001-style surveillance audit after certification. Point in time, like
+# the certification audit, with a smaller fixed scope (no statement of applicability to change) and
+# a check that last year's minor nonconformity (log review) was corrected.
 id: platform_renewal
-name: Renewal audit (Type II style)
+name: ISO 27001-style surveillance audit
+kind: iso
 auditor: margaret
 period: { from_week: 1, to_week: 12 }
 announce_week: 2
@@ -15,6 +19,15 @@ tests:
     population: change_records
     sample_size: 3
     expand_on_exception: 2
+  # Last year's corrective action: Brightloop's certificate came with a minor nonconformity on log review.
+  - control: log_review
+    type: periodic_evidence
+    required_cadence: monthly
+    sample_size: 1
+    why: Last year's certification raised a minor nonconformity because security logs were kept but never read. A surveillance audit always checks that corrective actions stuck.
+    prevention: Run the security log review every month, and keep at least a month of logs so each review has something to read.
+    refs:
+      iso27001_2022: ["A.8.15", "A.8.16"] # TODO verify
   - control: patching
     type: periodic_evidence
     required_cadence: monthly

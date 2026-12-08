@@ -1,0 +1,15 @@
+id: certification_audit
+term: "Certification audit"
+order: 3
+triggers:
+  events: [audit_announced, platform_audit_announced]
+short: "An ISO 27001-style certification audit looks at a point in time: is each control in scope defined, recently run and working on the day?"
+body: |
+  A certification auditor doesn't sample every month of the year. For each process in scope, she asks for the **most recent** run and checks that it falls within its cadence: last month's access review, this quarter's restore test. She also looks at the configuration on the day.
+
+  Findings are **nonconformities**. A **minor** one is a lapse in a system that otherwise works: the process exists but last ran too long ago. A **major** one means a control is missing or has broken down: it never ran at all, or the console shows the opposite of what it should. Any major nonconformity blocks the certificate until it is fixed.
+
+  Point in time is more forgiving of a late start than an audit over a period, but it is not forgiving of a control that never ran.
+in_game: "The auditor asks once per process for its latest run. No run in the audit period is a major nonconformity; a run outside its cadence is minor. A pile of minors (five or more) also blocks the certificate."
+refs:
+  iso27001_2022: ["A.5.35", "A.5.36"] # TODO verify

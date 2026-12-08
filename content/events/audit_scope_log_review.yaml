@@ -7,6 +7,6 @@ from: Margaret Vance — Halden & Rowe
 title: "Audit scope: log review"
 body: |
   A short addition to the scope Kestrel described. Given schedule 2 section 4, I'll also test the
-  **security log review**: I'll want to see it ran monthly across the period, with enough log history
-  to cover each month.
+  **security log review**: I'll want to see a recent monthly review, with enough log history to
+  cover the month it looked at.
 choices: []

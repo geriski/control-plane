@@ -24,6 +24,7 @@ import type {
 } from './state.ts';
 import { unlockConcepts } from './concepts.ts';
 import { clamp, log, template } from './util.ts';
+import { fail, ok, type Result } from './state.ts';
 import {
   AUDIT_CREDIBILITY_PENALTY,
   AUDIT_MAX_QUALIFIED,
@@ -39,6 +40,69 @@ export const ADVERSE_CREDIBILITY = 25;
 /** A client's own review session: forgiving, one request per control, no expansion. */
 export function isReviewSession(audit: Pick<Audit, 'kind'> | undefined): boolean {
   return audit?.kind === 'review_session';
+}
+
+/** An ISO-style certification audit: point in time, with a statement of applicability. */
+export function isIso(audit: Pick<Audit, 'kind'> | undefined): boolean {
+  return audit?.kind === 'iso';
+}
+
+/** The run flag that records a control excluded from the statement of applicability. */
+export const soaFlag = (control: string) => `soa_excluded_${control}`;
+
+export function isExcluded(test: AuditTest, state: GameState): boolean {
+  return test.applicability === 'optional' && state.flags[soaFlag(test.control)] === true;
+}
+
+/** The scenario's ISO audit, if it has one. */
+export function scenarioIsoAudit(content: ContentPack, scenarioId: string): Audit | undefined {
+  const id = content.scenarios[scenarioId]?.audit;
+  const audit = id ? content.audits[id] : undefined;
+  return isIso(audit) ? audit : undefined;
+}
+
+/** Whether the statement of applicability can still change this week. */
+export function soaOpen(state: GameState, audit: Audit): boolean {
+  return state.phase === 'playing' && state.week <= audit.soa_lock_week;
+}
+
+/** Include or exclude an optional control in the statement of applicability. */
+export function setApplicability(
+  state: GameState,
+  content: ContentPack,
+  control: string,
+  applies: boolean,
+): Result<GameState> {
+  const audit = scenarioIsoAudit(content, state.scenarioId);
+  if (!audit) return fail('This scenario has no statement of applicability.');
+  const test = audit.tests.find((t) => t.control === control && t.applicability === 'optional');
+  if (!test) return fail(`"${control}" can't be excluded from this audit.`);
+  if (!soaOpen(state, audit))
+    return fail(
+      `The statement of applicability was fixed at the end of week ${audit.soa_lock_week}.`,
+    );
+  if (isExcluded(test, state) === !applies) return ok(state);
+  return ok(
+    produce(state, (d) => {
+      d.flags[soaFlag(control)] = !applies;
+      log(
+        d,
+        'process_set',
+        `${controlName(content, test)} ${applies ? 'put back in' : 'excluded from'} the statement of applicability.`,
+        { control, applies },
+      );
+    }),
+  );
+}
+
+/** ISO-style audits ask for the most recent run: the last cadence window before fieldwork. */
+function latestWindow(
+  audit: Audit,
+  cadence: 'monthly' | 'quarterly',
+): { from: number; to: number } {
+  const to = audit.period.to_week;
+  const span = cadence === 'monthly' ? 4 : 13;
+  return { from: Math.max(audit.period.from_week, to - span + 1), to };
 }
 
 export interface AssessmentWords {
@@ -66,6 +130,17 @@ export function assessmentWords(audit: Pick<Audit, 'kind'> | undefined): Assessm
         unqualified: { label: 'Happy client', sub: 'Nothing to chase' },
         qualified: { label: 'Follow-ups agreed', sub: 'Some things to fix' },
         adverse: { label: 'Concerned client', sub: 'Trust shaken' },
+      },
+    };
+  if (isIso(audit))
+    return {
+      name: 'Certification audit',
+      room: 'Audit room',
+      receive: 'Receive the decision →',
+      opinion: {
+        unqualified: { label: 'Certificate recommended', sub: 'No nonconformities' },
+        qualified: { label: 'Certificate with corrective actions', sub: 'Minor nonconformities' },
+        adverse: { label: 'Certificate not recommended', sub: 'Major nonconformity' },
       },
     };
   return {
@@ -177,9 +252,30 @@ export function startAuditDraft(state: GameState, content: ContentPack, auditId:
     sampled: {},
     dialogue: [{ speaker: 'auditor', text: auditor.lines.intro }],
   };
+  const iso = isIso(audit);
   audit.tests.forEach((test, i) => {
     if (!testIncluded(test, state)) return;
-    if (isReviewSession(audit) && test.type === 'periodic_evidence') {
+    if (iso && isExcluded(test, state)) {
+      if (!test.exclusion_ok_when || evaluate(test.exclusion_ok_when, state)) return;
+      (a.exclusions ??= []).push({
+        testIndex: i,
+        control: controlName(content, test),
+        problem: test.exclusion_problem ?? 'The risk it covers still applies to you.',
+      });
+      return;
+    }
+    if (iso && test.type === 'periodic_evidence') {
+      // A certification audit asks for the most recent run, inside its cadence.
+      a.requests.push({
+        id: `R${i + 1}.1`,
+        testIndex: i,
+        kind: 'periodic',
+        control: test.control,
+        period: latestWindow(audit, test.required_cadence),
+        expansion: false,
+      });
+      a.sampled[i] = ['latest'];
+    } else if (isReviewSession(audit) && test.type === 'periodic_evidence') {
       // A client's review asks once whether the control ran at all in the period.
       a.requests.push({
         id: `R${i + 1}.1`,
@@ -204,6 +300,15 @@ export function startAuditDraft(state: GameState, content: ContentPack, auditId:
   state.phase = 'audit';
   log(state, 'audit', `${audit.name} fieldwork begins with ${auditor.name}.`, { auditId });
   unlockConcepts(state, content, 'audit');
+  for (const x of a.exclusions ?? [])
+    a.dialogue.push({
+      speaker: 'auditor',
+      text: template(
+        auditor.lines.unjustified_exclusion ??
+          'Your statement of applicability excludes {control}. {problem} I have to raise that as a minor nonconformity.',
+        { control: x.control.toLowerCase(), problem: x.problem },
+      ),
+    });
   const first = a.requests[0];
   if (first) a.dialogue.push({ speaker: 'auditor', text: requestText(state, content, first) });
 }
@@ -236,16 +341,19 @@ export function requestText(state: GameState, content: ContentPack, req: AuditRe
   const test = ctx.audit.tests[req.testIndex]!;
   const control = controlName(content, test);
   if (req.kind === 'periodic')
-    return template(ctx.auditor.lines.request_periodic, {
-      control,
-      week: req.period.from,
-      from: req.period.from,
-      to: req.period.to,
-      period:
-        req.period.from === req.period.to
-          ? `week ${req.period.from}`
-          : `weeks ${req.period.from}–${req.period.to}`,
-    });
+    return template(
+      (isIso(ctx.audit) && ctx.auditor.lines.request_latest) || ctx.auditor.lines.request_periodic,
+      {
+        control,
+        week: req.period.from,
+        from: req.period.from,
+        to: req.period.to,
+        period:
+          req.period.from === req.period.to
+            ? `week ${req.period.from}`
+            : `weeks ${req.period.from}–${req.period.to}`,
+      },
+    );
   if (req.kind === 'sample')
     return template(ctx.auditor.lines.request_sample, {
       control,
@@ -301,6 +409,30 @@ function judge(
           reason: 'The configuration did not meet the requirement on inspection.',
         };
   }
+  if (
+    (evidenceIds === 'none' || evidenceIds.length === 0) &&
+    isIso(audit) &&
+    req.kind === 'periodic'
+  ) {
+    const ranEver = state.evidence.some(
+      (e) =>
+        e.processId === req.control &&
+        e.changeId === undefined &&
+        e.week >= audit.period.from_week &&
+        e.week <= audit.period.to_week,
+    );
+    return ranEver
+      ? {
+          verdict: 'minor_exception',
+          reason:
+            'The process exists and has run, but not within its cadence before the audit: a minor nonconformity.',
+          grade: 'weak',
+        }
+      : {
+          verdict: 'exception',
+          reason: 'The process never ran in the audit period: a major nonconformity.',
+        };
+  }
   if (evidenceIds === 'none' || evidenceIds.length === 0)
     return isReviewSession(audit)
       ? {
@@ -333,6 +465,19 @@ function judge(
       week: wrongControl.week,
     };
   const outside = evs.find((e) => e.week < req.period.from || e.week > req.period.to);
+  if (
+    outside &&
+    isIso(audit) &&
+    outside.week >= audit.period.from_week &&
+    outside.week <= audit.period.to_week &&
+    evs.every((e) => e.week < req.period.from)
+  )
+    return {
+      verdict: 'minor_exception',
+      reason: `${outside.id} is from week ${outside.week}, so the process ran but not within its cadence: a minor nonconformity.`,
+      week: outside.week,
+      grade: 'weak',
+    };
   if (outside)
     return {
       verdict: 'misleading',
@@ -438,7 +583,7 @@ export function answerAuditRequest(
 
     // Sample expansion, inserted straight after this request.
     const test = audit.tests[req.testIndex]!;
-    const review = isReviewSession(audit);
+    const review = isReviewSession(audit) || isIso(audit);
     if (
       !review &&
       j.verdict !== 'pass' &&
@@ -489,13 +634,34 @@ export function auditOpinion(
     if (!req || ans.verdict === 'pass') continue;
     const test = ctx.audit.tests[req.testIndex]!;
     const name = controlName(content, test);
-    if (test.minor || ans.verdict === 'minor_exception') minor.add(name);
+    // ISO-style: one unapproved change among approved ones is an isolated lapse (minor);
+    // it is major only when no sampled change was approved.
+    const isolated =
+      isIso(ctx.audit) &&
+      req.kind === 'sample' &&
+      ans.verdict === 'exception' &&
+      a.answers.some(
+        (x) =>
+          x.verdict === 'pass' &&
+          a.requests.find((r) => r.id === x.requestId)?.testIndex === req.testIndex,
+      );
+    if (test.minor || ans.verdict === 'minor_exception' || isolated) minor.add(name);
     else major.add(name);
   }
   for (const m of major) minor.delete(m);
+  for (const x of a.exclusions ?? []) if (!major.has(x.control)) minor.add(x.control);
   const maxQualified = AUDIT_MAX_QUALIFIED[difficultyOf(state).auditor];
   let opinion: Opinion;
-  if (isReviewSession(ctx.audit))
+  if (isIso(ctx.audit))
+    // Certification: any major nonconformity (more than one at Relaxed) or a pile of minors
+    // that adds up to a system that isn't working blocks the certificate.
+    opinion =
+      major.size > Math.max(0, maxQualified - 2) || minor.size >= 5
+        ? 'adverse'
+        : minor.size + major.size > 0
+          ? 'qualified'
+          : 'unqualified';
+  else if (isReviewSession(ctx.audit))
     // A client's review: any open item is a follow-up. A real gap counts double, and enough
     // of them together worry the client (4 points at Standard).
     opinion =
@@ -731,5 +897,30 @@ export function auditFindings(state: GameState, content: ContentPack): AuditFind
       minor: !!test.minor,
     });
   });
+  for (const x of a.exclusions ?? []) {
+    const test = ctx.audit.tests[x.testIndex]!;
+    const annex = annexRefs(content, test);
+    const text = `Excluded from the statement of applicability without good reason. ${x.problem}`;
+    out.push({
+      testIndex: x.testIndex,
+      control: x.control,
+      annex,
+      grade: 'missing',
+      why: test.why ?? content.processes[test.control]?.description ?? '',
+      notes: [
+        {
+          requestId: `SOA${x.testIndex + 1}`,
+          testIndex: x.testIndex,
+          control: x.control,
+          grade: 'missing',
+          text,
+          reason: text,
+          annex,
+        },
+      ],
+      prevention: preventionFor(content, test),
+      minor: true,
+    });
+  }
   return out;
 }

@@ -13,6 +13,8 @@ import {
   endWeek,
   finishAudit,
   newGame,
+  scenarioIsoAudit,
+  setApplicability,
   queueChange,
   respondToEvent,
   setProcessCadence,
@@ -96,6 +98,13 @@ const EXTRA_SCOPE: Record<string, string> = {
 };
 
 /** Processes on from week 1 (with change approval), then fix config steadily. */
+const DECOY_CONTROLS = [
+  'physical_access_review',
+  'clear_desk_check',
+  'server_room_maintenance',
+  'media_disposal',
+];
+
 export const processesFirst: Strategy = (s, content) => {
   s = answerInbox(s, content, { sales_export_feature: 'decline' });
   if (s.week === 1) {
@@ -104,6 +113,12 @@ export const processesFirst: Strategy = (s, content) => {
     s = tryApply(s, setProcessCadence(s, content, 'patching', 'monthly'));
     s = tryApply(s, setProcessCadence(s, content, 'backup_restore_test', 'quarterly'));
     s = tryApply(s, automateProcess(s, content, 'change_approval'));
+    // A sensible statement of applicability: the office and server-room controls don't apply.
+    for (const c of DECOY_CONTROLS) s = tryApply(s, setApplicability(s, content, c, false));
+    if (scenarioIsoAudit(content, s.scenarioId)?.tests.some((t) => t.control === 'supplier_review'))
+      s = tryApply(s, setProcessCadence(s, content, 'supplier_review', 'quarterly'));
+    if (scenarioIsoAudit(content, s.scenarioId)?.tests.some((t) => t.control === 'log_review'))
+      s = tryApply(s, setProcessCadence(s, content, 'log_review', 'monthly'));
     if (s.resources['app-cluster'])
       s = tryApply(s, setProcessCadence(s, content, 'hardening_managed_images', 'monthly'));
   }
