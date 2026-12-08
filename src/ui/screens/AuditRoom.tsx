@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  assessmentWords,
   auditNote,
   controlName,
   currentRequest,
@@ -17,6 +18,7 @@ export function AuditRoom() {
   if (!game?.audit) return <p className="text-slate-500">The audit hasn't started.</p>;
   const audit = content.audits[game.audit.auditId]!;
   const auditor = content.auditors[audit.auditor]!;
+  const words = assessmentWords(audit);
   const a = game.audit;
   const req = currentRequest(game);
   const verdicts = new Map(a.answers.map((x) => [x.requestId, x.verdict]));
@@ -89,9 +91,11 @@ export function AuditRoom() {
           <AnswerPanel key={req.id} game={game} req={req} onAnswer={answerAudit} />
         ) : (
           <Card className="flex items-center justify-between px-6 py-4">
-            <p className="text-sm text-slate-600">The auditor has everything she needs.</p>
+            <p className="text-sm text-slate-600">
+              {auditor.name.split(' ')[0]} has everything they need.
+            </p>
             <Button variant="primary" onClick={finishAudit}>
-              Receive the opinion →
+              {words.receive}
             </Button>
           </Card>
         )}

@@ -1,9 +1,9 @@
 id: drill_orchard_review
-week: 7
+week: 4
 from: Orchard Retail Group — vendor risk
-title: Pre-audit review
+title: Questionnaire follow-up
 body: |
-  Ahead of the audit, we've run our standard vendor checks.
+  Thanks for the questionnaire. Before the review call, we've run our standard vendor checks.
 checks:
   - id: mfa_everyone
     label: MFA enforced for every user

@@ -1,5 +1,6 @@
 import {
   burn,
+  scenarioAssessmentWords,
   describeDifficulty,
   difficultyOf,
   hours,
@@ -73,7 +74,11 @@ export function TopBar() {
           </Button>
         ) : (
           <span className="text-sm text-slate-400">
-            {game.phase === 'audit' ? 'Audit fieldwork' : game.gameOver ? 'Game over' : 'Finished'}
+            {game.phase === 'audit'
+              ? scenarioAssessmentWords(content, game.scenarioId).name
+              : game.gameOver
+                ? 'Game over'
+                : 'Finished'}
           </span>
         )}
       </div>

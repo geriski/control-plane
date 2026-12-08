@@ -1,9 +1,12 @@
-id: orchard_audit
-name: Vendor security audit
-auditor: margaret
-period: { from_week: 1, to_week: 8 }
+# Level 2: a client's own review session. Joel asks once per control whether it ran in the
+# period, never expands his sample, and logs an honest "not yet" as a follow-up.
+id: orchard_review
+name: Orchard vendor review
+kind: review_session
+auditor: joel
+period: { from_week: 1, to_week: 6 }
 announce_week: 1
-fieldwork_week: 8
+fieldwork_week: 6
 tests:
   - control: access_review
     type: periodic_evidence
@@ -13,8 +16,8 @@ tests:
   - control: change_approval
     type: population_sample
     population: change_records
-    sample_size: 2
-    expand_on_exception: 1
+    sample_size: 1
+    expand_on_exception: 0
   - control: backup_restore_test
     type: periodic_evidence
     required_cadence: quarterly

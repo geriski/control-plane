@@ -1,0 +1,15 @@
+id: stillwater_checklist
+week: 1
+from: Rhona Gale — IT manager, Stillwater Leisure
+title: Our checklist for week 4
+body: |
+  Hi both, looking forward to working together. Our board asks me to go through four things with
+  every new supplier. Nothing formal:
+
+  1. Have you reviewed who can get into your systems?
+  2. Have you tested restoring your backups?
+  3. Is any bucket with our members' data open to the internet?
+  4. Do your admins use two-step sign-in?
+
+  If something isn't in place yet, just tell me and we'll agree a date. See you at the end of week 4!
+choices: []

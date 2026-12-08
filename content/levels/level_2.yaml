@@ -1,14 +1,17 @@
 id: level_2
 number: 2
 name: Secrets and logs
-summary: Queues, secrets and an edge network, the processes that look after them, and one surprise from the outside world.
-weeks: { min: 8, max: 10 }
+summary: Queues, secrets and an edge network, a leaver and an exposed database, the processes that look after them, and one surprise from the outside world.
+weeks: { min: 6, max: 10 }
 # Still reasoned, two hints a week.
 hints: { every_weeks: 1, per_week: 2, reasons: true, wrong_chance: 0 }
 unlocks:
   resources: [message_queue, secret_store, edge_network]
   processes: [key_rotation, asset_inventory_review, secret_rotation, leaver_offboarding, log_review]
   threats:
+    # The other two classic tabletop threats
+    - database_exploit
+    - leaver_access
     - admin_brute_force
     - zone_outage
     - leaked_db_password

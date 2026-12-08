@@ -465,6 +465,13 @@ export const AuditSchema = z
   .object({
     id,
     name: z.string(),
+    /**
+     * How the assessment is run. `type2` (the default) samples evidence across
+     * the whole period. `review_session` is a client's own, forgiving check: one
+     * request per control, no expanded samples, and an honest "not yet" is a
+     * follow-up rather than an exception.
+     */
+    kind: z.enum(['type2', 'review_session']).default('type2'),
     auditor: id,
     period: z
       .object({ from_week: z.number().int().positive(), to_week: z.number().int().positive() })

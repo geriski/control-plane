@@ -1,0 +1,40 @@
+# Level 1: the gentlest assessment in the game. Rhona, Stillwater's IT manager, asks one question
+# per control from her board's checklist. An honest "not yet" is a follow-up, never a failure.
+id: stillwater_review
+name: Stillwater kick-off review
+kind: review_session
+auditor: rhona
+period: { from_week: 1, to_week: 4 }
+announce_week: 1
+fieldwork_week: 4
+tests:
+  - control: access_review
+    type: periodic_evidence
+    required_cadence: monthly
+    sample_size: 1
+  - control: backup_restore_test
+    type: periodic_evidence
+    required_cadence: quarterly
+    sample_size: 1
+  - control: no_public_member_data
+    name: No public member data
+    type: config_inspection
+    description: no bucket holding member data is open to the internet
+    check:
+      for_each:
+        type: bucket
+        where: { path: $.classification, eq: customer_data }
+        require: { path: $.public_access, eq: false }
+    prevention: Make every bucket that holds member data private. Share files with signed links if someone outside needs one.
+    refs:
+      iso27001_2022: ["A.8.3"]
+      soc2: ["CC6.1"]
+  - control: mfa_for_admins
+    name: Two-step sign-in for admins
+    type: config_inspection
+    description: every admin account needs a second factor to sign in
+    check: { path: identity.mfa, in: [admins, everyone] }
+    prevention: Turn on MFA for administrators at least. It takes an afternoon of chasing people, and stops most account takeovers.
+    refs:
+      iso27001_2022: ["A.8.5"]
+      soc2: ["CC6.1"]

@@ -36,6 +36,50 @@ export const CREDIBILITY_MISLEADING = 25;
 export const LOW_CREDIBILITY = 50;
 export const ADVERSE_CREDIBILITY = 25;
 
+/** A client's own review session: forgiving, one request per control, no expansion. */
+export function isReviewSession(audit: Pick<Audit, 'kind'> | undefined): boolean {
+  return audit?.kind === 'review_session';
+}
+
+export interface AssessmentWords {
+  /** What the player calls the assessment: "Audit" or "Review session". */
+  name: string;
+  room: string;
+  receive: string;
+  opinion: Record<Opinion, { label: string; sub: string }>;
+}
+
+/** The words for a scenario's own assessment. */
+export function scenarioAssessmentWords(content: ContentPack, scenarioId: string): AssessmentWords {
+  const id = content.scenarios[scenarioId]?.audit;
+  return assessmentWords(id ? content.audits[id] : undefined);
+}
+
+/** Player-facing words for each kind of assessment. */
+export function assessmentWords(audit: Pick<Audit, 'kind'> | undefined): AssessmentWords {
+  if (isReviewSession(audit))
+    return {
+      name: 'Review session',
+      room: 'Review session',
+      receive: 'Hear their verdict →',
+      opinion: {
+        unqualified: { label: 'Happy client', sub: 'Nothing to chase' },
+        qualified: { label: 'Follow-ups agreed', sub: 'Some things to fix' },
+        adverse: { label: 'Concerned client', sub: 'Trust shaken' },
+      },
+    };
+  return {
+    name: 'Audit',
+    room: 'Audit room',
+    receive: 'Receive the opinion →',
+    opinion: {
+      unqualified: { label: 'Unqualified opinion', sub: 'Clean' },
+      qualified: { label: 'Qualified opinion', sub: 'Exceptions noted' },
+      adverse: { label: 'Adverse opinion', sub: 'Controls not effective' },
+    },
+  };
+}
+
 export function controlName(content: ContentPack, test: AuditTest): string {
   return test.name ?? content.processes[test.control]?.name ?? test.control.replace(/_/g, ' ');
 }
@@ -135,7 +179,18 @@ export function startAuditDraft(state: GameState, content: ContentPack, auditId:
   };
   audit.tests.forEach((test, i) => {
     if (!testIncluded(test, state)) return;
-    if (test.type === 'config_inspection') {
+    if (isReviewSession(audit) && test.type === 'periodic_evidence') {
+      // A client's review asks once whether the control ran at all in the period.
+      a.requests.push({
+        id: `R${i + 1}.1`,
+        testIndex: i,
+        kind: 'periodic',
+        control: test.control,
+        period: { from: audit.period.from_week, to: audit.period.to_week },
+        expansion: false,
+      });
+      a.sampled[i] = ['all'];
+    } else if (test.type === 'config_inspection') {
       a.requests.push(makeRequest(test, i, String(i), 1, false, audit));
       a.sampled[i] = [String(i)];
     } else {
@@ -247,7 +302,13 @@ function judge(
         };
   }
   if (evidenceIds === 'none' || evidenceIds.length === 0)
-    return { verdict: 'exception', reason: 'You told the auditor you had no evidence.' };
+    return isReviewSession(audit)
+      ? {
+          verdict: 'minor_exception',
+          reason: "You said honestly that it isn't running yet. They noted it as a follow-up.",
+          grade: 'missing',
+        }
+      : { verdict: 'exception', reason: 'You told the auditor you had no evidence.' };
   const records = evidenceIds.map((id) => state.evidence.find((e) => e.id === id));
   if (records.some((r) => !r))
     return { verdict: 'misleading', reason: 'You presented a record that does not exist.' };
@@ -344,7 +405,9 @@ export function answerAuditRequest(
     if (j.verdict === 'pass') reply = L.pass;
     else if (j.verdict === 'misleading')
       reply = template(L.misleading, { week: j.week ?? '?' }) + ' ' + L.exception;
-    else if (j.verdict === 'minor_exception') reply = L.disclosed ?? L.exception;
+    else if (j.verdict === 'minor_exception')
+      reply =
+        evidenceIds === 'none' ? (L.honest_none ?? L.exception) : (L.disclosed ?? L.exception);
     else reply = evidenceIds === 'none' ? (L.honest_none ?? L.exception) : L.exception;
     const answer: AuditAnswer = {
       requestId,
@@ -375,7 +438,13 @@ export function answerAuditRequest(
 
     // Sample expansion, inserted straight after this request.
     const test = audit.tests[req.testIndex]!;
-    if (j.verdict !== 'pass' && test.type !== 'config_inspection' && test.expand_on_exception > 0) {
+    const review = isReviewSession(audit);
+    if (
+      !review &&
+      j.verdict !== 'pass' &&
+      test.type !== 'config_inspection' &&
+      test.expand_on_exception > 0
+    ) {
       const more = drawMore(d, audit, a, req.testIndex, test.expand_on_exception, rng, true);
       if (more.length) {
         const at = a.requests.findIndex((r) => r.id === req.id) + 1;
@@ -384,7 +453,7 @@ export function answerAuditRequest(
       }
     }
     // Low credibility: every test with requests still to come gets one more sample.
-    if (a.credibility < LOW_CREDIBILITY && !a.lowCredibilityApplied) {
+    if (!review && a.credibility < LOW_CREDIBILITY && !a.lowCredibilityApplied) {
       a.lowCredibilityApplied = true;
       if (L.credibility_low) a.dialogue.push({ speaker: 'auditor', text: L.credibility_low });
       const answered = new Set(a.answers.map((x) => x.requestId));
@@ -424,12 +493,20 @@ export function auditOpinion(
     else major.add(name);
   }
   for (const m of major) minor.delete(m);
-  let opinion: Opinion =
-    major.size === 0
-      ? 'unqualified'
-      : major.size <= AUDIT_MAX_QUALIFIED[difficultyOf(state).auditor]
-        ? 'qualified'
-        : 'adverse';
+  const maxQualified = AUDIT_MAX_QUALIFIED[difficultyOf(state).auditor];
+  let opinion: Opinion;
+  if (isReviewSession(ctx.audit))
+    // A client's review: any open item is a follow-up. A real gap counts double, and enough
+    // of them together worry the client (4 points at Standard).
+    opinion =
+      major.size * 2 + minor.size >= maxQualified * 2 || a.credibility < ADVERSE_CREDIBILITY
+        ? 'adverse'
+        : major.size + minor.size > 0
+          ? 'qualified'
+          : 'unqualified';
+  else
+    opinion =
+      major.size === 0 ? 'unqualified' : major.size <= maxQualified ? 'qualified' : 'adverse';
   if (a.credibility < ADVERSE_CREDIBILITY) opinion = 'adverse';
   return {
     opinion,

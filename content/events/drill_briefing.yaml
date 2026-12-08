@@ -1,10 +1,12 @@
 id: drill_briefing
 week: 1
 from: Ama Mensah — operations director
-title: The audit is in eight weeks
+title: Orchard's review is in six weeks
 body: |
-  Orchard's auditor arrives at the end of **week 8** and will look at the whole period. They'll
-  check access reviews, change approval and backups, and inspect the console for public buckets.
+  Joel from Orchard runs their vendor review at the end of **week 6**. He'll ask whether access
+  reviews, change approval and backup restore tests have run, and look at the console for public
+  buckets.
 
-  Start the processes early. Evidence from week 7 doesn't cover week 2.
+  It's friendlier than an audit: one record per control is enough, and if something isn't running
+  yet, say so and agree a date. What he won't forgive is being shown the wrong thing.
 choices: []

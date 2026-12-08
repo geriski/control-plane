@@ -1,0 +1,24 @@
+id: kickoff_partner_link
+week: 2
+from: Sam Okoro — co-founder
+title: Quick favour for a partner
+body: |
+  Stillwater's new personal-training partner wants this month's member list so they can book
+  intro sessions. Easiest thing would be to make the **member-exports** bucket public for a week and
+  send them the link. Can you do that?
+choices:
+  - id: public
+    label: Make the bucket public for a week
+    effects:
+      update_fields:
+        - { type: bucket, where: { path: $.classification, eq: customer_data }, field: public_access, value: true, as_change: true }
+    result: Done. The link works, and so would anyone else's guess at it.
+  - id: signed_link
+    label: Send a private, expiring link instead
+    hours: 2
+    result: Two hours to set up a link that expires in seven days. The partner gets the list, and nobody else can.
+  - id: ask_rhona
+    label: Check with Rhona first
+    hours: 1
+    effects: { trust: { stillwater: 5 } }
+    result: Rhona thanks you for asking and says only booked-in members should be shared. The partner gets a shorter list, privately.

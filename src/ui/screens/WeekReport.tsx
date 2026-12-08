@@ -1,5 +1,5 @@
-import { money, type LogEntry } from '../../engine/index.ts';
-import { useGame } from '../../store/game.ts';
+import { money, scenarioAssessmentWords, type LogEntry } from '../../engine/index.ts';
+import { content, useGame } from '../../store/game.ts';
 import { Badge, Button, cx } from '../components.tsx';
 
 const GROUPS: { title: string; kinds: LogEntry['kind'][] }[] = [
@@ -85,7 +85,7 @@ export function WeekReportModal() {
             {game.phase === 'playing'
               ? `Start week ${game.week}`
               : game.phase === 'audit'
-                ? 'Go to the audit room'
+                ? `Go to the ${scenarioAssessmentWords(content, game.scenarioId).room.toLowerCase()}`
                 : 'See results'}
           </Button>
         </div>

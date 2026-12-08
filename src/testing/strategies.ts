@@ -58,10 +58,22 @@ const set = (
   value: string | number | boolean,
 ): ConfigChange => ({ kind: 'set', resourceId, field, value });
 
+/** Close every public bucket that holds customer data, whatever the scenario calls it. */
+const closeCustomerBuckets = (s: GameState): ConfigChange[] =>
+  Object.values(s.resources)
+    .filter(
+      (r) =>
+        r.type === 'bucket' &&
+        r.fields.classification === 'customer_data' &&
+        r.fields.public_access === true,
+    )
+    .map((r) => set(r.id, 'public_access', false));
+
 /** Fix the riskiest config in week 1, then everything else, ignoring processes. */
 export const fixEverythingAtOnce: Strategy = (s, content) => {
   s = answerInbox(s, content, { sales_export_feature: 'decline' });
   return queueAll(s, content, [
+    ...closeCustomerBuckets(s),
     set('customer-exports', 'public_access', false),
     set('identity', 'mfa', 'everyone'),
     set('network', 'admin_access', 'vpn'),
@@ -106,6 +118,7 @@ export const processesFirst: Strategy = (s, content) => {
       set('app-cluster', 'run_as', 'non_root'),
     ]);
   return queueAll(s, content, [
+    ...closeCustomerBuckets(s),
     set('customer-exports', 'public_access', false),
     set('identity', 'mfa', 'everyone'),
     set('identity', 'admin_users', 2),

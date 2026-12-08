@@ -1,19 +1,23 @@
 import { Fragment } from 'react';
-import { auditFindings, describeDifficulty, difficultyOf, money } from '../../engine/index.ts';
+import {
+  assessmentWords,
+  auditFindings,
+  describeDifficulty,
+  difficultyOf,
+  money,
+} from '../../engine/index.ts';
 import { content, useGame } from '../../store/game.ts';
 import { Badge, Button, Card, CardHeader, Empty, ScreenTitle } from '../components.tsx';
 import { FindingCard } from '../learning.tsx';
 
-const OPINION = {
-  unqualified: { label: 'Unqualified opinion', sub: 'Clean', tone: 'good' as const },
-  qualified: { label: 'Qualified opinion', sub: 'Exceptions noted', tone: 'warn' as const },
-  adverse: { label: 'Adverse opinion', sub: 'Controls not effective', tone: 'bad' as const },
-};
+const TONE = { unqualified: 'good', qualified: 'warn', adverse: 'bad' } as const;
 
 export function EndScreen() {
   const { game, start, openPostmortem } = useGame();
   if (!game) return null;
   const r = game.auditResult;
+  const scenarioAudit = content.scenarios[game.scenarioId]?.audit;
+  const words = assessmentWords(scenarioAudit ? content.audits[scenarioAudit] : undefined);
   const draws = (content.scenarios[game.scenarioId]?.draws ?? []).flatMap((d) => {
     const flags = game.draws?.[d.id];
     if (!flags) return [];
@@ -33,8 +37,8 @@ export function EndScreen() {
             </>
           ) : r ? (
             <>
-              <Badge tone={OPINION[r.opinion].tone}>{OPINION[r.opinion].sub}</Badge>
-              <p className="mt-3 text-2xl font-semibold">{OPINION[r.opinion].label}</p>
+              <Badge tone={TONE[r.opinion]}>{words.opinion[r.opinion].sub}</Badge>
+              <p className="mt-3 text-2xl font-semibold">{words.opinion[r.opinion].label}</p>
               <p className="mt-2 text-slate-700">{r.outcomeText}</p>
               <dl className="mt-4 space-y-1 text-sm">
                 <div>
@@ -50,7 +54,7 @@ export function EndScreen() {
               </dl>
             </>
           ) : (
-            <Empty>No audit result.</Empty>
+            <Empty>No {words.name.toLowerCase()} result.</Empty>
           )}
         </Card>
         <Card className="p-6">

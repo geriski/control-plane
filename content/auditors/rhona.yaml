@@ -1,0 +1,27 @@
+# A client's IT manager, not a professional auditor. Used for level 1 review sessions:
+# friendly, asks once per control, and treats an honest "not yet" as something to follow up.
+id: rhona
+name: Rhona Gale
+style: Stillwater Leisure's IT manager. Friendly, practical, wants to tick her list and get back to work.
+colour: "#0d9488"
+lines:
+  intro: "Hi! Thanks for making time. I've got a short list from our board, nothing scary. Shall we go through it?"
+  request_periodic: "First one: have you done a {control} at all since we started working together? Anything written down is fine."
+  request_sample: "Could you show me how {change} was signed off?"
+  request_inspection: "Can you share your screen for a second? I just want to see that {description}."
+  pass: "Lovely, that's a tick."
+  exception: "Ah. I'll have to put that down as something to sort out."
+  honest_none: "Fair enough, thanks for being straight with me. I'll put it down as a follow-up and check in next month."
+  disclosed: "Good that you spotted it. Let me know once it's fixed."
+  misleading: "Hmm, that doesn't look like what I asked for. It's from week {week}, or it's about something else."
+  expand: "Let me look at one more."
+  outro: "That's my list done. Give me a minute to write it up for the board."
+feedback:
+  periodic_strong: "You've done the {control} and written it down. That's all I need: it shows someone is actually looking."
+  periodic_weak: "You did the {control}, and it found something. That's fine, as long as someone fixes it. Let me know when they have."
+  periodic_missing: "No {control} yet. Not a disaster at this stage, but it needs to start. Once a month is plenty for a team your size."
+  sample_strong: "{change} was signed off properly. Good."
+  sample_missing: "{change} went in without anyone signing it off. Worth getting a second pair of eyes on changes like that."
+  inspection_strong: "I can see that {description}. Tick."
+  inspection_missing: "I can see it isn't true that {description}. That's the one my board will ask about, so please fix it soon."
+  misleading: "That wasn't what I asked for. I'm not trying to catch you out: if you haven't done something yet, just say so."
