@@ -235,3 +235,16 @@ true` (pass or fail text shown in the message, no effects, no post-mortem); audi
     the engine tests. Concept cards can now target audit kinds (`triggers.audit: [type2]`); new cards
     explain certification audits and the statement of applicability. Hints that only hold for
     audits over a period (`wrong_access_reviews_late`, `wrong_nearest_record`) start at level 7.
+52. **Several clients at once (level 5 up).** Scenario clients can list contract `obligations`
+    (a predicate, a start week and a weekly trust cost, default −3), checked at the end of every
+    week while the client is signed and shown on the Documents screen. In a scenario with more than
+    one client, an incident whose threat costs `main` trust hits the signed clients whose resources
+    were involved, and every other signed client loses a third as much; a client at or below 15
+    trust gives notice (revenue stops, `flags.left_<id>`), and the run ends early only when every
+    client has left or cash runs out. Single-client scenarios keep the old rules. A client's
+    mid-run review is a `checks` event (Hollin's governance review), not a second audit.
+53. **Level 5: Second client.** Brightloop with Kestrel Freight and Hollin Health (12 weeks).
+    Hollin's contract wants UK-only patient data from week 3, 35-day backups from week 4 and no
+    other customer able to see its data; Kestrel's sales ask in week 3 for access to the shared
+    reporting database is the conflict. The audit is a second ISO-style surveillance audit that
+    adds the contract obligations review and a client-separation inspection.

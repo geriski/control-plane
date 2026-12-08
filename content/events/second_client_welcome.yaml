@@ -1,0 +1,16 @@
+id: second_client_welcome
+week: 1
+from: Priya Shah — CTO
+title: Two clients, two contracts
+body: |
+  Big news: **Hollin Health** signed. Fourteen clinics booking appointments through us, £9,000 a
+  month. Kestrel is still our biggest client, but we're not a one-customer company any more.
+
+  That means two contracts to keep. Hollin's is under **Documents**, next to Kestrel's. Their patient
+  data has to move to the UK by week 3, and they want 35 days of backups by week 4. Every week we
+  break a promise in either contract costs us that client's trust, and a client who loses enough
+  will give notice. If something leaks, the client whose data it was takes it hardest.
+
+  Margaret's next surveillance audit is at the end of **week 12**, and the certificate now covers
+  Hollin's data too.
+choices: []

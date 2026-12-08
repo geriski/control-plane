@@ -3,6 +3,7 @@
  * Exposure changes are logged (kind 'exposure', never shown during play) so
  * post-mortems can say how long the door was open.
  */
+import { incidentTrust } from './clients.ts';
 import type { ContentPack, Threat } from '../content/schemas.ts';
 import { applyEffects } from './effects.ts';
 import { evaluate, implicatedResources } from './predicates.ts';
@@ -93,7 +94,8 @@ function fireThreat(
   const cumulative = 1 - Math.pow(1 - odds.chance, weeksExposed);
   const consequence: string[] = [];
   if (threat.consequences.cash) consequence.push(`${money(threat.consequences.cash)} in costs`);
-  for (const [cid, d] of Object.entries(threat.consequences.trust ?? {}))
+  const trust = incidentTrust(state, content, threat.consequences.trust, culprits);
+  for (const [cid, d] of Object.entries(trust ?? {}))
     consequence.push(
       `${(cid === 'main' ? Object.values(state.clients).find((c) => c.main) : state.clients[cid])?.name ?? cid} trust ${d}`,
     );
@@ -128,7 +130,7 @@ function fireThreat(
     { threatId: threat.id, postmortemId: pm.id, chance: odds.chance },
     true,
   );
-  applyEffects(state, content, threat.consequences, threat.name);
+  applyEffects(state, content, { ...threat.consequences, trust }, threat.name);
 }
 
 /** Weeks this threat has been exposed so far, read from exposure log entries. */

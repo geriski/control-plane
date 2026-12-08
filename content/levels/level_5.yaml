@@ -1,0 +1,14 @@
+# Level 5: more than one client at once. Each client has its own data, trust, revenue and contract
+# obligations, and their asks can conflict. A client whose trust falls too low gives notice and the
+# run goes on without their revenue.
+id: level_5
+number: 5
+name: Two clients
+summary: A second client with its own contract and data. Obligations checked every week, incidents hit the client whose data it was, and a client can leave mid-run.
+weeks: { min: 12, max: 14 }
+# Sparse, unexplained advice, and sometimes wrong.
+hints: { every_weeks: 2, per_week: 1, reasons: false, wrong_chance: 0.35 }
+unlocks:
+  resources: []
+  processes: []
+  threats: []

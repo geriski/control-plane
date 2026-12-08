@@ -1,5 +1,6 @@
+import { obligationStatus } from '../../engine/index.ts';
 import { content, useGame } from '../../store/game.ts';
-import { Card, Empty, Markdown, ScreenTitle, cx } from '../components.tsx';
+import { Badge, Card, Empty, Markdown, ScreenTitle, cx } from '../components.tsx';
 
 export function DocumentsScreen() {
   const { game, selectedDoc, openDoc } = useGame();
@@ -12,6 +13,7 @@ export function DocumentsScreen() {
         title="Documents"
         subtitle="Requirement documents. Not everything in here will arrive as a task."
       />
+      <Obligations />
       {docs.length === 0 ? (
         <Empty>No documents in this scenario.</Empty>
       ) : (
@@ -42,5 +44,32 @@ export function DocumentsScreen() {
         </div>
       )}
     </div>
+  );
+}
+
+/** Each client's contract obligations and whether they hold right now. */
+function Obligations() {
+  const { game } = useGame();
+  if (!game) return null;
+  const list = obligationStatus(game, content);
+  if (!list.length) return null;
+  return (
+    <Card className="mb-6 px-6 py-4">
+      <h2 className="font-semibold">Contract obligations</h2>
+      <p className="mt-1 text-sm text-slate-600">
+        Checked at the end of every week. Each week one is broken costs that client trust.
+      </p>
+      <ul className="mt-3 space-y-1 text-sm">
+        {list.map((o) => (
+          <li key={`${o.clientId}.${o.id}`} className="flex items-center gap-3">
+            <Badge tone={!o.active ? 'neutral' : o.holds ? 'good' : 'bad'}>
+              {!o.active ? 'Not yet checked' : o.holds ? 'Kept' : 'Broken'}
+            </Badge>
+            <span className="text-slate-500">{o.client}</span>
+            <span>{o.label}</span>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }

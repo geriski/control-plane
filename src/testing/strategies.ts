@@ -12,6 +12,7 @@ import {
   currentRequest,
   endWeek,
   finishAudit,
+  isMultiClient,
   newGame,
   scenarioIsoAudit,
   setApplicability,
@@ -71,11 +72,31 @@ const closeCustomerBuckets = (s: GameState): ConfigChange[] =>
     )
     .map((r) => set(r.id, 'public_access', false));
 
+/**
+ * Encrypt every data store and keep at least a week of database backups. For
+ * Hollin Health (level 5), also meet its contract: UK-only data and 35 days of backups.
+ */
+const secureDataStores = (s: GameState): ConfigChange[] =>
+  Object.values(s.resources).flatMap((r) => {
+    if (!['bucket', 'database', 'message_queue'].includes(r.type)) return [];
+    const out: ConfigChange[] = [];
+    if (r.fields.encryption === 'none') out.push(set(r.id, 'encryption', 'provider'));
+    if (r.type === 'database' && r.fields.backup_retention === '0')
+      out.push(set(r.id, 'backup_retention', '7'));
+    if (r.client === 'hollin') {
+      if (r.fields.region !== 'uk-south') out.push(set(r.id, 'region', 'uk-south'));
+      if (r.type === 'database' && r.fields.backup_retention !== '35')
+        out.push(set(r.id, 'backup_retention', '35'));
+    }
+    return out;
+  });
+
 /** Fix the riskiest config in week 1, then everything else, ignoring processes. */
 export const fixEverythingAtOnce: Strategy = (s, content) => {
   s = answerInbox(s, content, { sales_export_feature: 'decline' });
   return queueAll(s, content, [
     ...closeCustomerBuckets(s),
+    ...secureDataStores(s),
     set('customer-exports', 'public_access', false),
     set('identity', 'mfa', 'everyone'),
     set('network', 'admin_access', 'vpn'),
@@ -106,7 +127,10 @@ const DECOY_CONTROLS = [
 ];
 
 export const processesFirst: Strategy = (s, content) => {
-  s = answerInbox(s, content, { sales_export_feature: 'decline' });
+  s = answerInbox(s, content, {
+    sales_export_feature: 'decline',
+    kestrel_reporting_access: 'separate',
+  });
   if (s.week === 1) {
     s = tryApply(s, setProcessCadence(s, content, 'change_approval', 'per_change'));
     s = tryApply(s, setProcessCadence(s, content, 'access_review', 'monthly'));
@@ -117,6 +141,15 @@ export const processesFirst: Strategy = (s, content) => {
     for (const c of DECOY_CONTROLS) s = tryApply(s, setApplicability(s, content, c, false));
     if (scenarioIsoAudit(content, s.scenarioId)?.tests.some((t) => t.control === 'supplier_review'))
       s = tryApply(s, setProcessCadence(s, content, 'supplier_review', 'quarterly'));
+    if (
+      scenarioIsoAudit(content, s.scenarioId)?.tests.some(
+        (t) => t.control === 'contract_obligations_review',
+      )
+    )
+      s = tryApply(s, setProcessCadence(s, content, 'contract_obligations_review', 'monthly'));
+    // With two clients' data to protect, re-test restores monthly so a fixed backup gap shows.
+    if (isMultiClient(content, s.scenarioId))
+      s = tryApply(s, setProcessCadence(s, content, 'backup_restore_test', 'monthly'));
     if (scenarioIsoAudit(content, s.scenarioId)?.tests.some((t) => t.control === 'log_review'))
       s = tryApply(s, setProcessCadence(s, content, 'log_review', 'monthly'));
     if (s.resources['app-cluster'])
@@ -134,6 +167,7 @@ export const processesFirst: Strategy = (s, content) => {
     ]);
   return queueAll(s, content, [
     ...closeCustomerBuckets(s),
+    ...secureDataStores(s),
     set('customer-exports', 'public_access', false),
     set('identity', 'mfa', 'everyone'),
     set('identity', 'admin_users', 2),

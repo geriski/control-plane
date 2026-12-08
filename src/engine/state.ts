@@ -156,6 +156,8 @@ export type LogKind =
   | 'task_missed'
   | 'effects'
   | 'audit'
+  | 'obligation'
+  | 'client_left'
   | 'game_over';
 
 export interface LogEntry {

@@ -6,7 +6,10 @@ const GROUPS: { title: string; kinds: LogEntry['kind'][] }[] = [
   { title: 'Changes applied', kinds: ['change', 'change_failed'] },
   { title: 'Processes', kinds: ['process_run', 'process_skipped', 'field_decay'] },
   { title: 'Incidents', kinds: ['incident'] },
-  { title: 'Clients and tasks', kinds: ['task_done', 'task_missed', 'check', 'effects'] },
+  {
+    title: 'Clients and tasks',
+    kinds: ['task_done', 'task_missed', 'check', 'effects', 'obligation', 'client_left'],
+  },
   { title: 'Money', kinds: ['money'] },
   { title: 'New this week', kinds: ['event', 'game_over', 'audit'] },
 ];

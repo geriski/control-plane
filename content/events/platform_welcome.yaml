@@ -6,9 +6,9 @@ body: |
   Welcome back. Kestrel signed, we grew, and the app moved onto a **Nimbus Fleet** cluster last
   autumn. Nadia built the nodes by hand over a weekend, which you may notice is a pattern here.
 
-  Kestrel's renewal depends on another audit at the end of **week 12**, and this time Margaret will
-  look at the servers too: whether they stay on a hardened baseline, not just whether they were
-  hardened once.
+  Kestrel's renewal depends on keeping our certificate. Margaret's surveillance audit is at the end
+  of **week 12**, and this time she will look at the servers too: whether they are on a hardened
+  baseline on the day, not just whether they were hardened once.
 
   Our application stack is under **Console → Application stack**. Every setting on the cluster is a
   trade-off between engineer hours, money every month and risk. Pick deliberately.

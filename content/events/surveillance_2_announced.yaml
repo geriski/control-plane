@@ -1,0 +1,13 @@
+id: surveillance_2_announced
+week: 2
+from: Margaret Vance — Halden & Rowe
+title: Surveillance audit scope
+body: |
+  Good morning. Your certificate's scope now includes Hollin Health, so this year's surveillance audit
+  at the end of **week 12** adds two things to the usual list (access reviews, change approval,
+  patching, restore tests, encryption and MFA):
+
+  - your **contract obligations review**: I'll want to see a recent one, now that you have two
+    contracts to keep;
+  - **client data separation**: I'll check that no client can see another client's data.
+choices: []

@@ -1,0 +1,27 @@
+id: kestrel_reporting_access
+week: 3
+from: Tom Achebe — sales
+title: Kestrel want into the reporting database
+body: |
+  Kestrel's analysts want direct read access to **reporting-db** so they can build their own
+  dashboards. They've hinted it would make the renewal conversation a lot easier.
+
+  Small snag: reporting-db holds Hollin's appointment data too. But it's read-only, so that's fine,
+  right?
+choices:
+  - id: grant
+    label: Give Kestrel read access to reporting-db
+    hours: 1
+    effects: { flags: { hollin_data_shared: true }, trust: { kestrel: 8 } }
+    result: >
+      Kestrel are delighted. Their analysts can now also query every Hollin clinic's appointments,
+      which Hollin's contract says no other customer may see, by any means.
+  - id: separate
+    label: Build Kestrel their own reporting view first
+    hours: 10
+    effects: { trust: { kestrel: 4 } }
+    result: Ten hours to give Kestrel a view with only their own data in it. Slower, but nobody sees anything they shouldn't.
+  - id: decline
+    label: Say no for now
+    effects: { trust: { kestrel: -8 } }
+    result: Tom passes it on. Kestrel are not pleased, and say so.

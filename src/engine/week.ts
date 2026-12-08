@@ -15,6 +15,7 @@
 import { produce } from 'immer';
 import type { ContentPack } from '../content/schemas.ts';
 import { startAuditDraft } from './audit.ts';
+import { checkObligations, clientsLeave, isMultiClient } from './clients.ts';
 import { applyChange, defaultFields } from './changes.ts';
 import { unlockConcepts } from './concepts.ts';
 import { cloudBill, monthlyRevenue } from './costs.ts';
@@ -262,10 +263,16 @@ function chargeWeek(state: GameState, content: ContentPack): void {
   );
 }
 
-function checkGameOver(state: GameState): void {
+function checkGameOver(state: GameState, content: ContentPack): void {
   if (state.cash < 0) state.gameOver = { reason: 'You ran out of cash.' };
-  const main = Object.values(state.clients).find((c) => c.main);
-  if (main && main.trust <= 0) state.gameOver = { reason: `${main.name} lost all trust in you.` };
+  if (isMultiClient(content, state.scenarioId)) {
+    // Clients give notice one by one (clientsLeave); the run ends only when none are left.
+    if (!state.gameOver && Object.values(state.clients).every((c) => !c.signed))
+      state.gameOver = { reason: 'Every client has left.' };
+  } else {
+    const main = Object.values(state.clients).find((c) => c.main);
+    if (main && main.trust <= 0) state.gameOver = { reason: `${main.name} lost all trust in you.` };
+  }
   if (state.gameOver) {
     state.phase = 'ended';
     log(state, 'game_over', `Game over: ${state.gameOver.reason}`, undefined, true);
@@ -297,8 +304,10 @@ export function endWeek(
     applyDecay(d, content);
     chargeWeek(d, content);
     rollThreats(d, content, rng);
+    checkObligations(d, content);
     checkTasks(d, content);
-    checkGameOver(d);
+    clientsLeave(d, content);
+    checkGameOver(d, content);
     d.rngState = rng.state;
     if (d.phase !== 'playing') return;
     const audit = scenario.audit ? content.audits[scenario.audit] : undefined;

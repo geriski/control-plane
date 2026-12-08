@@ -680,6 +680,24 @@ export const ScenarioSchema = z
             main: z.boolean().default(false),
             signed: z.boolean().default(false),
             revenue_monthly: z.number().min(0).default(0),
+            /**
+             * Contract obligations, checked at the end of every week while the client is
+             * signed. Each week one is broken costs that client `trust_per_week`.
+             */
+            obligations: z
+              .array(
+                z
+                  .object({
+                    id,
+                    label: z.string(),
+                    holds_when: PredicateSchema,
+                    from_week: z.number().int().positive().default(1),
+                    trust_per_week: z.number().max(0).default(-3),
+                    why: z.string().optional(),
+                  })
+                  .strict(),
+              )
+              .default([]),
           })
           .strict(),
       )

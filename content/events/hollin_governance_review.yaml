@@ -1,0 +1,36 @@
+id: hollin_governance_review
+week: 6
+from: Hollin Health — information governance
+title: Our mid-contract review
+body: |
+  As set out in clause 5 of our schedule, we've reviewed your environment. Our findings are below.
+checks:
+  - id: uk_only
+    label: Patient data held only in the UK (clause 2.1)
+    passes_when:
+      for_each:
+        type: [bucket, database]
+        where: { path: $.client, eq: hollin }
+        require: { path: $.region, eq: uk-south }
+    on_fail: { trust: { hollin: -10 } }
+    fail_text: Hollin's patient data was still outside the UK, three weeks after the contract said it had to move.
+    prevention: Turn each "from week N" clause into a dated task, and check it off in the console before the date.
+    refs:
+      iso27001_2022: ["A.5.34"] # TODO verify
+  - id: separation
+    label: No other customer can see patient data (clause 3.1)
+    passes_when: { path: flags.hollin_data_shared, ne: true }
+    on_fail: { trust: { hollin: -20 } }
+    fail_text: Another customer's analysts could query Hollin's patient appointments through the shared reporting database.
+    prevention: When two clients share a tool, assume each can see the other's data until you have proved otherwise.
+    refs:
+      iso27001_2022: ["A.8.3"] # TODO verify
+  - id: mfa_everyone
+    label: MFA for everyone who can reach patient data
+    passes_when: { path: identity.mfa, eq: everyone }
+    on_fail: { trust: { hollin: -5 } }
+    fail_text: Hollin expect every account that can reach patient data to use a second factor, not only administrators.
+    prevention: Enforce MFA for everyone, not only admins.
+    refs:
+      iso27001_2022: ["A.8.5"]
+choices: []
