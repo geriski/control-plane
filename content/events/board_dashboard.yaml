@@ -1,0 +1,37 @@
+id: board_dashboard
+when:
+  all:
+    - { path: flags.pitch_board_dashboard, eq: true }
+    - { path: week, eq: 3 }
+from: Helen Ashdown — CEO
+title: Proper metrics for the board
+body: |
+  The board meets in week 6 and I'm tired of screenshots of spreadsheets. **Nimbus Granary** looks
+  like the real thing: copy the database across every night and I get live dashboards I can share
+  with a link.
+
+  One of our investors has hinted at a small top-up if we look like a grown-up company. Can we have it
+  by week 6?
+choices:
+  - id: build
+    label: Build it
+    result: "Helen: \"Brilliant. Grown-up company.\""
+    creates_task:
+      id: board_dashboard
+      title: Board dashboard on Nimbus Granary
+      description: A running data warehouse by the end of week 6.
+      deadline_week: 6
+      done_when:
+        for_each: { type: data_warehouse, require_any: { path: $.state, eq: running } }
+      on_done: { cash: 3000 }
+      prevention: >
+        A nightly copy of the database is a second home for customer data, with the same residency,
+        encryption and access duties. Count those before the licence fee.
+  - id: spreadsheet
+    label: Offer a monthly export to a spreadsheet instead
+    hours: 2
+    result: Helen isn't thrilled but agrees. The board gets a tidy spreadsheet.
+  - id: push_back
+    label: "Push back: after the audit"
+    effects: { flags: { ceo_annoyed: true } }
+    result: "Helen: \"Fine. But I'm holding you to it.\""

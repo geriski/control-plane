@@ -1,0 +1,38 @@
+id: ai_reply_pitch
+when:
+  all:
+    - { path: flags.pitch_ai_reply, eq: true }
+    - { path: week, eq: 5 }
+from: Tom Achebe — sales
+title: Let the robots answer the easy emails
+body: |
+  Support emails are eating my week. **Nimbus Muse** can draft replies from the customer's message and
+  our help pages. Light tier is only £300 a month.
+
+  If it's live by week 7 I can take over most first-line support and give you engineers your hours
+  back.
+choices:
+  - id: setup
+    label: Set it up
+    result: "Tom: \"Legend.\""
+    creates_task:
+      id: muse_support
+      title: Nimbus Muse for support replies
+      description: A running managed AI resource by the end of week 7.
+      deadline_week: 7
+      done_when:
+        for_each: { type: managed_ai, require_any: { path: $.state, eq: running } }
+      on_done: { capacity: 2 }
+      prevention: >
+        A managed AI service that reads customer messages is a new sub-processor. Check contracts and the
+        data-sharing default before switching it on.
+  - id: check_contract
+    label: Check the Kestrel contract first
+    hours: 1
+    effects: { trust: { kestrel: 2 } }
+    result: >
+      Schedule 2 section 9.1 says Kestrel must get 30 days' notice of any new sub-processor. You tell Tom
+      it'll have to wait until after the audit.
+  - id: not_now
+    label: Not now
+    result: Tom sighs and goes back to his inbox.

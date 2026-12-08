@@ -14,6 +14,7 @@ import {
   ScenarioSchema,
   ThreatSchema,
   type ContentPack,
+  type Effects,
   type Predicate,
 } from './schemas.ts';
 
@@ -114,8 +115,22 @@ export function crossCheck(pack: ContentPack): string[] {
     }
   };
 
+  const checkEffects = (file: string, field: string, effects: Effects | undefined) => {
+    for (const u of effects?.update_fields ?? []) {
+      for (const t of [u.type].flat()) {
+        const type = pack.resources[t];
+        if (!type) err(file, field, `unknown resource type "${t}"`);
+        else if (!type.fields.some((x) => x.id === u.field))
+          err(file, field, `type "${t}" has no field "${u.field}"`);
+      }
+      checkTypes(file, field, u.where);
+    }
+  };
+
   for (const r of Object.values(pack.resources)) {
     for (const f of r.fields) {
+      for (const d of [f.decays ?? []].flat())
+        checkTypes(`resources/${r.id}.yaml`, `fields.${f.id}.decays`, d.when);
       for (const o of f.options ?? []) {
         if (o.adds_process && !pack.processes[o.adds_process])
           err(`resources/${r.id}.yaml`, `fields.${f.id}`, `unknown process "${o.adds_process}"`);
@@ -133,19 +148,27 @@ export function crossCheck(pack: ContentPack): string[] {
   }
   for (const t of Object.values(pack.threats)) {
     checkTypes(`threats/${t.id}.yaml`, 'exposed_when', t.exposed_when);
+    checkEffects(`threats/${t.id}.yaml`, 'consequences', t.consequences);
     t.modifiers.forEach((m, i) => checkTypes(`threats/${t.id}.yaml`, `modifiers.${i}.when`, m.when));
   }
   for (const e of Object.values(pack.events)) {
     checkTypes(`events/${e.id}.yaml`, 'when', e.when);
+    checkEffects(`events/${e.id}.yaml`, 'on_arrive', e.on_arrive);
     for (const c of e.choices) {
+      checkEffects(`events/${e.id}.yaml`, `choices.${c.id}.effects`, c.effects);
       if (c.creates_task && 'done_when' in c.creates_task)
         checkTypes(`events/${e.id}.yaml`, `choices.${c.id}.creates_task`, c.creates_task.done_when);
     }
-    for (const c of e.checks ?? []) checkTypes(`events/${e.id}.yaml`, `checks.${c.id}`, c.passes_when);
+    for (const c of e.checks ?? []) {
+      checkTypes(`events/${e.id}.yaml`, `checks.${c.id}`, c.passes_when);
+      checkTypes(`events/${e.id}.yaml`, `checks.${c.id}.applies_when`, c.applies_when);
+      checkEffects(`events/${e.id}.yaml`, `checks.${c.id}.on_fail`, c.on_fail);
+    }
   }
   for (const a of Object.values(pack.audits)) {
     if (!pack.auditors[a.auditor]) err(`audits/${a.id}.yaml`, 'auditor', `unknown auditor "${a.auditor}"`);
     a.tests.forEach((t, i) => {
+      checkTypes(`audits/${a.id}.yaml`, `tests.${i}.include_when`, t.include_when);
       if (t.type === 'config_inspection') checkTypes(`audits/${a.id}.yaml`, `tests.${i}.check`, t.check);
       else if (t.type === 'periodic_evidence' && !pack.processes[t.control])
         err(`audits/${a.id}.yaml`, `tests.${i}.control`, `unknown process "${t.control}"`);
@@ -173,6 +196,11 @@ export function crossCheck(pack: ContentPack): string[] {
       if (t.kind === 'account' && s.resources.filter((r) => r.type === t.id).length > 1)
         err(file, 'resources', `account type "${t.id}" can only have one instance`);
     }
+    for (const t of s.catalogue ?? [])
+      if (!pack.resources[t]) err(file, 'catalogue', `unknown resource type "${t}"`);
+    s.draws.forEach((d, i) => {
+      for (const o of d.options) checkEffects(file, `draws.${i}.${o.flag}`, o.effects);
+    });
     for (const p of Object.keys(s.processes))
       if (!pack.processes[p]) err(file, `processes.${p}`, `unknown process "${p}"`);
     for (const e of s.events) if (!pack.events[e]) err(file, 'events', `unknown event "${e}"`);

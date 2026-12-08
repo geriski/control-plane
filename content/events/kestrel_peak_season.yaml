@@ -1,0 +1,20 @@
+id: kestrel_peak_season
+when:
+  any:
+    - all: [{ path: flags.busy_w5, eq: true }, { path: week, eq: 5 }]
+    - all: [{ path: flags.busy_w8, eq: true }, { path: week, eq: 8 }]
+    - all: [{ path: flags.busy_w10, eq: true }, { path: week, eq: 10 }]
+from: Kestrel Freight — operations
+title: Peak season starts this week
+body: |
+  Heads up: our peak season starts this week and runs for about **two weeks**. Expect roughly three
+  times the usual booking traffic. Last year a supplier fell over on day one; we'd rather that wasn't
+  you.
+on_arrive: { flags: { busy_period: true } }
+choices:
+  - id: scale_up
+    label: Thank them, and size the cluster for the peak
+    result: Kestrel's ops manager sends a thumbs-up. Node count and scaling are in the Console.
+  - id: shrug
+    label: "Reply: \"We'll be fine\""
+    result: Noted.

@@ -7,10 +7,16 @@ exposed_when:
     require_any:
       all:
         - { path: $.public_access, eq: true }
-        - { path: $.classification, eq: customer_data }
+        # Relabelling a client's bucket "internal" doesn't make its contents any less customer data.
+        - any:
+            - { path: $.classification, eq: customer_data }
+            - { path: $.client, ne: null }
 weekly_chance: 0.12
 modifiers:
   - { when: { path: settings.config_scanning, eq: true }, multiply: 0.2, label: "Config scanning flagged the public bucket" }
+  - when: { evidence_within: { process: config_baseline_review, weeks: 4 } }
+    multiply: 0.5
+    label: "The monthly configuration review caught the public bucket"
 consequences: { cash: -15000, trust: { main: -20 } }
 postmortem:
   summary: >

@@ -29,4 +29,52 @@ checks:
       iso27001_2022: ["A.8.15"]
       soc2: ["CC7.2"]
       cis: ["8.10"]
+  - id: subprocessors
+    label: No undisclosed sub-processors for Kestrel data (schedule 2, 9.1)
+    passes_when:
+      for_each: { type: managed_ai, require: { path: $.state, ne: running } }
+    on_fail: { trust: { kestrel: -15 } }
+    fail_text: >
+      Customer emails, including Kestrel's, were being sent to a model provider Kestrel had never been
+      told about. The contract asked for 30 days' notice of any new sub-processor.
+    prevention: >
+      Keep a list of who processes client data on your behalf, and check it against contracts before
+      adding a service.
+    refs:
+      iso27001_2022: ["A.5.19", "A.5.20"] # TODO verify
+      soc2: ["CC9.2"] # TODO verify
+  - id: training
+    label: Staff security training in the last 12 weeks (Kestrel supplier standard)
+    applies_when: { path: flags.kestrel_strict, eq: true }
+    passes_when: { evidence_within: { process: security_awareness_training, weeks: 12 } }
+    on_fail: { trust: { kestrel: -10 } }
+    fail_text: >
+      Kestrel's security team holds suppliers to its own standard, which asks for security training for
+      every member of staff each quarter. Nobody had done any.
+    prevention: Ask a strict client for its supplier standard early, not just the contract.
+    refs:
+      iso27001_2022: ["A.6.3"] # TODO verify
+  - id: assurances
+    label: Earlier assurances matched reality
+    applies_when: { path: flags.kestrel_assured, eq: true }
+    passes_when:
+      all:
+        - { path: network.db_exposure, eq: private }
+        - for_each: { type: database, require: { path: $.backup_retention, in: ["7", "35"] } }
+        - evidence_within: { process: backup_restore_test, weeks: 8, outcome: pass }
+    on_fail: { trust: { kestrel: -10 } }
+    fail_text: You told Kestrel all three ransomware controls were in place. They weren't, and still aren't.
+    prevention: Answer security questionnaires from the evidence you have, not the evidence you plan to have.
+    refs:
+      iso27001_2022: ["A.8.13", "A.5.7"] # TODO verify
+  - id: named_admins
+    label: Every admin has a named account (schedule 2, 3.4)
+    applies_when: { path: flags.shared_admin_login, eq: true }
+    passes_when: { path: flags.shared_admin_login, ne: true }
+    on_fail: { trust: { kestrel: -8 } }
+    fail_text: A contractor was working through a shared admin login, so no log could show who did what.
+    prevention: Give every person their own account, however temporary. A shared login is an audit finding.
+    refs:
+      iso27001_2022: ["A.5.16"] # TODO verify
+      soc2: ["CC6.2"] # TODO verify
 choices: []

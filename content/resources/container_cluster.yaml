@@ -1,0 +1,155 @@
+id: container_cluster
+name: Nimbus Fleet (container cluster)
+description: >
+  Runs the application's containers on a pool of nodes. How it scales, how its servers are built and
+  what its containers may do are all settings.
+base_monthly: 70
+create_hours: 12
+fields:
+  - id: region
+    label: Region
+    type: enum
+    change_hours: 24
+    default: us-east
+    options:
+      - { value: uk-south, label: "UK South", cost_add: 14 }
+      - { value: eu-west, label: "EU West", cost_add: 7 }
+      - { value: us-east, label: "US East", cost_add: 0 }
+  - id: classification
+    label: Data classification
+    type: enum
+    description: What kind of data this holds. Customer data brings residency and encryption duties.
+    change_hours: 0.25
+    default: customer_data
+    options:
+      - { value: public, label: "Public" }
+      - { value: internal, label: "Internal" }
+      - { value: customer_data, label: "Customer data" }
+    refs:
+      iso27001_2022: ["A.5.12", "A.5.13"]
+  - id: owner
+    label: Owner
+    type: enum
+    description: Who asked for this and answers for it. The asset inventory review looks for unowned resources.
+    change_hours: 0.25
+    default: unassigned
+    options:
+      - { value: unassigned, label: "Unassigned" }
+      - { value: engineering, label: "Engineering" }
+      - { value: sales, label: "Sales" }
+      - { value: marketing, label: "Marketing" }
+      - { value: ceo, label: "CEO" }
+    refs:
+      iso27001_2022: ["A.5.9"] # TODO verify
+  - id: state
+    label: State
+    type: enum
+    description: Stopped keeps the data (and keeps it in audit scope) but cuts the base cost by about 90%.
+    change_hours: 1
+    default: running
+    options:
+      - { value: running, label: "Running" }
+      - { value: stopped, label: "Stopped", cost_add: -63 }
+  - id: nodes
+    label: Nodes
+    type: enum
+    change_hours: 2
+    default: 3_small
+    options:
+      - { value: 2_small, label: "2 small", cost_add: 360 }
+      - { value: 3_small, label: "3 small", cost_add: 540 }
+      - { value: 3_medium, label: "3 medium", cost_add: 1080 }
+      - { value: 6_medium, label: "6 medium", cost_add: 2160 }
+  - id: zones
+    label: Zones
+    type: enum
+    change_hours: 4
+    default: single
+    options:
+      - { value: single, label: "Single zone" }
+      - { value: multi, label: "Multi-zone" }
+  - id: scaling
+    label: Scaling
+    type: enum
+    description: Tide is built in. Ballast is a third-party autoscaler (£250/month licence, partly offset by packing nodes tighter) that wants broad permissions.
+    change_hours: 6
+    default: manual
+    options:
+      - { value: manual, label: "Manual" }
+      - { value: tide, label: "Nimbus Tide (built-in autoscaler)" }
+      - { value: ballast, label: "Ballast (third-party autoscaler)", cost_add: 100 }
+  - id: ballast_permissions
+    label: Ballast permissions
+    type: enum
+    change_hours: 3
+    default: cluster_admin
+    options:
+      - { value: cluster_admin, label: "Cluster admin" }
+      - { value: scoped, label: "Scoped" }
+  - id: resource_requests
+    label: Resource requests
+    type: enum
+    description: Tuning what each container asks for lets the nodes be packed tighter.
+    change_hours: 6
+    default: unset
+    options:
+      - { value: unset, label: "Unset" }
+      - { value: tuned, label: "Tuned", cost_add: -150 }
+  - id: run_as
+    label: Containers run as
+    type: enum
+    change_hours: 4
+    default: root
+    options:
+      - { value: root, label: "Root" }
+      - { value: non_root, label: "Non-root" }
+  - id: image_source
+    label: Image source
+    type: enum
+    change_hours: 2
+    default: public
+    options:
+      - { value: public, label: "Public registry" }
+      - { value: private, label: "Private registry", cost_add: 30 }
+  - id: server_build
+    label: Server build
+    type: enum
+    description: How nodes get their baseline. Each method has its own hardening process.
+    change_hours: 6
+    default: hand_built
+    options:
+      - { value: hand_built, label: "Hand-built", adds_process: hardening_manual }
+      - { value: golden_image, label: "Own golden image", cost_add: 40, adds_process: hardening_golden_image }
+      - { value: managed_images, label: "Nimbus-managed images", cost_add: 180, adds_process: hardening_managed_images }
+    refs:
+      iso27001_2022: ["A.8.9", "A.8.19"] # TODO verify
+  - id: image_version
+    label: Image version (managed images)
+    type: enum
+    description: Latest never drifts but takes every new image untested. Pinned drifts after six weeks.
+    change_hours: 0.5
+    default: latest
+    options:
+      - { value: latest, label: "Latest" }
+      - { value: pinned, label: "Pinned" }
+  - id: baseline
+    label: Baseline
+    type: enum
+    description: Set by a hardening run. Hand-built servers drift after 4 weeks, image-built ones after 6; Nimbus-managed images on latest never drift.
+    change_hours: 0
+    readonly: true
+    default: hardened
+    decays:
+      - { value: drifted, after_weeks: 4, when: { path: $.server_build, eq: hand_built } }
+      - { value: drifted, after_weeks: 6, when: { path: $.server_build, eq: golden_image } }
+      - value: drifted
+        after_weeks: 6
+        when:
+          all:
+            - { path: $.server_build, eq: managed_images }
+            - { path: $.image_version, eq: pinned }
+    options:
+      - { value: hardened, label: "Hardened" }
+      - { value: drifted, label: "Drifted" }
+refs:
+  iso27001_2022: ["A.8.9"] # TODO verify

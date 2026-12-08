@@ -1,0 +1,78 @@
+id: managed_ai
+name: Nimbus Muse (managed AI models)
+description: >
+  Hosted AI models behind an API. Whatever you send them is processed by Nimbus's model provider,
+  which makes it a sub-processor for that data.
+base_monthly: 300
+create_hours: 4
+fields:
+  - id: region
+    label: Region
+    type: enum
+    change_hours: 8
+    default: us-east
+    options:
+      - { value: uk-south, label: "UK South", cost_add: 60 }
+      - { value: eu-west, label: "EU West", cost_add: 30 }
+      - { value: us-east, label: "US East", cost_add: 0 }
+  - id: classification
+    label: Data classification
+    type: enum
+    description: What kind of data this holds. Customer data brings residency and encryption duties.
+    change_hours: 0.25
+    default: internal
+    options:
+      - { value: public, label: "Public" }
+      - { value: internal, label: "Internal" }
+      - { value: customer_data, label: "Customer data" }
+    refs:
+      iso27001_2022: ["A.5.12", "A.5.13"]
+  - id: owner
+    label: Owner
+    type: enum
+    description: Who asked for this and answers for it. The asset inventory review looks for unowned resources.
+    change_hours: 0.25
+    default: unassigned
+    options:
+      - { value: unassigned, label: "Unassigned" }
+      - { value: engineering, label: "Engineering" }
+      - { value: sales, label: "Sales" }
+      - { value: marketing, label: "Marketing" }
+      - { value: ceo, label: "CEO" }
+    refs:
+      iso27001_2022: ["A.5.9"] # TODO verify
+  - id: state
+    label: State
+    type: enum
+    description: Stopped keeps the data (and keeps it in audit scope) but cuts the base cost by about 90%.
+    change_hours: 1
+    default: running
+    options:
+      - { value: running, label: "Running" }
+      - { value: stopped, label: "Stopped", cost_add: -270 }
+  - id: usage_tier
+    label: Usage tier
+    type: enum
+    change_hours: 0.5
+    default: light
+    options:
+      - { value: light, label: "Light" }
+      - { value: heavy, label: "Heavy", cost_add: 900 }
+  - id: prompt_logging
+    label: Prompt logging
+    type: bool
+    change_hours: 0.5
+    default: false
+    options:
+      - { value: true, label: "On", cost_add: 40 }
+      - { value: false, label: "Off" }
+  - id: data_sharing
+    label: Share data to improve models
+    type: enum
+    change_hours: 0.5
+    default: opted_in
+    options:
+      - { value: opted_in, label: "Opted in" }
+      - { value: opted_out, label: "Opted out" }
+    refs:
+      iso27001_2022: ["A.5.19", "A.5.20"] # TODO verify

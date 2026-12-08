@@ -1,0 +1,25 @@
+id: heatwave_zone_shutdown
+name: Heatwave zone shutdown
+headline: Nimbus switched off your us-east zone for 12 hours to save power, and your database was in it
+exposed_when:
+  all:
+    - { path: events.ext_east_heatwave.weeks_since, lte: 2 }
+    - for_each:
+        type: database
+        require_any:
+          all:
+            - { path: $.region, eq: us-east }
+            - { path: $.multi_zone, eq: false }
+weekly_chance: 0.3
+consequences: { cash: -5000, trust: { main: -6 } }
+downtime_hours: 12
+postmortem:
+  summary: >
+    Nimbus announced rolling zone shutdowns. Multi-zone databases failed over; Brightloop's single-zone
+    database simply went dark until power came back.
+  prevention: >
+    Multi-zone is insurance against events you can't predict, bought before you need it. When an advisory
+    gives you warning, use it.
+refs:
+  iso27001_2022: ["A.8.14", "A.5.30"] # TODO verify
+  soc2: ["A1.2"] # TODO verify

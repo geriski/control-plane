@@ -1,0 +1,19 @@
+id: data_deletion_review
+name: Data deletion review
+description: When a customer leaves, find and delete every copy of their data once the agreed retention ends.
+cadences: [none, monthly]
+manual_hours: 2
+automation: { unlock_hours: 6, hours_per_run: 0.25 }
+outcome:
+  exception_when:
+    all:
+      - { path: flags.customer_left, eq: true }
+      - any:
+          - for_each: { type: data_warehouse, require_any: { path: $.nightly_copy, eq: true } }
+          - for_each: { type: test_environment, require_any: { path: $.data, eq: full_copy } }
+  pass_details: "Week {week}: departed customers' data deleted from all copies."
+  exception_details: "Week {week}: a departed customer's data remained in a copy (a warehouse or test environment) after the retention date."
+refs:
+  iso27001_2022: ["A.8.10", "A.5.33", "A.5.34"] # TODO verify
+  soc2: ["C1.2"] # TODO verify
+  cis: ["3.5"] # TODO verify

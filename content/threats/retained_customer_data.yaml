@@ -1,0 +1,25 @@
+id: retained_customer_data
+name: Departed customer's data found
+headline: A former customer writes to say their bookings still show up in your reporting, months after they asked you to delete them
+exposed_when: { path: flags.customer_left, eq: true }
+weekly_chance: 0.04
+modifiers:
+  - when: { evidence_within: { process: data_deletion_review, weeks: 4, outcome: pass } }
+    multiply: 0.2
+    label: "The deletion review removed the last copy"
+  - when:
+      not:
+        for_each: { type: data_warehouse, require_any: { path: $.nightly_copy, eq: true } }
+    multiply: 0.5
+    label: "There was only one copy to delete"
+consequences: { cash: -5000, trust: { main: -5 } }
+postmortem:
+  summary: >
+    The customer's data was deleted from the main database, but a nightly copy or a test environment
+    still held it. Nobody had a list of where the data lived, so nobody knew to look.
+  prevention: >
+    Know every place customer data is copied to, and make deletion a checklist that covers each one.
+    Fewer copies means fewer places to forget.
+refs:
+  iso27001_2022: ["A.8.10", "A.5.34"] # TODO verify
+  soc2: ["C1.2"] # TODO verify

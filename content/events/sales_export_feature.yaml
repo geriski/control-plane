@@ -7,8 +7,8 @@ body: |
   schedules they can pull from a bucket. If we can do it by **week 7**, they'll pay an extra
   £1,500/month during the pilot.
 
-  You'd need a new storage bucket for it (Console → Create). It will hold Kestrel customer data,
-  so tag it that way.
+  You'd need a new storage bucket or a message queue for it (Console → Create). It will hold Kestrel
+  customer data, so tag it that way.
 choices:
   - id: build
     label: We'll build it
@@ -16,12 +16,12 @@ choices:
     effects: { trust: { kestrel: 5 } }
     creates_task:
       id: exports_bucket
-      title: Create a bucket for Kestrel's exports
-      description: A new bucket tagged with client Kestrel and classified as customer data.
+      title: Create a bucket or queue for Kestrel's exports
+      description: A new bucket or message queue tagged with client Kestrel and classified as customer data.
       deadline_week: 7
       done_when:
         for_each:
-          type: bucket
+          type: [bucket, message_queue]
           require_any:
             all:
               - { path: $.client, eq: kestrel }

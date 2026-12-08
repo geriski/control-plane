@@ -1,0 +1,26 @@
+id: bad_image_rollout
+name: Bad image update
+headline: Nimbus's new base image changed a system library and the booking pages stopped loading
+exposed_when:
+  for_each:
+    type: container_cluster
+    require_any:
+      all:
+        - { path: $.server_build, eq: managed_images }
+        - { path: $.image_version, eq: latest }
+weekly_chance: 0.03
+max_fires: 2
+modifiers:
+  - when:
+      for_each: { type: test_environment, require_any: { path: $.state, eq: running } }
+    multiply: 0.3
+    label: "The new image broke the test environment first"
+consequences: { cash: -1500, trust: { main: -4 } }
+downtime_hours: 6
+postmortem:
+  summary: >
+    The nodes took the newest image automatically. Nimbus had tested it, but not against Brightloop's app.
+  prevention: >
+    Let new images reach a test environment first, or pin a version and move it forward on purpose.
+refs:
+  iso27001_2022: ["A.8.32", "A.8.31"] # TODO verify

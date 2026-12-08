@@ -9,7 +9,7 @@ import type { Cadence, ContentPack, Process } from '../content/schemas.ts';
 import { evaluate, instancesOf } from './predicates.ts';
 import type { GameState, Result } from './state.ts';
 import { fail, ok } from './state.ts';
-import { hours, hoursLeft, log, nextId, template } from './util.ts';
+import { hours, hoursLeft, log, money, nextId, template } from './util.ts';
 
 export const PERIOD_WEEKS: Record<'monthly' | 'quarterly', number> = { monthly: 4, quarterly: 12 };
 
@@ -102,10 +102,11 @@ export function runDueProcesses(state: GameState, content: ContentPack): void {
       details,
     };
     state.evidence.push(ev);
+    if (def.cash_per_run) state.cash -= def.cash_per_run;
     log(
       state,
       'process_run',
-      `${def.name} ran: ${exception ? 'exception noted' : 'pass'}. ${details}`,
+      `${def.name} ran: ${exception ? 'exception noted' : 'pass'}. ${details}${def.cash_per_run ? ` Fee: ${money(def.cash_per_run)}.` : ''}`,
       {
         processId: id,
         evidenceId: ev.id,

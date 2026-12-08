@@ -1,0 +1,42 @@
+id: ext_ai_provider_leak
+when:
+  all:
+    - { path: flags.ev_ai_leak, eq: true }
+    - any:
+        - all: [{ path: flags.slot_c_w5, eq: true }, { path: week, eq: 5 }]
+        - all: [{ path: flags.slot_c_w8, eq: true }, { path: week, eq: 8 }]
+from: Cloudline Daily
+title: Model provider behind Nimbus Muse exposed customer prompts
+body: |
+  **Quillwright Labs**, which supplies the models behind Nimbus Muse, says a caching bug showed
+  fragments of other customers' prompts to some users for six days. Only customers who left "share data
+  to improve models" opted in were affected.
+checks:
+  - id: no_ai_sharing
+    label: No client data shared with an AI provider
+    passes_when:
+      not:
+        for_each:
+          type: managed_ai
+          require_any:
+            all:
+              - { path: $.state, eq: running }
+              - { path: $.data_sharing, eq: opted_in }
+    on_fail: { cash: -3000, trust: { kestrel: -10 } }
+    fail_text: >
+      Customer emails, some from Kestrel, were among the exposed prompts. Kestrel had never been told the
+      provider existed.
+    prevention: >
+      A sub-processor's bug is your breach. Keep a supplier register, read the defaults, and opt out of
+      sharing client data.
+    refs:
+      iso27001_2022: ["A.5.19", "A.5.21"] # TODO verify
+      soc2: ["CC9.2"] # TODO verify
+choices:
+  - id: check_suppliers
+    label: Check our supplier list
+    hours: 1
+    result: You list every outside service that touches client data. If Nimbus Muse isn't on it, this was news, not an incident.
+  - id: move_on
+    label: Read and move on
+    result: Most news doesn't apply to you. Hopefully this was some.

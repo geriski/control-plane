@@ -1,0 +1,28 @@
+id: eu_west_degraded
+name: eu-west degraded
+headline: Packet loss into eu-west spiked again, and the booking pages timed out for half a day
+exposed_when:
+  all:
+    - { path: flags.selvan_conflict, eq: true }
+    - any:
+        - for_each: { type: database, require_any: { path: $.region, eq: eu-west } }
+        - for_each:
+            type: bucket
+            require_any:
+              all:
+                - { path: $.region, eq: eu-west }
+                - { path: $.classification, eq: customer_data }
+weekly_chance: 0.25
+max_fires: 2
+consequences: { cash: -3000, trust: { main: -5 } }
+downtime_hours: 12
+postmortem:
+  summary: >
+    The region's network links were cut by a conflict hundreds of miles away. Every zone in the region
+    shared the same remaining cable, so multi-zone made no difference.
+  prevention: >
+    Zones protect against one building failing. For risks that take out a region, know where your data
+    is, and have a plan (and backups) for running somewhere else.
+refs:
+  iso27001_2022: ["A.5.29", "A.5.30", "A.8.14"] # TODO verify
+  soc2: ["A1.2"] # TODO verify

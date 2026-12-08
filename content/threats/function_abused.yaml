@@ -1,0 +1,22 @@
+id: function_abused
+name: Function abused
+headline: A public function link was used to read every file in your storage
+exposed_when:
+  for_each:
+    type: function_app
+    require_any:
+      all:
+        - { path: $.state, eq: running }
+        - { path: $.permissions, eq: broad }
+        - { path: $.public_trigger, eq: true }
+weekly_chance: 0.05
+modifiers:
+  - { when: { path: settings.config_scanning, eq: true }, multiply: 0.5, label: "Config scanning flagged the broad permissions" }
+consequences: { cash: -7000, trust: { main: -8 } }
+postmortem:
+  summary: >
+    The function could do anything in the account, and anyone with the link could make it run.
+  prevention: >
+    Give each function only the permissions its job needs, and put public triggers behind authentication.
+refs:
+  iso27001_2022: ["A.8.2", "A.5.15"] # TODO verify

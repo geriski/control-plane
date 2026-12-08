@@ -29,7 +29,7 @@ describe('incidents', () => {
     const inc = state.incidents.find((i) => i.threatId === 'public_bucket_scrape')!;
     expect(inc).toBeDefined();
     expect(report.warnings.some((w) => w.kind === 'incident')).toBe(true);
-    expect(state.clients.kestrel!.trust).toBeLessThanOrEqual(40);
+    expect(state.clients.kestrel!.trust).toBeLessThanOrEqual(s0.clients.kestrel!.trust - 20);
     const pm = state.postmortems.find((p) => p.id === inc.postmortemId)!;
     expect(pm.kind).toBe('incident');
     expect(pm.odds).toContain('100%');

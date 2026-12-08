@@ -21,7 +21,16 @@ export function InboxScreen() {
   );
   const current = items.find((i) => i.eventId === selected) ?? items[0];
   const ev = current ? content.events[current.eventId] : undefined;
-  const reviewPms = game.postmortems.filter((p) => p.kind === 'review_failure');
+  // The post-mortem for a failed check in this message, if any (info-only checks have none).
+  const checkPm =
+    current && ev
+      ? game.postmortems.find(
+          (p) =>
+            p.kind === 'review_failure' &&
+            p.week === current.arrivedWeek &&
+            p.title.startsWith(`${ev.title}: `),
+        )
+      : undefined;
 
   return (
     <div>
@@ -83,18 +92,21 @@ export function InboxScreen() {
                 {current.checkResults.length > 0 && (
                   <ul className="mt-4 space-y-2">
                     {current.checkResults.map((c) => (
-                      <li key={c.checkId} className="flex items-center gap-3 text-sm">
+                      <li key={c.checkId} className="flex items-start gap-3 text-sm">
                         <Badge tone={c.passed ? 'good' : 'bad'}>{c.passed ? 'Pass' : 'Fail'}</Badge>
-                        {c.label}
+                        <span>
+                          {c.label}
+                          {c.text && <span className="block text-slate-500">{c.text}</span>}
+                        </span>
                       </li>
                     ))}
                   </ul>
                 )}
-                {current.checkResults.some((c) => !c.passed) && reviewPms.length > 0 && (
+                {checkPm && (
                   <Button
                     className="mt-3"
                     variant="ghost"
-                    onClick={() => openPostmortem(reviewPms[0]!.id)}
+                    onClick={() => openPostmortem(checkPm.id)}
                   >
                     Read the post-mortem →
                   </Button>

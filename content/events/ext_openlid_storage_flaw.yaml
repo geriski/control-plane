@@ -1,0 +1,49 @@
+id: ext_openlid_storage_flaw
+when:
+  all:
+    - { path: flags.ev_openlid, eq: true }
+    - any:
+        - all: [{ path: flags.slot_a_w3, eq: true }, { path: week, eq: 3 }]
+        - all: [{ path: flags.slot_a_w6, eq: true }, { path: week, eq: 6 }]
+        - all: [{ path: flags.slot_a_w9, eq: true }, { path: week, eq: 9 }]
+from: Cloudline Daily
+title: Nimbus bucket bug briefly ignored "public access off"
+body: |
+  Nimbus has confirmed a bug, nicknamed **Openlid**, in its storage service. For about 30 hours this
+  week a faulty update made some buckets ignore the "public access off" setting and accept anonymous
+  listing.
+
+  Nimbus says the bug is fixed, but that "a small number of buckets may have retained the incorrect
+  setting" and customers should review them. Objects encrypted with a customer-managed key could not be
+  read, because anonymous users had no permission to use the key.
+on_arrive:
+  update_fields:
+    - type: bucket
+      where:
+        all:
+          - { path: $.classification, eq: customer_data }
+          - { path: $.encryption, ne: customer }
+      field: public_access
+      value: true
+checks:
+  - id: scanning
+    info: true
+    label: Config scanning on
+    passes_when: { path: settings.config_scanning, eq: true }
+    pass_text: Config scanning flagged every customer-data bucket that turned public overnight with no change ticket.
+    fail_text: Without config scanning the console says only that something changed. You'll have to look yourself.
+choices:
+  - id: lock
+    label: Review and lock every customer-data bucket now
+    hours: 1
+    effects:
+      update_fields:
+        - type: bucket
+          where: { path: $.classification, eq: customer_data }
+          field: public_access
+          value: false
+          as_change: true
+    result: Customer buckets are private again. Worth checking the website assets bucket is still meant to be public.
+  - id: trust_nimbus
+    label: Nimbus says it's fixed
+    result: Nimbus fixed its bug. Whether it fixed your buckets is another question.

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FieldDef, ResourceType } from '../../content/schemas.ts';
 import {
+  creatable,
   approvalProcess,
   fieldCost,
   formatValue,
@@ -22,7 +23,11 @@ export function ConsoleScreen() {
   const [creating, setCreating] = useState<string | null>(null);
   if (!game) return null;
   const all = game.resourceOrder.map((id) => game.resources[id]!).filter(Boolean);
-  const types = Object.values(content.resources);
+  // Types you already run first, then the catalogue of things you could create.
+  const owned = new Set(all.map((r) => r.type));
+  const types = Object.values(content.resources).sort(
+    (a, b) => Number(owned.has(b.id)) - Number(owned.has(a.id)),
+  );
   const current = creating ? null : (game.resources[selectedResource ?? ''] ?? all[0]);
   const approval = approvalProcess(game, content);
 
@@ -45,14 +50,15 @@ export function ConsoleScreen() {
         <div className="space-y-4">
           {types.map((t) => {
             const list = all.filter((r) => r.type === t.id);
-            if (!list.length && t.create_hours === undefined) return null;
+            const canCreate = creatable(content, game.scenarioId, t.id);
+            if (!list.length && !canCreate) return null;
             return (
               <Card key={t.id} className="overflow-hidden">
                 <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2">
                   <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-                    {t.kind === 'account' ? t.name : `${t.name}s`}
+                    {t.kind === 'account' || t.name.includes('(') ? t.name : `${t.name}s`}
                   </span>
-                  {t.create_hours !== undefined && game.phase === 'playing' && (
+                  {canCreate && game.phase === 'playing' && (
                     <button
                       type="button"
                       className="text-xs font-medium text-indigo-600 hover:underline"

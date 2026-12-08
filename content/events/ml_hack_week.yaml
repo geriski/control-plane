@@ -1,0 +1,38 @@
+id: ml_hack_week
+when:
+  all:
+    - { path: flags.pitch_ml_hack_week, eq: true }
+    - { path: week, eq: 9 }
+from: Nadia Whitlow — engineering
+title: "Hack week idea: smart scheduling"
+body: |
+  I've been reading about ML scheduling suggestions. If I can have a **Nimbus Workbench** notebook with a
+  GPU for two weeks, I reckon I can show Kestrel a prototype at the week 11 check-in.
+
+  I'll pull a copy of real bookings so the model has something to learn from.
+choices:
+  - id: go
+    label: Go for it
+    result: Nadia is already installing things.
+    creates_task:
+      id: ml_prototype
+      title: Smart scheduling prototype
+      description: An ML notebook running in week 11.
+      deadline_week: 11
+      done_when:
+        all:
+          - { path: week, gte: 11 }
+          - for_each: { type: ml_notebook, require_any: { path: $.state, eq: running } }
+      on_done: { trust: { kestrel: 3 } }
+      prevention: >
+        Experiments need an owner, an off switch and fake data. Real customer data in a notebook is
+        customer data in an unmanaged place.
+  - id: synthetic
+    label: Yes, but with synthetic data and idle shutdown
+    hours: 1
+    effects: { flags: { synthetic_data: true } }
+    result: Nadia grumbles about fake data but agrees. Idle shutdown is a setting you'll still need to pick in the console.
+    creates_task: { ref: ml_prototype }
+  - id: later
+    label: After the audit
+    result: Nadia puts it on the ideas board.

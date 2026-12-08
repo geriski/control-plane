@@ -1,0 +1,8 @@
+id: kestrel_peak_over
+when: { path: events.kestrel_peak_season.weeks_since, eq: 2 }
+from: Kestrel Freight — operations
+title: Peak's over
+body: |
+  That's peak season done for another year. Thanks for keeping the lights on (or for trying).
+on_arrive: { flags: { busy_period: false } }
+choices: []

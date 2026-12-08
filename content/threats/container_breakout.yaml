@@ -1,0 +1,26 @@
+id: container_breakout
+name: Container breakout
+headline: A container image from a public registry carried a backdoor, and running as root let it reach the node
+exposed_when:
+  for_each:
+    type: container_cluster
+    require_any:
+      all:
+        - { path: $.run_as, eq: root }
+        - { path: $.image_source, eq: public }
+weekly_chance: 0.04
+modifiers:
+  - { when: { path: settings.config_scanning, eq: true }, multiply: 0.6, label: "Config scanning flagged root containers" }
+  - when:
+      for_each: { type: container_cluster, require_any: { path: $.server_build, in: [golden_image, managed_images] } }
+    multiply: 0.6
+    label: "Image-built nodes default to non-root"
+consequences: { cash: -8000, trust: { main: -8 } }
+postmortem:
+  summary: >
+    The container ran as root and its image came from a public registry anyone can publish to. Once the
+    backdoor ran, root inside the container was one step from root on the node.
+  prevention: >
+    Run containers as non-root and pull images from a private registry you control.
+refs:
+  iso27001_2022: [] # TODO verify

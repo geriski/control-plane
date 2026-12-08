@@ -1,0 +1,84 @@
+id: test_environment
+name: Test environment
+description: >
+  A copy of the platform where changes are tried before production. For code, not for copies of
+  customers.
+base_monthly: 350
+create_hours: 6
+fields:
+  - id: region
+    label: Region
+    type: enum
+    change_hours: 12
+    default: us-east
+    options:
+      - { value: uk-south, label: "UK South", cost_add: 70 }
+      - { value: eu-west, label: "EU West", cost_add: 35 }
+      - { value: us-east, label: "US East", cost_add: 0 }
+  - id: classification
+    label: Data classification
+    type: enum
+    description: What kind of data this holds. Customer data brings residency and encryption duties.
+    change_hours: 0.25
+    default: internal
+    options:
+      - { value: public, label: "Public" }
+      - { value: internal, label: "Internal" }
+      - { value: customer_data, label: "Customer data" }
+    refs:
+      iso27001_2022: ["A.5.12", "A.5.13"]
+  - id: owner
+    label: Owner
+    type: enum
+    description: Who asked for this and answers for it. The asset inventory review looks for unowned resources.
+    change_hours: 0.25
+    default: unassigned
+    options:
+      - { value: unassigned, label: "Unassigned" }
+      - { value: engineering, label: "Engineering" }
+      - { value: sales, label: "Sales" }
+      - { value: marketing, label: "Marketing" }
+      - { value: ceo, label: "CEO" }
+    refs:
+      iso27001_2022: ["A.5.9"] # TODO verify
+  - id: state
+    label: State
+    type: enum
+    description: Stopped keeps the data (and keeps it in audit scope) but cuts the base cost by about 90%.
+    change_hours: 1
+    default: running
+    options:
+      - { value: running, label: "Running", adds_process: test_environment_review }
+      - { value: stopped, label: "Stopped", cost_add: -315 }
+  - id: size_schedule
+    label: Size and schedule
+    type: enum
+    change_hours: 4
+    default: quarter_always
+    options:
+      - { value: quarter_always, label: "Quarter-size, always on", cost_add: 0 }
+      - { value: quarter_office, label: "Quarter-size, office hours", cost_add: -140 }
+      - { value: full_always, label: "Full-size, always on", cost_add: 1250 }
+      - { value: full_office, label: "Full-size, office hours", cost_add: 610 }
+  - id: data
+    label: Data
+    type: enum
+    description: Cloning production is the quick way to start. It also makes this a home for customer data.
+    change_hours: 3
+    default: full_copy
+    options:
+      - { value: synthetic, label: "Synthetic" }
+      - { value: masked, label: "Masked copy" }
+      - { value: full_copy, label: "Full production copy" }
+    refs:
+      iso27001_2022: ["A.8.33"] # TODO verify
+  - id: admins
+    label: Access
+    type: enum
+    change_hours: 2
+    default: same_as_production
+    options:
+      - { value: same_as_production, label: "Same admins as production" }
+      - { value: separate, label: "Separate, fewer admins" }
+    refs:
+      iso27001_2022: ["A.8.31"] # TODO verify

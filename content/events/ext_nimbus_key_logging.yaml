@@ -1,0 +1,27 @@
+id: ext_nimbus_key_logging
+when:
+  all:
+    - { path: flags.ev_keylog, eq: true }
+    - any:
+        - all: [{ path: flags.slot_c_w5, eq: true }, { path: week, eq: 5 }]
+        - all: [{ path: flags.slot_c_w8, eq: true }, { path: week, eq: 8 }]
+from: Nimbus Status — security notice
+title: "Security notice: connection strings in support logs"
+body: |
+  For nine days, a fault in Nimbus support tooling recorded database connection strings, including
+  passwords, in internal logs that a contractor team could read. We have no evidence of misuse.
+
+  Customers who keep database credentials in application code or configuration should rotate them.
+  Credentials held in Nimbus Lockbox with automatic rotation have been rotated since and are not
+  affected.
+on_arrive:
+  flags: { keylog_live: true }
+choices:
+  - id: rotate
+    label: Rotate the database password by hand
+    hours: 3
+    effects: { flags: { creds_rotated: true } }
+    result: Nadia rotates it. The app falls over for ten minutes because one config file still had the old one.
+  - id: trust_nimbus
+    label: '"No evidence of misuse"'
+    result: You take Nimbus at its word.

@@ -5,6 +5,7 @@ import {
   processAvailable,
   ranThisPeriod,
   runHours,
+  money,
 } from '../../engine/index.ts';
 import { content, useGame } from '../../store/game.ts';
 import { Badge, Button, Card, RefChips, ScreenTitle } from '../components.tsx';
@@ -62,7 +63,7 @@ export function ProcessesScreen() {
                   <p className="mt-1 text-sm text-slate-600">{def.description}</p>
                   {!available && (
                     <p className="mt-1 text-sm text-amber-700">
-                      Only needed when a customer-managed key is in use.
+                      Only runs when {unlockedBy(def.id)} is in use.
                     </p>
                   )}
                   <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-500">
@@ -71,6 +72,7 @@ export function ProcessesScreen() {
                       {!ps.automated &&
                         def.automation &&
                         ` (${hours(def.automation.hours_per_run)} if automated)`}
+                      {def.cash_per_run ? ` + ${money(def.cash_per_run)} fee` : ''}
                     </span>
                     {ps.cadence === 'per_change' ? (
                       <span>{tickets} change tickets so far</span>
@@ -110,4 +112,16 @@ export function ProcessesScreen() {
       </div>
     </div>
   );
+}
+
+/** Plain-English list of the settings that make an optional process available. */
+function unlockedBy(processId: string): string {
+  const parts = Object.values(content.resources).flatMap((t) =>
+    t.fields.flatMap((f) =>
+      (f.options ?? [])
+        .filter((o) => o.adds_process === processId)
+        .map((o) => `${t.name} with ${f.label.toLowerCase()} "${o.label}"`),
+    ),
+  );
+  return parts.join(' or ') || 'a matching setting';
 }

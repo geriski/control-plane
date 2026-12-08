@@ -1,0 +1,27 @@
+id: warehouse_link_leak
+name: Warehouse link shared
+headline: A board member forwarded the dashboard link to a recruiter. It shows customer names and booking volumes
+exposed_when:
+  for_each:
+    type: data_warehouse
+    require_any:
+      all:
+        - { path: $.state, eq: running }
+        - { path: $.nightly_copy, eq: true }
+        - { path: $.share_link, eq: true }
+weekly_chance: 0.08
+modifiers:
+  - { when: { path: settings.config_scanning, eq: true }, multiply: 0.3, label: "Config scanning flagged the shareable link" }
+  - { when: { path: identity.sso, eq: true }, multiply: 0.5, label: "Dashboards required a company login" }
+  - when: { evidence_within: { process: dlp_monitoring, weeks: 4 } }
+    multiply: 0.8
+    label: "Leakage monitoring flagged the link"
+consequences: { cash: -6000, trust: { main: -12 } }
+postmortem:
+  summary: >
+    A link anyone can open is not access control. Once it left the company it could not be called back.
+  prevention: >
+    Share dashboards to named people through company login, and keep customer-level detail out of board
+    reporting.
+refs:
+  iso27001_2022: ["A.5.15", "A.8.3"] # TODO verify

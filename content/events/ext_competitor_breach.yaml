@@ -1,0 +1,42 @@
+id: ext_competitor_breach
+when:
+  all:
+    - { path: flags.ev_competitor, eq: true }
+    - any:
+        - all: [{ path: flags.slot_c_w5, eq: true }, { path: week, eq: 5 }]
+        - all: [{ path: flags.slot_c_w8, eq: true }, { path: week, eq: 8 }]
+from: Tom Achebe — sales (forwarding)
+title: "FW: Tallyslot breach, should we be worried??"
+body: |
+  **Tallyslot** (our biggest competitor!!) just leaked 40,000 customers' bookings from a public storage
+  bucket. Kestrel's procurement lead sent me the article with "could this happen with you?" and a
+  smiley, which I'm choosing to read as a joke.
+
+  Should we buy a pen test or something? I know someone who can start Friday.
+checks:
+  - id: no_public_customer_data
+    label: No public customer data
+    passes_when:
+      not:
+        for_each:
+          type: bucket
+          require_any:
+            all:
+              - { path: $.public_access, eq: true }
+              - { path: $.classification, eq: customer_data }
+    on_fail: { trust: { kestrel: -6 } }
+    fail_text: Kestrel's procurement lead checked. Your customer-data bucket is listable from the internet, just like Tallyslot's was.
+    prevention: When a peer is breached, check for the same failure in your own set-up that day.
+choices:
+  - id: reply
+    label: Reply to Kestrel with what we actually do
+    hours: 1
+    effects: { trust: { kestrel: 3 } }
+    result: You explain your controls plainly, and say when anything still open will be fixed.
+  - id: pen_test
+    label: Book Tom's pen tester
+    effects: { cash: -6000, trust: { kestrel: 2 } }
+    result: The report arrives three weeks later. It lists the things config scanning would have flagged for £240 a month.
+  - id: fine
+    label: Tell Tom it's fine
+    result: Tom sends Kestrel a thumbs-up emoji.

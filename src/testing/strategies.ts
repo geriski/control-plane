@@ -76,6 +76,12 @@ export const fixEverythingAtOnce: Strategy = (s, content) => {
   ]);
 };
 
+/** Processes that a run's extra audit scope (announced in week 2) asks for. */
+const EXTRA_SCOPE: Record<string, string> = {
+  audit_extra_log_review: 'log_review',
+  audit_extra_config_review: 'config_baseline_review',
+};
+
 /** Processes on from week 1 (with change approval), then fix config steadily. */
 export const processesFirst: Strategy = (s, content) => {
   s = answerInbox(s, content, { sales_export_feature: 'decline' });
@@ -85,7 +91,19 @@ export const processesFirst: Strategy = (s, content) => {
     s = tryApply(s, setProcessCadence(s, content, 'patching', 'monthly'));
     s = tryApply(s, setProcessCadence(s, content, 'backup_restore_test', 'quarterly'));
     s = tryApply(s, automateProcess(s, content, 'change_approval'));
+    if (s.resources['app-cluster'])
+      s = tryApply(s, setProcessCadence(s, content, 'hardening_managed_images', 'monthly'));
   }
+  // Read the scope emails and run whatever the auditor added for this run.
+  for (const [flag, pid] of Object.entries(EXTRA_SCOPE)) {
+    if (s.flags[flag] === true && s.processes[pid]?.cadence === 'none')
+      s = tryApply(s, setProcessCadence(s, content, pid, 'monthly'));
+  }
+  if (s.resources['app-cluster'])
+    s = queueAll(s, content, [
+      set('app-cluster', 'server_build', 'managed_images'),
+      set('app-cluster', 'run_as', 'non_root'),
+    ]);
   return queueAll(s, content, [
     set('customer-exports', 'public_access', false),
     set('identity', 'mfa', 'everyone'),

@@ -101,6 +101,11 @@ function drawMore(
   return ordered.map((k, i) => makeRequest(test, testIndex, k, already + i + 1, expansion, audit));
 }
 
+/** Whether a test is part of this run's audit (tests can depend on drawn run flags). */
+export function testIncluded(test: AuditTest, state: GameState): boolean {
+  return !test.include_when || evaluate(test.include_when, state);
+}
+
 export function startAuditDraft(state: GameState, content: ContentPack, auditId: string): void {
   const audit = content.audits[auditId];
   const auditor = audit && content.auditors[audit.auditor];
@@ -116,6 +121,7 @@ export function startAuditDraft(state: GameState, content: ContentPack, auditId:
     dialogue: [{ speaker: 'auditor', text: auditor.lines.intro }],
   };
   audit.tests.forEach((test, i) => {
+    if (!testIncluded(test, state)) return;
     if (test.type === 'config_inspection') {
       a.requests.push(makeRequest(test, i, String(i), 1, false, audit));
       a.sampled[i] = [String(i)];
@@ -343,7 +349,7 @@ export function answerAuditRequest(
       if (L.credibility_low) a.dialogue.push({ speaker: 'auditor', text: L.credibility_low });
       const answered = new Set(a.answers.map((x) => x.requestId));
       audit.tests.forEach((t, i) => {
-        if (t.type === 'config_inspection') return;
+        if (t.type === 'config_inspection' || !testIncluded(t, d)) return;
         const own = a.requests.filter((r) => r.testIndex === i);
         const remaining =
           own.some((r) => !answered.has(r.id)) || !a.requests.some((r) => r.testIndex === i);

@@ -22,6 +22,7 @@ fat_finger_chance: 0.05
 drift_detected_when: { path: settings.config_scanning, eq: true }
 fat_fingers:
   - { type: bucket, field: public_access, value: true, message: "{resource} was made public during a debugging session." }
+catalogue: [bucket, database]
 clients:
   - { id: orchard, name: Orchard Retail Group, trust: 70, main: true, signed: true, revenue_monthly: 8000 }
 resources:
@@ -34,7 +35,7 @@ resources:
     type: database
     name: warehouse
     client: orchard
-    fields: { backup_retention: "7", region: eu-west }
+    fields: { backup_retention: "7", region: eu-west, classification: customer_data }
   - { id: identity, type: identity, name: Identity, fields: { mfa: admins, admin_users: 4 } }
   - { id: network, type: network, name: Network, fields: { admin_access: allowlist } }
   - { id: settings, type: settings, name: Account settings, fields: {} }

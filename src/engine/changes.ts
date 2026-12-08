@@ -196,6 +196,14 @@ export function pendingValue(
   return q && q.change.kind === 'set' ? q.change.value : undefined;
 }
 
+/** Whether the player can create this resource type in the scenario (its console catalogue). */
+export function creatable(content: ContentPack, scenarioId: string, typeId: string): boolean {
+  const type = content.resources[typeId];
+  if (!type || type.kind === 'account' || type.create_hours === undefined) return false;
+  const catalogue = content.scenarios[scenarioId]?.catalogue;
+  return !catalogue || catalogue.includes(typeId);
+}
+
 export function queueChange(
   state: GameState,
   content: ContentPack,
@@ -208,7 +216,7 @@ export function queueChange(
   if (change.kind === 'create') {
     const type = content.resources[change.type];
     if (!type) return fail(`Unknown resource type "${change.type}".`);
-    if (type.kind === 'account' || type.create_hours === undefined)
+    if (!creatable(content, state.scenarioId, change.type))
       return fail(`You can't create new ${type.name.toLowerCase()} instances.`);
     if (!/^[a-z0-9][a-z0-9-]*$/.test(change.resourceId))
       return fail('Resource ids use lower case letters, digits and hyphens.');
@@ -228,7 +236,7 @@ export function queueChange(
     }
     if (change.client && !state.clients[change.client])
       return fail(`Unknown client "${change.client}".`);
-    const total = type.create_hours + approvalHours;
+    const total = (type.create_hours ?? 0) + approvalHours;
     if (total > hoursLeft(state))
       return fail(
         `Not enough engineer hours: this needs ${hours(total)}, you have ${hours(hoursLeft(state))} left this week.`,

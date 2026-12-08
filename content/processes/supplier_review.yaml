@@ -1,0 +1,31 @@
+id: supplier_review
+name: Supplier and sub-processor review
+description: >
+  Keep a register of every outside service that touches company or client data, and check each
+  against contracts and its access.
+cadences: [none, monthly, quarterly]
+manual_hours: 3
+automation: { unlock_hours: 6, hours_per_run: 0.5 }
+outcome:
+  exception_when:
+    any:
+      - for_each:
+          type: managed_ai
+          require_any:
+            all:
+              - { path: $.state, eq: running }
+              - { path: $.data_sharing, eq: opted_in }
+      - for_each:
+          type: container_cluster
+          require_any:
+            all:
+              - { path: $.scaling, eq: ballast }
+              - { path: $.ballast_permissions, eq: cluster_admin }
+  pass_details: "Week {week}: supplier register current; no supplier holds more access or data than agreed."
+  exception_details: >
+    Week {week}: a supplier held client data or access that had not been agreed (a model provider
+    receiving customer data, or a third-party tool with cluster-admin rights).
+refs:
+  iso27001_2022: ["A.5.19", "A.5.20", "A.5.21", "A.5.22"] # TODO verify
+  soc2: ["CC9.2"] # TODO verify
+  cis: ["15.1"] # TODO verify

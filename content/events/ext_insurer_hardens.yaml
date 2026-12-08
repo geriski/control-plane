@@ -1,0 +1,50 @@
+id: ext_insurer_hardens
+when:
+  all:
+    - { path: flags.ev_insurer, eq: true }
+    - any:
+        - all: [{ path: flags.slot_c_w5, eq: true }, { path: week, eq: 5 }]
+        - all: [{ path: flags.slot_c_w8, eq: true }, { path: week, eq: 8 }]
+from: Greyfold Mutual — cyber insurance renewals
+title: "Your renewal: new minimum controls"
+body: |
+  After a year of heavy ransomware claims across the market, every policy we renew must meet three
+  minimum controls: **MFA for all staff**, **backups kept for at least 7 days**, and **a tested restore in
+  the last quarter**. Policies that don't meet them renew at a higher premium (£400/month).
+checks:
+  - id: insurer_minimum
+    label: Insurer's minimum controls
+    passes_when:
+      all:
+        - { path: identity.mfa, eq: everyone }
+        - { for_each: { type: database, require: { path: $.backup_retention, in: ["7", "35"] } } }
+        - { evidence_within: { process: backup_restore_test, weeks: 12, outcome: pass } }
+    on_fail: { salaries_monthly: 400, flags: { insurer_premium: true } }
+    fail_text: Greyfold renews at a higher premium until the controls are in place.
+    prevention: >
+      The same few controls turn up in client reviews, insurers' forms and audits. Run them once, well,
+      and every questionnaire gets easier.
+choices:
+  - id: already_met
+    label: Confirm we meet them
+    result: Noted. If the check above failed, the higher premium applies.
+  - id: ask_time
+    label: Ask for three weeks to meet them
+    hours: 0.5
+    result: Greyfold agrees to review again in three weeks.
+    creates_task:
+      id: insurer
+      title: Meet the insurer's minimum controls
+      description: MFA for everyone, 7-day backups and a passing restore test in the last 12 weeks.
+      deadline_in_weeks: 3
+      done_when:
+        all:
+          - { path: flags.insurer_premium, eq: true }
+          - { path: identity.mfa, eq: everyone }
+          - { for_each: { type: database, require: { path: $.backup_retention, in: ["7", "35"] } } }
+          - { evidence_within: { process: backup_restore_test, weeks: 12, outcome: pass } }
+      on_done: { salaries_monthly: -400, flags: { insurer_premium: false } }
+      prevention: Insurers are auditors too, and they price the same controls.
+  - id: accept
+    label: Accept the higher premium
+    result: Noted.

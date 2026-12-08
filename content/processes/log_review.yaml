@@ -1,0 +1,14 @@
+id: log_review
+name: Security log review
+description: Read the month's admin sign-ins, failed logins and configuration changes, and follow up anything odd.
+cadences: [none, monthly]
+manual_hours: 3
+automation: { unlock_hours: 10, hours_per_run: 0.5 }
+outcome:
+  exception_when: { path: settings.log_retention, eq: "7" }
+  pass_details: "Week {week}: logs for the month reviewed; nothing unexplained."
+  exception_details: "Week {week}: only 7 days of logs were available, so most of the month could not be reviewed."
+refs:
+  iso27001_2022: ["A.8.15", "A.8.16"] # TODO verify
+  soc2: ["CC7.2"] # TODO verify
+  cis: ["8.11"] # TODO verify

@@ -1,0 +1,21 @@
+id: mock_audit
+name: Mock audit
+description: >
+  Someone not running the controls pulls the same evidence the auditor will ask for and writes down
+  the gaps. Too early and it tells you nothing new; too late and there's no time to fix anything.
+cadences: [none, quarterly]
+manual_hours: 6
+outcome:
+  exception_when:
+    any:
+      - not: { evidence_within: { process: access_review, weeks: 4 } }
+      - not: { evidence_within: { process: change_approval, weeks: 4 } }
+      - not: { evidence_within: { process: patching, weeks: 4 } }
+      - not: { evidence_within: { process: backup_restore_test, weeks: 12 } }
+  pass_details: "Week {week}: internal review found evidence for every tested control."
+  exception_details: >
+    Week {week}: internal review found controls with no recent evidence. It checked access reviews,
+    change tickets and patching in the last 4 weeks, and a restore test this quarter.
+refs:
+  iso27001_2022: ["A.5.35", "A.5.36"] # TODO verify
+  soc2: ["CC4.1"] # TODO verify

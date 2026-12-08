@@ -1,0 +1,24 @@
+id: pen_test
+name: Penetration test
+description: >
+  Hire an outside firm to attack the product and report what they find. £6,000 a test plus
+  coordination. Clients love the report; with the front door open it finds what config scanning would.
+cadences: [none, quarterly]
+manual_hours: 6
+cash_per_run: 6000
+outcome:
+  exception_when:
+    any:
+      - { path: network.admin_access, eq: open }
+      - { path: network.db_exposure, eq: public }
+      - for_each:
+          type: bucket
+          require_any:
+            all:
+              - { path: $.public_access, eq: true }
+              - { path: $.classification, eq: customer_data }
+  pass_details: "Week {week}: penetration test found no high-risk issues."
+  exception_details: "Week {week}: penetration test found high-risk exposures: open admin access, a public database or public customer data."
+refs:
+  iso27001_2022: ["A.8.29", "A.8.8"] # TODO verify
+  cis: ["18.1"] # TODO verify

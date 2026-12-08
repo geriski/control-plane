@@ -1,0 +1,13 @@
+id: segregation_of_duties_review
+name: Segregation of duties review
+description: >
+  Confirm that no one person can both make and approve a change. With two engineers, change approval
+  is the compensating control, and the auditor samples that directly.
+cadences: [none, monthly]
+manual_hours: 2
+outcome:
+  exception_when: { path: processes.change_approval.cadence, ne: per_change }
+  pass_details: "Week {week}: compensating control in place: every change has a second approver."
+  exception_details: "Week {week}: one engineer could make and approve the same change."
+refs:
+  iso27001_2022: ["A.5.3"] # TODO verify

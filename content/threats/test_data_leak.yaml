@@ -1,0 +1,27 @@
+id: test_data_leak
+name: Test data leak
+headline: A test-environment debug page was left public, and it showed real customer records
+exposed_when:
+  for_each:
+    type: test_environment
+    require_any:
+      all:
+        - { path: $.state, eq: running }
+        - { path: $.data, eq: full_copy }
+        - { path: $.admins, eq: same_as_production }
+weekly_chance: 0.05
+modifiers:
+  - { when: { path: settings.config_scanning, eq: true }, multiply: 0.5, label: "Config scanning flagged the public debug page" }
+  - when: { evidence_within: { process: test_environment_review, weeks: 4 } }
+    multiply: 0.5
+    label: "The test environment review flagged the production copy"
+consequences: { cash: -9000, trust: { main: -12 } }
+postmortem:
+  summary: >
+    The test environment held a full copy of production and the same admins. A test leak was a
+    production leak.
+  prevention: >
+    Test environments are for code, not for copies of customers. Use synthetic or masked data and a
+    separate, smaller admin list.
+refs:
+  iso27001_2022: ["A.8.31", "A.8.33"] # TODO verify

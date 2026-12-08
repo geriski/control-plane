@@ -5,7 +5,7 @@
  */
 export type * from './state.ts';
 export { ok, fail } from './state.ts';
-export { newGame, endWeek } from './week.ts';
+export { newGame, endWeek, resolveDraws } from './week.ts';
 export {
   applyChange,
   queueChange,
@@ -15,6 +15,7 @@ export {
   formatValue,
   fieldDef,
   pendingHours,
+  creatable,
 } from './changes.ts';
 export {
   setProcessCadence,
@@ -28,6 +29,7 @@ export {
 export { respondToEvent, ACKNOWLEDGE } from './events.ts';
 export {
   startAudit,
+  testIncluded,
   answerAuditRequest,
   finishAudit,
   currentRequest,

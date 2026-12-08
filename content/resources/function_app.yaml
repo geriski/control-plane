@@ -1,0 +1,78 @@
+id: function_app
+name: Nimbus Sparks (serverless functions)
+description: >
+  Small pieces of code that run on demand. Useful with least privilege and patching; risky at the
+  defaults (broad permissions and a public trigger link).
+base_monthly: 15
+create_hours: 2
+fields:
+  - id: region
+    label: Region
+    type: enum
+    change_hours: 4
+    default: us-east
+    options:
+      - { value: uk-south, label: "UK South", cost_add: 3 }
+      - { value: eu-west, label: "EU West", cost_add: 2 }
+      - { value: us-east, label: "US East", cost_add: 0 }
+  - id: classification
+    label: Data classification
+    type: enum
+    description: What kind of data this holds. Customer data brings residency and encryption duties.
+    change_hours: 0.25
+    default: internal
+    options:
+      - { value: public, label: "Public" }
+      - { value: internal, label: "Internal" }
+      - { value: customer_data, label: "Customer data" }
+    refs:
+      iso27001_2022: ["A.5.12", "A.5.13"]
+  - id: owner
+    label: Owner
+    type: enum
+    description: Who asked for this and answers for it. The asset inventory review looks for unowned resources.
+    change_hours: 0.25
+    default: unassigned
+    options:
+      - { value: unassigned, label: "Unassigned" }
+      - { value: engineering, label: "Engineering" }
+      - { value: sales, label: "Sales" }
+      - { value: marketing, label: "Marketing" }
+      - { value: ceo, label: "CEO" }
+    refs:
+      iso27001_2022: ["A.5.9"] # TODO verify
+  - id: state
+    label: State
+    type: enum
+    description: Stopped keeps the data (and keeps it in audit scope) but cuts the base cost by about 90%.
+    change_hours: 1
+    default: running
+    options:
+      - { value: running, label: "Running" }
+      - { value: stopped, label: "Stopped", cost_add: -14 }
+  - id: runtime
+    label: Runtime
+    type: enum
+    description: Driven by the patching process. Falls behind eight weeks after the last patch.
+    change_hours: 0
+    readonly: true
+    default: current
+    decays: { value: deprecated, after_weeks: 8 }
+    options:
+      - { value: current, label: "Current" }
+      - { value: deprecated, label: "Deprecated" }
+  - id: permissions
+    label: Permissions
+    type: enum
+    change_hours: 3
+    default: broad
+    options:
+      - { value: broad, label: "Broad (anything in the account)" }
+      - { value: least, label: "Least privilege" }
+    refs:
+      iso27001_2022: ["A.8.2"] # TODO verify
+  - id: public_trigger
+    label: Public trigger link
+    type: bool
+    change_hours: 0.5
+    default: true

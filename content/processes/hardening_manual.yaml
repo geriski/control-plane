@@ -1,0 +1,19 @@
+id: hardening_manual
+name: "System hardening: manual rebuild"
+description: >
+  An engineer rebuilds each server from the hardening checklist. Hand-built servers drift after about
+  four weeks as people log in and tweak things, so a late run finds them drifted.
+cadences: [none, monthly]
+optional: true
+manual_hours: 8
+outcome:
+  exception_when:
+    for_each: { type: container_cluster, require_any: { path: $.baseline, eq: drifted } }
+  pass_details: "Week {week}: all nodes rebuilt from the hardened baseline."
+  exception_details: "Week {week}: servers had drifted from the baseline before this run. They are hardened again now."
+run_effects:
+  - { type: container_cluster, field: baseline, value: hardened }
+refs:
+  iso27001_2022: ["A.8.9", "A.8.8", "A.8.19"] # TODO verify
+  soc2: ["CC7.1", "CC8.1"] # TODO verify
+  cis: ["4.1"] # TODO verify

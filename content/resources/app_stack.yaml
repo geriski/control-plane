@@ -1,0 +1,47 @@
+id: app_stack
+name: Application stack
+kind: account
+description: >
+  What Brightloop's application is written in and what it depends on. The language is fixed for the
+  run; a rewrite is not a weekly decision.
+base_monthly: 0
+fields:
+  - id: language
+    label: Language
+    type: enum
+    description: Drawn at the start of the run. Each language falls behind at its own pace and pulls in different libraries.
+    change_hours: 0
+    readonly: true
+    default: python
+    options:
+      - { value: python, label: "Python" }
+      - { value: java, label: "Java" }
+      - { value: go, label: "Go" }
+      - { value: javascript, label: "JavaScript (Node)" }
+  - id: dependency_scanning
+    label: Dependency scanning
+    type: bool
+    description: Lists every library the app pulls in and flags known-vulnerable versions.
+    change_hours: 2
+    default: false
+    options:
+      - { value: true, label: "On", cost_add: 60 }
+      - { value: false, label: "Off" }
+    refs:
+      iso27001_2022: ["A.8.8"] # TODO verify
+  - id: runtime
+    label: Runtime and libraries
+    type: enum
+    description: Driven by the patching process. Python falls behind after 5 weeks, Java and Go after 8, JavaScript after 4.
+    change_hours: 0
+    readonly: true
+    default: current
+    decays:
+      - { value: behind, after_weeks: 5, when: { path: $.language, eq: python } }
+      - { value: behind, after_weeks: 8, when: { path: $.language, in: [java, go] } }
+      - { value: behind, after_weeks: 4, when: { path: $.language, eq: javascript } }
+    options:
+      - { value: current, label: "Current" }
+      - { value: behind, label: "Behind" }
+refs:
+  iso27001_2022: ["A.8.8"] # TODO verify

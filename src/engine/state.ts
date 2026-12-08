@@ -84,7 +84,7 @@ export interface InboxItem {
   arrivedWeek: number;
   status: 'pending' | 'resolved';
   choiceId: string | null;
-  checkResults: { checkId: string; label: string; passed: boolean }[];
+  checkResults: { checkId: string; label: string; passed: boolean; text?: string }[];
 }
 
 export interface Task {
@@ -253,6 +253,8 @@ export interface GameState {
   processes: Record<string, ProcessState>;
   clients: Record<string, ClientState>;
   flags: Record<string, Scalar>;
+  /** Run flags drawn before week 1, by draw id (absent in older saves). */
+  draws?: Record<string, string[]>;
   inbox: InboxItem[];
   firedEvents: string[];
   tasks: Task[];

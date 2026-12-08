@@ -1,0 +1,33 @@
+id: skyport_credits
+when:
+  all:
+    - { path: flags.pitch_skyport, eq: true }
+    - any:
+        - all: [{ path: flags.skyport_early, eq: true }, { path: week, eq: 3 }]
+        - all: [{ path: flags.skyport_late, eq: true }, { path: week, eq: 5 }]
+from: Holly Brennan — account manager, Nimbus
+title: £3,500 in credits, just for you
+body: |
+  Hi Brightloop team! As one of our fastest-growing start-ups you've been selected for **Skyport
+  Launch**, our satellite ground station programme.
+
+  Spin up Nimbus Skyport this month and keep it running through week 10, and we'll credit **£3,500** to
+  your account. Lots of logistics firms are looking at satellite data. Happy to jump on a call!
+choices:
+  - id: sign_up
+    label: Sign up
+    result: "Holly: \"Welcome to orbit!\""
+    creates_task:
+      id: skyport_running
+      title: Keep Nimbus Skyport running to week 10
+      description: A ground station running at the end of week 10 earns the credit.
+      deadline_week: 10
+      done_when:
+        all:
+          - { path: week, gte: 10 }
+          - for_each: { type: ground_station, require_any: { path: $.state, eq: running } }
+      on_done: { cash: 3500 }
+      prevention: Weeks of a £3,500-a-month service cost more than the credit. Judge a service by whether you need it, not by its discount.
+  - id: decline
+    label: Politely decline
+    result: "Holly: \"No worries, I'll keep you in mind for the next programme.\""

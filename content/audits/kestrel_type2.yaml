@@ -35,6 +35,39 @@ tests:
     required_cadence: monthly
     sample_size: 1
     expand_on_exception: 1
+  # One of the next three is added to each run's audit by the audit_extra draw, and Margaret announces
+  # it in week 2. A player who runs the matching process from week 1 has nothing to fear.
+  - control: log_review
+    type: periodic_evidence
+    required_cadence: monthly
+    sample_size: 2
+    expand_on_exception: 1
+    include_when: { path: flags.audit_extra_log_review, eq: true }
+    prevention: A log you keep but never read is a record of what you missed. Review it every month, and keep enough to cover the month.
+    refs:
+      iso27001_2022: ["A.8.15", "A.8.16"] # TODO verify
+  - control: config_baseline_review
+    type: periodic_evidence
+    required_cadence: monthly
+    sample_size: 1
+    expand_on_exception: 1
+    include_when: { path: flags.audit_extra_config_review, eq: true }
+    prevention: Drift happens between reviews. Review monthly, or let scanning do it daily.
+    refs:
+      iso27001_2022: ["A.8.9"] # TODO verify
+  - control: data_classification
+    name: Data classification
+    type: config_inspection
+    description: every resource tagged Kestrel is classified as customer data
+    include_when: { path: flags.audit_extra_data_classification, eq: true }
+    check:
+      for_each:
+        type: [bucket, database, message_queue, data_warehouse, ml_notebook, managed_ai, device_hub]
+        where: { path: $.client, eq: kestrel }
+        require: { path: $.classification, eq: customer_data }
+    prevention: Label data by what it is, not by what is convenient. The label decides which protections apply.
+    refs:
+      iso27001_2022: ["A.5.12"] # TODO verify
   - control: admin_mfa
     name: MFA for administrators
     type: config_inspection

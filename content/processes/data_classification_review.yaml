@@ -1,0 +1,17 @@
+id: data_classification_review
+name: Data classification review
+description: Check that every resource tagged with a client is classified as customer data.
+cadences: [none, monthly, quarterly]
+manual_hours: 1
+automation: { unlock_hours: 4, hours_per_run: 0.25 }
+outcome:
+  exception_when:
+    for_each:
+      type: [bucket, database, message_queue, data_warehouse, ml_notebook, managed_ai, device_hub]
+      where: { path: $.client, ne: null }
+      require_any: { path: $.classification, ne: customer_data }
+  pass_details: "Week {week}: every resource holding client data is classified as customer data."
+  exception_details: "Week {week}: a resource holding client data was classified below customer data."
+refs:
+  iso27001_2022: ["A.5.12", "A.5.13"] # TODO verify
+  cis: ["3.7"] # TODO verify

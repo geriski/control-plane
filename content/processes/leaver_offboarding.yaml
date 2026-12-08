@@ -1,0 +1,19 @@
+id: leaver_offboarding
+name: Leaver offboarding
+description: >
+  Remove a leaver's accounts in every system, recover their laptop, and record what was removed.
+  (Ideally this runs on each leaver; here it runs monthly.)
+cadences: [none, monthly]
+manual_hours: 2
+automation: { unlock_hours: 6, hours_per_run: 0.25 }
+outcome:
+  exception_when:
+    all:
+      - { path: flags.engineer_left, eq: true }
+      - { path: identity.admin_users, gte: 5 }
+  pass_details: "Week {week}: leavers' accounts removed and equipment returned."
+  exception_details: "Week {week}: a leaver still held an active admin account on the review date. Reduce admin users."
+refs:
+  iso27001_2022: ["A.5.11", "A.5.18", "A.6.5"] # TODO verify
+  soc2: ["CC6.2"] # TODO verify
+  cis: ["6.2"] # TODO verify

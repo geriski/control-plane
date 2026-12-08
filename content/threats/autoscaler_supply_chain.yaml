@@ -1,0 +1,24 @@
+id: autoscaler_supply_chain
+name: Autoscaler vendor breached
+headline: Ballast's update server was compromised, and the update it pushed to your cluster had admin rights
+exposed_when:
+  for_each:
+    type: container_cluster
+    require_any:
+      all:
+        - { path: $.scaling, eq: ballast }
+        - { path: $.ballast_permissions, eq: cluster_admin }
+weekly_chance: 0.03
+modifiers:
+  - when: { evidence_within: { process: supplier_review, weeks: 12 } }
+    multiply: 0.6
+    label: "The supplier review had already flagged Ballast's access"
+consequences: { cash: -12000, trust: { main: -12 } }
+postmortem:
+  summary: >
+    A third-party tool with cluster-admin rights inherits your trust. When its vendor was breached, so
+    were you.
+  prevention: >
+    Give vendors the least access that works, keep a supplier register, and review it.
+refs:
+  iso27001_2022: ["A.5.19", "A.5.21"] # TODO verify

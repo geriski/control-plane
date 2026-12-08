@@ -6,6 +6,9 @@ weekly_chance: 0.04
 modifiers:
   - { when: { path: identity.mfa, ne: "off" }, multiply: 0.15, label: "MFA blocked most guessed logins" }
   - { when: { path: identity.password_policy, eq: standard }, multiply: 0.5, label: "Standard password policy" }
+  - when: { evidence_within: { process: log_review, weeks: 4 } }
+    multiply: 0.7
+    label: "The log review spotted a burst of failed logins"
 consequences: { cash: -12000, trust: { main: -12 } }
 postmortem:
   summary: >

@@ -1,0 +1,48 @@
+id: ext_pellow_ruling
+when:
+  all:
+    - { path: flags.ev_pellow, eq: true }
+    - any:
+        - all: [{ path: flags.slot_c_w5, eq: true }, { path: week, eq: 5 }]
+        - all: [{ path: flags.slot_c_w8, eq: true }, { path: week, eq: 8 }]
+from: Data Trust Authority — bulletin
+title: "Pellow ruling: UK customers' data held in us-east"
+body: |
+  Following the court's decision in *Pellow v Data Trust Authority*, the Authority confirms that
+  organisations holding UK customers' personal data in the us-east region must, **within four weeks**,
+  either move it to a UK or EU region or adopt the new standard transfer clauses.
+
+  The Authority will begin checks after that date.
+choices:
+  - id: move
+    label: Move all customer data out of us-east
+    result: Nadia starts listing what lives where.
+    creates_task:
+      id: pellow
+      title: Customer data out of us-east
+      description: No database and no customer-data bucket left in us-east, or transfer clauses adopted.
+      deadline_in_weeks: 4
+      done_when:
+        any:
+          - { path: flags.transfer_clauses, eq: true }
+          - all:
+              - for_each: { type: database, require: { path: $.region, ne: us-east } }
+              - for_each:
+                  type: bucket
+                  where: { path: $.classification, eq: customer_data }
+                  require: { path: $.region, ne: us-east }
+      on_miss: { cash: -6000, trust: { main: -8 } }
+      prevention: >
+        Where data lives is a legal fact as well as a technical one. When you move one client's data for
+        a contract, move everyone's, so the next rule change costs nothing.
+      refs:
+        iso27001_2022: ["A.5.31", "A.5.34"] # TODO verify
+  - id: clauses
+    label: Adopt the transfer clauses instead
+    hours: 3
+    effects: { cash: -1500, flags: { transfer_clauses: true } }
+    result: Your solicitor sends the clauses back with tracked changes. Signed.
+  - id: wait
+    label: Wait and see
+    result: Four weeks is a long time.
+    creates_task: { ref: pellow }
