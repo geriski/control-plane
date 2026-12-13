@@ -21,6 +21,7 @@ fields:
     description: What kind of data this holds. Customer data brings residency and encryption duties.
     change_hours: 0.25
     default: customer_data
+    test_default: internal
     options:
       - { value: public, label: "Public" }
       - { value: internal, label: "Internal" }
@@ -50,11 +51,26 @@ fields:
     options:
       - { value: running, label: "Running" }
       - { value: stopped, label: "Stopped", cost_add: -63 }
+  - id: database
+    label: Connected database
+    type: link
+    target: database
+    description: The database the app on this cluster reads and writes. A test cluster pointed at a production database tests against real customers.
+    change_hours: 1
+    default: ""
+  - id: registry
+    label: Pulls app images from
+    type: link
+    target: container_registry
+    description: The registry this cluster deploys the app's images from.
+    change_hours: 1
+    default: ""
   - id: nodes
     label: Nodes
     type: enum
     change_hours: 2
     default: 3_small
+    test_default: 2_small
     options:
       - { value: 2_small, label: "2 small", cost_add: 360 }
       - { value: 3_small, label: "3 small", cost_add: 540 }

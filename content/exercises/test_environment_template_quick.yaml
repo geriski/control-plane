@@ -1,0 +1,36 @@
+id: test_environment_template_quick
+name: Set up test environment from template
+kind: provision
+from: engineer
+description: >
+  Builds a complete test environment in one go, the quick way: a small database cloned from production with the same admins, its own registry, and a two-node test cluster wired to both. Check the settings afterwards. Created at the end of the week.
+hours: 8
+min_level: 4
+offered_when: { path: difficulty.incidents, gte: 1 }
+available_when:
+  not:
+    for_each:
+      type: [database, container_cluster, container_registry]
+      environment: test
+      require_any: { always: true }
+nothing_found: "Nothing to build."
+creates:
+  - id: test-registry
+    type: container_registry
+    environment: test
+    fields: { tag_policy: mutable, owner: engineering }
+  - id: test-db
+    type: database
+    environment: test
+    fields: { size: x_small, data: full_copy, admins: production, owner: engineering }
+  - id: test-cluster
+    type: container_cluster
+    environment: test
+    fields:
+      nodes: 2_small
+      image_source: private
+      owner: engineering
+      database: test-db
+      registry: test-registry
+refs:
+  iso27001_2022: ["A.8.31"] # TODO verify

@@ -16,6 +16,7 @@ export {
   fieldDef,
   pendingHours,
   creatable,
+  defaultFields,
 } from './changes.ts';
 export {
   setProcessCadence,

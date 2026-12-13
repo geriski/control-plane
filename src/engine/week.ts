@@ -63,10 +63,16 @@ export function newGame(
       type: r.type,
       name: r.name,
       client: r.client ?? null,
+      ...(r.environment === 'test' ? { environment: 'test' as const } : {}),
       fields,
       setWeek: Object.fromEntries(type.fields.map((f) => [f.id, 1])),
     };
   }
+  autoWire(
+    content,
+    resources,
+    s.resources.map((r) => r.id),
+  );
   const state: GameState = {
     version: 1,
     scenarioId,
@@ -126,6 +132,32 @@ export function newGame(
   resolveDraws(state, content);
   startOfWeek(state, content);
   return state;
+}
+
+/**
+ * Fill in connections the scenario leaves empty when there is only one thing
+ * to connect to in the same environment (one database, one registry), so the
+ * console shows how production is wired without every scenario spelling it out.
+ */
+function autoWire(
+  content: ContentPack,
+  resources: Record<string, ResourceInstance>,
+  order: string[],
+): void {
+  for (const id of order) {
+    const r = resources[id]!;
+    for (const f of content.resources[r.type]?.fields ?? []) {
+      if (f.type !== 'link' || r.fields[f.id]) continue;
+      const targets = order
+        .map((t) => resources[t]!)
+        .filter(
+          (t) =>
+            t.type === f.target &&
+            (t.environment ?? 'production') === (r.environment ?? 'production'),
+        );
+      if (targets.length === 1) r.fields[f.id] = targets[0]!.id;
+    }
+  }
 }
 
 /** Salt for the draw rng, so draws never shift the dice of the main game rng. */
@@ -213,7 +245,7 @@ function applyPending(state: GameState, content: ContentPack, rng: Rng): void {
 function fatFinger(state: GameState, content: ContentPack, pick: number): void {
   const scenario = content.scenarios[state.scenarioId]!;
   const candidates = scenario.fat_fingers.flatMap((f) =>
-    instancesOf(state, f.type)
+    instancesOf(state, f.type, f.environment)
       .filter((r) => f.value !== null && r.fields[f.field] !== f.value)
       .map((r) => ({ f, r })),
   );

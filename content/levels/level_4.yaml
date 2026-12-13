@@ -11,7 +11,7 @@ unlocks:
     - load_balancer
     - managed_streaming
     - selfhosted_streaming
-    - test_environment
+    - container_registry
   processes:
     - hardening_manual
     - hardening_golden_image
@@ -25,6 +25,8 @@ unlocks:
     - capacity_outage
     - streaming_broker_exploit
     - test_data_leak
+    - test_hits_production
+    - test_image_overwrite
     - drifted_server_compromise
     - bad_image_rollout
   events:

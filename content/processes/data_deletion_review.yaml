@@ -10,7 +10,7 @@ outcome:
       - { path: flags.customer_left, eq: true }
       - any:
           - for_each: { type: data_warehouse, require_any: { path: $.nightly_copy, eq: true } }
-          - for_each: { type: test_environment, require_any: { path: $.data, eq: full_copy } }
+          - for_each: { type: database, environment: test, require_any: { path: $.data, eq: full_copy } }
   pass_details: "Week {week}: departed customers' data deleted from all copies."
   exception_details: "Week {week}: a departed customer's data remained in a copy (a warehouse or test environment) after the retention date."
 refs:

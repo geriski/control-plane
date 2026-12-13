@@ -12,7 +12,7 @@ weekly_chance: 0.03
 max_fires: 2
 modifiers:
   - when:
-      for_each: { type: test_environment, require_any: { path: $.state, eq: running } }
+      for_each: { type: container_cluster, environment: test, require_any: { path: $.state, eq: running } }
     multiply: 0.3
     label: "The new image broke the test environment first"
 consequences: { cash: -1500, trust: { main: -4 } }

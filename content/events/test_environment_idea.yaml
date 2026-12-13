@@ -8,11 +8,14 @@ body: |
   nobody has to set up new accounts.
 choices:
   - id: yes_carefully
-    label: Yes, but quarter-size, synthetic data and its own admins
-    result: You'll need to create it in the Console and pick those settings; the defaults are the quick way Nadia described.
+    label: Yes, but small, synthetic data and its own admins
+    result: >
+      Build it in the Console as test resources: a database, a registry and a cluster connected to both.
+      Test databases default to the quick way Nadia described, so set their data and admins. Or run the
+      template from Exercises and check what it built.
   - id: yes_quick
     label: Yes, the quick way is fine
-    result: Nadia will clone production as soon as it exists in the Console.
+    result: Nadia will clone production into the test database as soon as one exists.
   - id: no
     label: Not this quarter
     result: Changes keep going straight to production.

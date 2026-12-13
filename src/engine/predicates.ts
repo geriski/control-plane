@@ -3,7 +3,8 @@
  * Content is data, never code: nothing here evaluates strings.
  *
  * Path resolution (first segment):
- *   $.<field>               the current instance inside for_each (fields, then id/type/name/client)
+ *   $.<field>               the current instance inside for_each (fields, then id/type/name/client/environment)
+ *   $.<link>.<field>        follows a link field to the resource it connects to (any depth)
  *   resources.<id>.<field>  a resource instance field
  *   <resourceId>.<field>    shorthand, e.g. identity.mfa, settings.config_scanning
  *   week | cash | revenue_monthly | salaries_monthly | price_multiplier | capacity
@@ -12,9 +13,17 @@
  *   clients.<id>.signed     client attributes
  *   processes.<id>.cadence  process cadence / automated
  *   events.<id>.weeks_since weeks since the event arrived (0 in its arrival week), or null
+ *   difficulty.<knob>       the player's difficulty tier for a knob (0 relaxed to 3 brutal)
  */
 import type { LeafPredicate, Predicate, Scalar } from '../content/schemas.ts';
-import type { GameState, ResourceInstance } from './state.ts';
+import type { Environment, GameState, ResourceInstance } from './state.ts';
+
+export type EnvironmentScope = Environment | 'any';
+
+/** The environment a resource belongs to (production unless created as test). */
+export function envOf(r: ResourceInstance): Environment {
+  return r.environment ?? 'production';
+}
 
 type Value = Scalar | undefined;
 
@@ -22,7 +31,7 @@ export function resolvePath(state: GameState, path: string, current?: ResourceIn
   const [head, ...rest] = path.split('.');
   if (head === '$') {
     if (!current) return undefined;
-    return instanceValue(current, rest[0]);
+    return walk(state, current, rest);
   }
   switch (head) {
     case 'week':
@@ -51,6 +60,10 @@ export function resolvePath(state: GameState, path: string, current?: ResourceIn
       if (!p) return undefined;
       return rest[1] === 'cadence' ? p.cadence : rest[1] === 'automated' ? p.automated : undefined;
     }
+    case 'difficulty':
+      return rest[0] === undefined
+        ? undefined
+        : ((state.difficulty as Record<string, number> | undefined)?.[rest[0]] ?? 1);
     case 'events': {
       const item =
         rest[0] === undefined ? undefined : state.inbox.find((i) => i.eventId === rest[0]);
@@ -60,13 +73,27 @@ export function resolvePath(state: GameState, path: string, current?: ResourceIn
     }
     case 'resources': {
       const r = rest[0] === undefined ? undefined : state.resources[rest[0]];
-      return r ? instanceValue(r, rest[1]) : undefined;
+      return r ? walk(state, r, rest.slice(1)) : undefined;
     }
     default: {
       const r = head === undefined ? undefined : state.resources[head];
-      return r ? instanceValue(r, rest[0]) : undefined;
+      return r ? walk(state, r, rest) : undefined;
     }
   }
+}
+
+/**
+ * Read keys[0] from r; when more keys follow, treat that value as a link to
+ * another resource and keep going. A broken or empty link reads as undefined.
+ */
+function walk(state: GameState, r: ResourceInstance, keys: string[]): Value {
+  let cur: ResourceInstance | undefined = r;
+  for (let i = 0; i < keys.length - 1; i++) {
+    const v = instanceValue(cur, keys[i]);
+    cur = typeof v === 'string' && v ? state.resources[v] : undefined;
+    if (!cur) return undefined;
+  }
+  return instanceValue(cur, keys[keys.length - 1]);
 }
 
 function instanceValue(r: ResourceInstance, key: string | undefined): Value {
@@ -81,6 +108,8 @@ function instanceValue(r: ResourceInstance, key: string | undefined): Value {
       return r.name;
     case 'client':
       return r.client;
+    case 'environment':
+      return envOf(r);
   }
   return undefined;
 }
@@ -103,12 +132,23 @@ function evalLeaf(p: LeafPredicate, v: Value): boolean {
   return false;
 }
 
-/** Instances of the given type(s), in stable order. */
-export function instancesOf(state: GameState, type: string | string[]): ResourceInstance[] {
+/**
+ * Instances of the given type(s), in stable order. Production only unless
+ * asked otherwise, so rules written before test environments existed keep
+ * meaning what they meant.
+ */
+export function instancesOf(
+  state: GameState,
+  type: string | string[],
+  environment: EnvironmentScope = 'production',
+): ResourceInstance[] {
   const types = Array.isArray(type) ? type : [type];
   return state.resourceOrder
     .map((id) => state.resources[id])
-    .filter((r): r is ResourceInstance => !!r && types.includes(r.type));
+    .filter(
+      (r): r is ResourceInstance =>
+        !!r && types.includes(r.type) && (environment === 'any' || envOf(r) === environment),
+    );
 }
 
 export function evaluate(pred: Predicate, state: GameState, current?: ResourceInstance): boolean {
@@ -119,7 +159,9 @@ export function evaluate(pred: Predicate, state: GameState, current?: ResourceIn
   if ('always' in pred) return pred.always;
   if ('for_each' in pred) {
     const f = pred.for_each;
-    const items = instancesOf(state, f.type).filter((r) => !f.where || evaluate(f.where, state, r));
+    const items = instancesOf(state, f.type, f.environment).filter(
+      (r) => !f.where || evaluate(f.where, state, r),
+    );
     if (f.require) return items.every((r) => evaluate(f.require as Predicate, state, r));
     if (f.require_any) return items.some((r) => evaluate(f.require_any as Predicate, state, r));
     return false;
@@ -145,7 +187,9 @@ export function evaluate(pred: Predicate, state: GameState, current?: ResourceIn
 export function matchingInstances(pred: Predicate, state: GameState): ResourceInstance[] {
   if (!('for_each' in pred)) return [];
   const f = pred.for_each;
-  const items = instancesOf(state, f.type).filter((r) => !f.where || evaluate(f.where, state, r));
+  const items = instancesOf(state, f.type, f.environment).filter(
+    (r) => !f.where || evaluate(f.where, state, r),
+  );
   if (f.require_any) return items.filter((r) => evaluate(f.require_any as Predicate, state, r));
   if (f.require) return items.filter((r) => !evaluate(f.require as Predicate, state, r));
   return [];

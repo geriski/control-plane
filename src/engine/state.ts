@@ -9,11 +9,16 @@ export type FieldValue = string | number | boolean;
 export type ChangeSource = 'console' | 'iac' | 'pipeline';
 export type Phase = 'playing' | 'audit' | 'ended';
 
+/** Which environment a resource belongs to. Missing means production (older saves). */
+export type Environment = 'production' | 'test';
+
 export interface ResourceInstance {
   id: string;
   type: string;
   name: string;
   client: string | null;
+  /** Set when the resource is created and never changes. Missing means production. */
+  environment?: Environment;
   fields: Record<string, FieldValue>;
   /** Week each field was last set (by a change or a process), for decay rules. */
   setWeek: Record<string, number>;
@@ -28,6 +33,7 @@ export type ConfigChange =
       resourceId: string;
       name: string;
       client?: string | null;
+      environment?: Environment;
       fields?: Record<string, FieldValue>;
     };
 
