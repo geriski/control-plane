@@ -27,6 +27,7 @@ export type Screen =
   | 'audit'
   | 'end'
   | 'glossary'
+  | 'exercises'
   | 'debug';
 
 interface Store {
@@ -57,6 +58,7 @@ interface Store {
   cancelChange(id: string): void;
   setCadence(processId: string, cadence: Cadence): void;
   automate(processId: string): void;
+  runExercise(exerciseId: string, hintId?: string): void;
   setApplicability(control: string, applies: boolean): void;
   respond(eventId: string, choiceId: string): void;
   endWeek(): void;
@@ -152,6 +154,9 @@ export const useGame = create<Store>((set, get) => {
     },
     automate: (processId) => {
       act((s) => engine.automateProcess(s, content, processId));
+    },
+    runExercise: (exerciseId, hintId) => {
+      act((s) => engine.runExercise(s, content, exerciseId, { hintId }));
     },
     setApplicability: (control, applies) => {
       act((s) => engine.setApplicability(s, content, control, applies));

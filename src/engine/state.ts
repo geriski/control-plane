@@ -158,6 +158,7 @@ export type LogKind =
   | 'audit'
   | 'obligation'
   | 'client_left'
+  | 'exercise'
   | 'game_over';
 
 export interface LogEntry {
@@ -251,6 +252,26 @@ export interface GivenHint {
   reasoned: boolean;
 }
 
+/** One thing an exercise found. */
+export interface ExerciseFinding {
+  text: string;
+  /** Why it matters; only at levels where colleagues explain their reasoning. */
+  why?: string;
+}
+
+/** The report from a one-time exercise, as it stood in the week it ran. */
+export interface ExerciseReport {
+  exerciseId: string;
+  week: number;
+  /** The colleague's name, from the scenario's cast. */
+  from: string;
+  /** Delivery status checks are once per assessment: the assessment it looked at. */
+  auditId?: string;
+  /** Hint second opinions: the hint that was checked. */
+  hintId?: string;
+  findings: ExerciseFinding[];
+}
+
 export interface SeenConcept {
   id: string;
   week: number;
@@ -304,6 +325,8 @@ export interface GameState {
   interimResults?: (AuditResult & { auditId: string; week: number })[];
   /** Colleagues' hints so far (absent in older saves). */
   hints?: GivenHint[];
+  /** One-time exercises run so far, with their reports (absent in older saves). */
+  exercises?: ExerciseReport[];
   /** Concept cards unlocked so far (absent in older saves). */
   concepts?: SeenConcept[];
   gameOver: { reason: string } | null;

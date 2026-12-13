@@ -1,0 +1,34 @@
+id: access_spot_check
+name: Access spot check
+kind: checklist
+from: engineer
+description: >
+  A one-off look at who can get in and how: second factors, admin accounts, passwords, where admin access
+  is reachable from, and whether anyone who left still has an account.
+hours: 3
+min_level: 2
+nothing_found: "Access looks tidy: second factors on, few admins, admin access restricted, and no leavers left behind."
+checks:
+  - id: mfa_off
+    passes_when: { not: { path: identity.mfa, eq: "off" } }
+    finding: "Nobody needs a second factor to sign in to the console."
+    why: "A guessed or leaked password is enough on its own. MFA for admins at least closes most of that."
+  - id: too_many_admins
+    passes_when: { not: { path: identity.admin_users, gt: 3 } }
+    finding: "More than three accounts have full administrator rights."
+    why: "Every admin account is a way to take over everything. Keep the list short."
+  - id: weak_passwords
+    passes_when: { not: { path: identity.password_policy, eq: weak } }
+    finding: "The password policy is weak: 8 characters and no breached-password checks."
+    why: "Credential stuffing works on reused passwords; a standard policy turns most of them away."
+  - id: admin_open
+    passes_when: { not: { path: network.admin_access, eq: open } }
+    finding: "Admin access is reachable from the whole internet."
+    why: "Bots try passwords around the clock. An allow-list or VPN takes the door off the street."
+  - id: leaver_unchecked
+    applies_when: { path: flags.engineer_left, eq: true }
+    passes_when: { evidence_within: { process: access_review, weeks: 8 } }
+    finding: "Someone has left, and nobody has reviewed access since."
+    why: "Accounts have to be removed everywhere when someone leaves. An access review is how you find the ones that were missed."
+refs:
+  iso27001_2022: ["A.5.18", "A.8.5"] # TODO verify

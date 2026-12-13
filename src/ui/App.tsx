@@ -12,6 +12,7 @@ import { DebugScreen } from './screens/Debug.tsx';
 import { DocumentsScreen } from './screens/Documents.tsx';
 import { EndScreen } from './screens/EndScreen.tsx';
 import { EvidenceScreen } from './screens/Evidence.tsx';
+import { ExercisesScreen } from './screens/Exercises.tsx';
 import { GlossaryScreen } from './screens/Glossary.tsx';
 import { InboxScreen } from './screens/Inbox.tsx';
 import { PostmortemsScreen } from './screens/Postmortems.tsx';
@@ -45,6 +46,7 @@ function CurrentScreen() {
     documents: DocumentsScreen,
     console: ConsoleScreen,
     processes: ProcessesScreen,
+    exercises: ExercisesScreen,
     costs: CostsScreen,
     evidence: EvidenceScreen,
     postmortems: PostmortemsScreen,
@@ -68,6 +70,7 @@ function Nav() {
     { id: 'documents', label: 'Documents' },
     { id: 'console', label: 'Console', badge: game.pending.length },
     { id: 'processes', label: 'Processes' },
+    { id: 'exercises', label: 'Exercises' },
     { id: 'costs', label: 'Costs' },
     { id: 'evidence', label: 'Evidence locker' },
     { id: 'postmortems', label: 'Post-mortems', badge: game.postmortems.length },

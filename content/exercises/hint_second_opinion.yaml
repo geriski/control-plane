@@ -1,0 +1,10 @@
+id: hint_second_opinion
+name: Second opinion on a hint
+kind: hint_check
+from: lead
+description: >
+  Pick one piece of advice a colleague gave you and have it checked properly. You find out whether it is
+  sound, and why.
+hours: 2
+min_level: 3
+nothing_found: "Nothing to check."

@@ -795,6 +795,69 @@ export const HintSchema = z
 export type Hint = z.infer<typeof HintSchema>;
 
 // ---------------------------------------------------------------------------
+// Exercises: one-time checks that cost engineer hours and report what they find
+// ---------------------------------------------------------------------------
+
+/**
+ * What an exercise looks at. The engine works out the findings for each kind:
+ * - `config_exposure`: resources whose settings leave a door open to an attack.
+ * - `threat_briefing`: the most likely attacks right now, with rough odds.
+ * - `delivery_status`: gaps in the evidence the next assessment will ask for,
+ *   open tasks and client obligations.
+ * - `hint_check`: whether one colleague's hint is sound.
+ * - `checklist`: the content's own `checks`.
+ */
+export const EXERCISE_KINDS = [
+  'config_exposure',
+  'threat_briefing',
+  'delivery_status',
+  'hint_check',
+  'checklist',
+] as const;
+export type ExerciseKind = (typeof EXERCISE_KINDS)[number];
+
+export const ExerciseSchema = z
+  .object({
+    id,
+    name: z.string(),
+    kind: z.enum(EXERCISE_KINDS),
+    /** Who runs it; the scenario's `cast` names them. */
+    from: z.enum(HINT_ROLES),
+    /** Shown before running: what it looks at. */
+    description: z.string(),
+    /** Engineer hours, spent in the week it runs. */
+    hours: z.number().positive(),
+    min_level: z.number().int().min(1).max(10).default(1),
+    /** Offered only while this holds. */
+    available_when: PredicateSchema.optional(),
+    /** The report's text when there is nothing to flag. */
+    nothing_found: z.string(),
+    /** For `checklist`: each check that fails becomes a finding. */
+    checks: z
+      .array(
+        z
+          .object({
+            id,
+            /** Only run the check when this holds. */
+            applies_when: PredicateSchema.optional(),
+            passes_when: PredicateSchema,
+            /** The finding when the check fails. */
+            finding: z.string(),
+            /** Why it matters; shown at levels where colleagues explain their reasoning. */
+            why: z.string(),
+          })
+          .strict(),
+      )
+      .default([]),
+    refs: Refs.optional(),
+  })
+  .strict()
+  .refine((e) => e.kind !== 'checklist' || e.checks.length > 0, {
+    message: 'a checklist exercise needs checks',
+  });
+export type Exercise = z.infer<typeof ExerciseSchema>;
+
+// ---------------------------------------------------------------------------
 // Concept cards and the glossary
 // ---------------------------------------------------------------------------
 
@@ -862,6 +925,7 @@ export interface ContentPack {
   levels: Record<string, Level>;
   outside_world: Record<string, OutsideSlot>;
   hints: Record<string, Hint>;
+  exercises: Record<string, Exercise>;
   concepts: Record<string, Concept>;
   reference: Record<string, Reference>;
   docs: Record<string, string>;
