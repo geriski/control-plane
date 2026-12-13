@@ -159,25 +159,31 @@ export function setProcessCadence(
         processId,
         cadence,
       });
-      if (cadence === 'monthly' || cadence === 'quarterly') {
-        if (!ranThisPeriod(d, processId, cadence) && processAvailable(d, content, processId)) {
-          const h = runHours(def, p.automated);
-          if (h <= hoursLeft(d)) {
-            d.dueProcesses[processId] = h;
-            d.toilHours += h;
-          } else {
-            log(
-              d,
-              'process_skipped',
-              `Not enough hours to run ${def.name} this week; it will run when hours allow.`,
-              { processId },
-              true,
-            );
-          }
-        }
-      }
+      reserveIfDue(d, content, processId);
     }),
   );
+}
+
+/** After a cadence change, reserve this week's run if the process is due and hours allow. */
+function reserveIfDue(d: GameState, content: ContentPack, processId: string): void {
+  const def = content.processes[processId]!;
+  const p = d.processes[processId]!;
+  const cadence = p.cadence;
+  if (cadence !== 'monthly' && cadence !== 'quarterly') return;
+  if (ranThisPeriod(d, processId, cadence) || !processAvailable(d, content, processId)) return;
+  const h = runHours(def, p.automated);
+  if (h <= hoursLeft(d)) {
+    d.dueProcesses[processId] = h;
+    d.toilHours += h;
+  } else {
+    log(
+      d,
+      'process_skipped',
+      `Not enough hours to run ${def.name} this week; it will run when hours allow.`,
+      { processId },
+      true,
+    );
+  }
 }
 
 export function automateProcess(
@@ -207,6 +213,17 @@ export function automateProcess(
         d.dueProcesses[processId] = h;
       }
       log(d, 'process_automated', `Automated ${def.name} (${hours(cost)}).`, { processId });
+      // Automating a process that isn't running switches it on at its first cadence.
+      const p = d.processes[processId]!;
+      const first = def.cadences.find((c) => c !== 'none');
+      if (p.cadence === 'none' && first) {
+        p.cadence = first;
+        log(d, 'process_set', `${def.name} set to ${first.replace('_', ' ')}.`, {
+          processId,
+          cadence: first,
+        });
+        reserveIfDue(d, content, processId);
+      }
     }),
   );
 }

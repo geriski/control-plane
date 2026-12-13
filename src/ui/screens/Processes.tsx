@@ -66,6 +66,11 @@ export function ProcessesScreen() {
                       )}
                   </div>
                   <p className="mt-1 text-sm text-slate-600">{def.description}</p>
+                  {ps.automated && ps.cadence === 'none' && (
+                    <p className="mt-1 text-sm text-amber-700">
+                      Automated, but not running. Pick a cadence to switch it on.
+                    </p>
+                  )}
                   {!available && (
                     <p className="mt-1 text-sm text-amber-700">
                       Only runs when {unlockedBy(def.id)} is in use.
@@ -108,6 +113,15 @@ export function ProcessesScreen() {
                     <Button disabled={game.phase !== 'playing'} onClick={() => automate(id)}>
                       Automate ({hours(def.automation.unlock_hours)} once)
                     </Button>
+                  )}
+                  {def.automation && !ps.automated && ps.cadence === 'none' && (
+                    <p className="text-xs text-slate-500">
+                      Automating also switches it on (
+                      {CADENCE_LABEL[
+                        def.cadences.find((c) => c !== 'none') ?? 'none'
+                      ].toLowerCase()}
+                      ).
+                    </p>
                   )}
                 </div>
               </div>

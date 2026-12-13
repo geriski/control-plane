@@ -274,3 +274,8 @@ true` (pass or fail text shown in the message, no effects, no post-mortem); audi
     recertification in week 12, the incident, Marrowby's change-of-control worry, and a Type
     2-style audit over weeks 1–24 that decides whether and at what price the deal closes. Level 10
     gives no hints.
+58. **Automating a process that isn't running switches it on.** Automation still only makes each
+    run cheaper, but if the cadence is "Not running" when the player automates, it is set to the
+    process's first cadence (usually monthly) and this week's run is reserved if hours allow. A
+    cadence the player already chose is kept. An automated process set back to "Not running" shows
+    a warning on the processes screen.
