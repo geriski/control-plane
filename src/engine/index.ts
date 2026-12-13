@@ -19,6 +19,10 @@ export {
 } from './changes.ts';
 export {
   setProcessCadence,
+  setProcessWeek,
+  runProcessOnce,
+  cancelRunOnce,
+  MONTH_WEEKS,
   automateProcess,
   processAvailable,
   runHours,

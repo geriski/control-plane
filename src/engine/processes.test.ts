@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { calmContent, SCENARIO } from '../testing/content.ts';
 import { must } from '../testing/helpers.ts';
 import { queueChange } from './changes.ts';
-import { automateProcess, periodIndex, processAvailable, setProcessCadence } from './processes.ts';
+import {
+  automateProcess,
+  cancelRunOnce,
+  periodIndex,
+  processAvailable,
+  runProcessOnce,
+  setProcessCadence,
+  setProcessWeek,
+} from './processes.ts';
 import { endWeek, newGame } from './week.ts';
 import { hoursLeft } from './util.ts';
 import type { GameState } from './state.ts';
@@ -97,8 +105,8 @@ describe('automation', () => {
     let s = must(setProcessCadence(start(), content, 'access_review', 'monthly'));
     const h = hoursLeft(s);
     s = must(automateProcess(s, content, 'access_review'));
-    // spent 14 to unlock, toil drops from 4 to 0.5
-    expect(hoursLeft(s)).toBe(h - 14 + 3.5);
+    // spent 35 to unlock, toil drops from 4 to 0.5
+    expect(hoursLeft(s)).toBe(h - 35 + 3.5);
     expect(automateProcess(s, content, 'access_review').ok).toBe(false);
   });
 
@@ -108,7 +116,7 @@ describe('automation', () => {
     s = must(automateProcess(s, content, 'access_review'));
     expect(s.processes.access_review!.cadence).toBe('monthly');
     expect(s.dueProcesses.access_review).toBe(0.5);
-    expect(hoursLeft(s)).toBe(h - 14 - 0.5);
+    expect(hoursLeft(s)).toBe(h - 35 - 0.5);
     s = runWeeks(s, 1);
     expect(s.evidence.some((e) => e.processId === 'access_review')).toBe(true);
   });
@@ -117,6 +125,49 @@ describe('automation', () => {
     let s = must(setProcessCadence(start(), content, 'backup_restore_test', 'quarterly'));
     s = must(automateProcess(s, content, 'backup_restore_test'));
     expect(s.processes.backup_restore_test!.cadence).toBe('quarterly');
+  });
+});
+
+describe('week of the month', () => {
+  it('runs a monthly process in the chosen week of each month', () => {
+    let s = must(setProcessCadence(start(), content, 'access_review', 'monthly'));
+    s = must(setProcessWeek(s, content, 'access_review', 3));
+    expect(s.dueProcesses.access_review).toBeUndefined();
+    s = runWeeks(s, 2);
+    expect(s.week).toBe(3);
+    expect(s.dueProcesses.access_review).toBe(4);
+    s = runWeeks(s, 5);
+    const weeks = s.evidence.filter((e) => e.processId === 'access_review').map((e) => e.week);
+    expect(weeks).toEqual([3, 7]);
+  });
+
+  it('only applies to processes that can run monthly', () => {
+    expect(setProcessWeek(start(), content, 'key_rotation', 2).ok).toBe(false);
+    expect(setProcessWeek(start(), content, 'access_review', 5).ok).toBe(false);
+  });
+});
+
+describe('run once', () => {
+  it('runs a process that is not running once, then never again', () => {
+    let s = start();
+    const h = hoursLeft(s);
+    s = must(runProcessOnce(s, content, 'access_review'));
+    expect(hoursLeft(s)).toBe(h - 4);
+    expect(runProcessOnce(s, content, 'access_review').ok).toBe(false);
+    s = runWeeks(s, 6);
+    expect(s.evidence.filter((e) => e.processId === 'access_review')).toHaveLength(1);
+    expect(s.processes.access_review!.runOnce).toBeUndefined();
+  });
+
+  it('can be cancelled before the week ends', () => {
+    let s = must(runProcessOnce(start(), content, 'access_review'));
+    s = must(cancelRunOnce(s, content, 'access_review'));
+    expect(s.dueProcesses.access_review).toBeUndefined();
+    expect(s.toilHours).toBe(0);
+  });
+
+  it('is not offered for change approval', () => {
+    expect(runProcessOnce(start(), content, 'change_approval').ok).toBe(false);
   });
 });
 

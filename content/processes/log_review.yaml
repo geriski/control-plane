@@ -3,7 +3,7 @@ name: Security log review
 description: Read the month's admin sign-ins, failed logins and configuration changes, and follow up anything odd.
 cadences: [none, monthly]
 manual_hours: 3
-automation: { unlock_hours: 10, hours_per_run: 0.5 }
+automation: { unlock_hours: 25, hours_per_run: 0.5 }
 outcome:
   exception_when: { path: settings.log_retention, eq: "7" }
   pass_details: "Week {week}: logs for the month reviewed; nothing unexplained."

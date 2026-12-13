@@ -3,7 +3,7 @@ name: Data classification review
 description: Check that every resource tagged with a client is classified as customer data.
 cadences: [none, monthly, quarterly]
 manual_hours: 1
-automation: { unlock_hours: 4, hours_per_run: 0.25 }
+automation: { unlock_hours: 10, hours_per_run: 0.25 }
 outcome:
   exception_when:
     for_each:

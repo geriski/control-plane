@@ -5,7 +5,7 @@ description: >
   (Ideally this runs on each leaver; here it runs monthly.)
 cadences: [none, monthly]
 manual_hours: 2
-automation: { unlock_hours: 6, hours_per_run: 0.25 }
+automation: { unlock_hours: 15, hours_per_run: 0.25 }
 outcome:
   exception_when:
     all:

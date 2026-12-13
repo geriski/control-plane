@@ -10,6 +10,7 @@ import {
   ranThisPeriod,
   runHours,
   money,
+  MONTH_WEEKS,
 } from '../../engine/index.ts';
 import { content, useGame } from '../../store/game.ts';
 import { Badge, Button, Card, RefChips, ScreenTitle } from '../components.tsx';
@@ -22,7 +23,7 @@ const CADENCE_LABEL: Record<Cadence, string> = {
 };
 
 export function ProcessesScreen() {
-  const { game, setCadence, automate } = useGame();
+  const { game, setCadence, setProcessWeek, runOnce, cancelRunOnce, automate } = useGame();
   if (!game) return null;
   const ids = Object.keys(game.processes);
   const toil = ids.reduce((s, id) => {
@@ -34,7 +35,7 @@ export function ProcessesScreen() {
     <div>
       <ScreenTitle
         title="Processes"
-        subtitle="Controls that run on a cadence. Each run costs hours and leaves an evidence record. A run happens once per period, in the first week it can."
+        subtitle="Controls that run on a cadence. Each run costs hours and leaves an evidence record. A run happens once per period, in the first week it can. A month is 4 weeks: pick which week a monthly process runs in, or run any process once."
         aside={
           <Badge tone="neutral">Average toil ≈ {hours(Math.round(toil * 10) / 10)}/week</Badge>
         }
@@ -56,7 +57,9 @@ export function ProcessesScreen() {
                     <h2 className="font-semibold">{def.name}</h2>
                     {ps.automated && <Badge tone="good">Automated</Badge>}
                     {due !== undefined && (
-                      <Badge tone="accent">Runs at end of this week ({hours(due)})</Badge>
+                      <Badge tone="accent">
+                        {ps.runOnce ? 'Runs once' : 'Runs'} at end of this week ({hours(due)})
+                      </Badge>
                     )}
                     {ps.cadence !== 'none' &&
                       ps.cadence !== 'per_change' &&
@@ -109,6 +112,36 @@ export function ProcessesScreen() {
                       </option>
                     ))}
                   </select>
+                  {ps.cadence === 'monthly' && (
+                    <select
+                      aria-label="Week of the month"
+                      className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm"
+                      value={ps.week ?? 1}
+                      disabled={game.phase !== 'playing'}
+                      onChange={(e) => setProcessWeek(id, Number(e.target.value))}
+                    >
+                      {MONTH_WEEKS.map((w) => (
+                        <option key={w} value={w}>
+                          Week {w} of each month
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {def.cadences.some((c) => c === 'monthly' || c === 'quarterly') &&
+                    (ps.runOnce ? (
+                      <Button disabled={game.phase !== 'playing'} onClick={() => cancelRunOnce(id)}>
+                        Cancel one-off run
+                      </Button>
+                    ) : (
+                      due === undefined && (
+                        <Button
+                          disabled={game.phase !== 'playing' || !available}
+                          onClick={() => runOnce(id)}
+                        >
+                          Run once this week ({hours(runHours(def, ps.automated))})
+                        </Button>
+                      )
+                    ))}
                   {def.automation && !ps.automated && (
                     <Button disabled={game.phase !== 'playing'} onClick={() => automate(id)}>
                       Automate ({hours(def.automation.unlock_hours)} once)

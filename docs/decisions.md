@@ -279,3 +279,10 @@ true` (pass or fail text shown in the message, no effects, no post-mortem); audi
     process's first cadence (usually monthly) and this week's run is reserved if hours allow. A
     cadence the player already chose is kept. An automated process set back to "Not running" shows
     a warning on the processes screen.
+59. **Run once, week of the month, dearer automation.** Any process with a monthly or quarterly
+    cadence can be run once at the end of the current week, whatever its cadence, for its usual run
+    hours; the run is evidence like any other and counts for its period. It can be cancelled before
+    the week ends. A monthly process can be set to run in week 1, 2, 3 or 4 of each 4-week month
+    (week 1 by default); it is reserved in that week, or the first week after it that has the hours.
+    Automation unlock costs are 2.5 times what they were (now 10h to 50h), so automating is a real
+    investment of most of a week rather than a quick win.

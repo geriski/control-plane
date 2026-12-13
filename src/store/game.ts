@@ -57,6 +57,9 @@ interface Store {
   queueChange(change: ConfigChange): boolean;
   cancelChange(id: string): void;
   setCadence(processId: string, cadence: Cadence): void;
+  setProcessWeek(processId: string, week: number): void;
+  runOnce(processId: string): void;
+  cancelRunOnce(processId: string): void;
   automate(processId: string): void;
   runExercise(exerciseId: string, hintId?: string): void;
   setApplicability(control: string, applies: boolean): void;
@@ -151,6 +154,15 @@ export const useGame = create<Store>((set, get) => {
     },
     setCadence: (processId, cadence) => {
       act((s) => engine.setProcessCadence(s, content, processId, cadence));
+    },
+    setProcessWeek: (processId, week) => {
+      act((s) => engine.setProcessWeek(s, content, processId, week));
+    },
+    runOnce: (processId) => {
+      act((s) => engine.runProcessOnce(s, content, processId));
+    },
+    cancelRunOnce: (processId) => {
+      act((s) => engine.cancelRunOnce(s, content, processId));
     },
     automate: (processId) => {
       act((s) => engine.automateProcess(s, content, processId));

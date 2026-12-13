@@ -4,7 +4,7 @@ description: Rotate customer-managed encryption keys and record it.
 cadences: [none, quarterly]
 optional: true
 manual_hours: 2
-automation: { unlock_hours: 4, hours_per_run: 0.25 }
+automation: { unlock_hours: 10, hours_per_run: 0.25 }
 outcome:
   pass_details: "Week {week}: customer-managed keys rotated; old key versions kept for decryption only."
 refs:

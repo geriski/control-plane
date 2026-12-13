@@ -45,6 +45,10 @@ export interface QueuedChange {
 export interface ProcessState {
   cadence: Cadence;
   automated: boolean;
+  /** Week of each month (1 to 4) a monthly process runs in. Missing means week 1. */
+  week?: number;
+  /** A one-off run is booked for the end of this week. */
+  runOnce?: boolean;
 }
 
 export interface ClientState {

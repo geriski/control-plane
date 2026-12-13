@@ -5,7 +5,7 @@ description: >
   sharing link off removes the same exposure for a fraction of the effort.
 cadences: [none, monthly]
 manual_hours: 4
-automation: { unlock_hours: 12, hours_per_run: 1 }
+automation: { unlock_hours: 30, hours_per_run: 1 }
 outcome:
   exception_when:
     any:
