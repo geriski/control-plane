@@ -61,7 +61,7 @@ interface Store {
   runOnce(processId: string): void;
   cancelRunOnce(processId: string): void;
   automate(processId: string): void;
-  runExercise(exerciseId: string, hintId?: string): void;
+  runExercise(exerciseId: string, opts?: { hintId?: string; clientId?: string }): void;
   setApplicability(control: string, applies: boolean): void;
   respond(eventId: string, choiceId: string): void;
   endWeek(): void;
@@ -167,8 +167,8 @@ export const useGame = create<Store>((set, get) => {
     automate: (processId) => {
       act((s) => engine.automateProcess(s, content, processId));
     },
-    runExercise: (exerciseId, hintId) => {
-      act((s) => engine.runExercise(s, content, exerciseId, { hintId }));
+    runExercise: (exerciseId, opts) => {
+      act((s) => engine.runExercise(s, content, exerciseId, opts ?? {}));
     },
     setApplicability: (control, applies) => {
       act((s) => engine.setApplicability(s, content, control, applies));

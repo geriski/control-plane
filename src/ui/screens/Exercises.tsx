@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   exerciseStatuses,
+  unreviewedClients,
   hintPolicy,
   hours,
   hoursLeft,
@@ -38,11 +39,19 @@ export function ExercisesScreen() {
 function ExerciseCard({ status }: { status: ExerciseStatus }) {
   const { game, runExercise } = useGame();
   const [hintId, setHintId] = useState('');
+  const [clientId, setClientId] = useState('');
   if (!game) return null;
   const x = status.exercise;
   const affordable = x.hours <= hoursLeft(game);
   const hints = x.kind === 'hint_check' ? (game.hints ?? []) : [];
-  const needsHint = x.kind === 'hint_check' && !hintId;
+  const clients =
+    x.kind === 'contract_review'
+      ? unreviewedClients(game, content).map((id) =>
+          content.scenarios[game.scenarioId]!.clients.find((c) => c.id === id)!,
+        )
+      : [];
+  const needsHint =
+    (x.kind === 'hint_check' && !hintId) || (x.kind === 'contract_review' && !clientId);
   return (
     <Card className={status.available ? '' : 'opacity-80'}>
       <div className="grid grid-cols-[1fr_auto] gap-6 px-6 py-4">
@@ -71,12 +80,35 @@ function ExerciseCard({ status }: { status: ExerciseStatus }) {
               </select>
             </label>
           )}
+          {status.available && clients.length > 0 && (
+            <label className="mt-3 block text-sm">
+              <span className="text-slate-600">Contract to review: </span>
+              <select
+                className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1 text-sm"
+                value={clientId}
+                onChange={(e) => setClientId(e.target.value)}
+              >
+                <option value="">Choose a client…</option>
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
         <div className="flex flex-col items-end gap-1">
           <Button
             variant="primary"
             disabled={!status.available || !affordable || needsHint}
-            onClick={() => runExercise(x.id, hintId || undefined)}
+            onClick={() => {
+              runExercise(x.id, {
+                hintId: hintId || undefined,
+                clientId: clientId || undefined,
+              });
+              setClientId('');
+            }}
           >
             Run ({hours(x.hours)})
           </Button>
@@ -100,6 +132,8 @@ function Report({ report, nothing }: { report: ExerciseReport; nothing: string }
     <div className="border-t border-slate-200 bg-slate-50 px-6 py-4 text-sm">
       <div className="mb-2 text-xs text-slate-500">
         Report from {report.from}, week {report.week}
+        {report.clientId &&
+          `, on ${game?.clients[report.clientId]?.name ?? report.clientId}'s contract`}
         {stale && ' (things may have changed since)'}
       </div>
       {report.findings.length === 0 ? (

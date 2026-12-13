@@ -50,25 +50,129 @@ export function obligationStatus(state: GameState, content: ContentPack): Obliga
   });
 }
 
-/** End of week: each broken obligation of a signed client costs that client trust. Mutates a draft. */
+/** A client notices an obligation once it has been broken this many weeks in a row. */
+export const NOTICE_WEEKS = 2;
+
+export const obligationKey = (clientId: string, obligationId: string) =>
+  `${clientId}.${obligationId}`;
+
+/** Whether this scenario has any client obligations at all. */
+export function hasObligations(content: ContentPack, scenarioId: string): boolean {
+  return (content.scenarios[scenarioId]?.clients ?? []).some((c) => c.obligations.length > 0);
+}
+
+/** Signed clients whose contract has obligations nobody has reviewed yet. */
+export function unreviewedClients(state: GameState, content: ContentPack): string[] {
+  const scenario = content.scenarios[state.scenarioId];
+  if (!scenario) return [];
+  const reviewed = new Set(
+    (state.exercises ?? []).flatMap((r) => (r.clientId ? [r.clientId] : [])),
+  );
+  return scenario.clients
+    .filter((c) => c.obligations.length && state.clients[c.id]?.signed && !reviewed.has(c.id))
+    .map((c) => c.id);
+}
+
+export interface RegisterEntry extends ObligationStatus {
+  identifiedWeek: number;
+  how: 'review' | 'complaint';
+  checkedWeek: number;
+  /** What the last check found; not necessarily true today. */
+  held: boolean;
+  fromWeek: number;
+}
+
+/** The obligations the player has found, with what the last check said. */
+export function obligationRegister(state: GameState, content: ContentPack): RegisterEntry[] {
+  const scenario = content.scenarios[state.scenarioId];
+  if (!scenario) return [];
+  return obligationStatus(state, content).flatMap((o) => {
+    const rec = state.obligations?.[obligationKey(o.clientId, o.id)];
+    const def = scenario.clients
+      .find((c) => c.id === o.clientId)
+      ?.obligations.find((x) => x.id === o.id);
+    return rec && def ? [{ ...o, ...rec, fromWeek: def.from_week }] : [];
+  });
+}
+
+/** Put a client's obligations on the register and check them now. Mutates a draft. */
+export function identifyObligations(
+  state: GameState,
+  content: ContentPack,
+  clientId: string,
+  how: 'review' | 'complaint',
+  only?: string,
+): void {
+  const client = content.scenarios[state.scenarioId]?.clients.find((c) => c.id === clientId);
+  if (!client) return;
+  state.obligations ??= {};
+  for (const o of client.obligations) {
+    if (only && o.id !== only) continue;
+    const key = obligationKey(client.id, o.id);
+    state.obligations[key] ??= {
+      identifiedWeek: state.week,
+      how,
+      checkedWeek: state.week,
+      held: evaluate(o.holds_when, state),
+    };
+  }
+  // A full review re-reads the contract, so it also refreshes anything found earlier.
+  if (!only) recordObligationChecks(state, content, [clientId]);
+}
+
+/** Check the obligations on the register against today's settings. Mutates a draft. */
+export function recordObligationChecks(
+  state: GameState,
+  content: ContentPack,
+  clientIds?: string[],
+): RegisterEntry[] {
+  const out: RegisterEntry[] = [];
+  for (const o of obligationRegister(state, content)) {
+    if (clientIds && !clientIds.includes(o.clientId)) continue;
+    const rec = state.obligations![obligationKey(o.clientId, o.id)]!;
+    rec.checkedWeek = state.week;
+    rec.held = o.holds;
+    out.push({ ...o, checkedWeek: state.week, held: o.holds });
+  }
+  return out;
+}
+
+/**
+ * End of week: each broken obligation of a signed client costs that client
+ * trust, whether or not it is on the register. After NOTICE_WEEKS in a row the
+ * client notices and writes in, which puts it on the register if it wasn't.
+ * Mutates a draft.
+ */
 export function checkObligations(state: GameState, content: ContentPack): void {
   const scenario = content.scenarios[state.scenarioId];
   if (!scenario) return;
+  state.breaches ??= {};
   for (const c of scenario.clients) {
     if (!state.clients[c.id]?.signed) continue;
     for (const o of c.obligations) {
-      if (state.week < o.from_week || evaluate(o.holds_when, state)) continue;
+      const key = obligationKey(c.id, o.id);
+      if (state.week < o.from_week || evaluate(o.holds_when, state)) {
+        delete state.breaches[key];
+        continue;
+      }
+      const weeks = (state.breaches[key] ?? 0) + 1;
+      state.breaches[key] = weeks;
+      applyEffects(state, content, { trust: { [c.id]: o.trust_per_week } }, `Contract: ${o.label}`);
+      if (weeks !== NOTICE_WEEKS) continue;
+      const known = !!state.obligations?.[key];
       log(
         state,
         'obligation',
-        `${c.name}: contract obligation broken: ${o.label}.`,
-        {
-          clientId: c.id,
-          obligationId: o.id,
-        },
+        known
+          ? `${c.name} wrote in: "${o.label}" has been broken for ${weeks} weeks.`
+          : `${c.name} wrote in: you are in breach of "${o.label}", and have been for ${weeks} weeks. It is now on your obligations register.`,
+        { clientId: c.id, obligationId: o.id, known },
         true,
       );
-      applyEffects(state, content, { trust: { [c.id]: o.trust_per_week } }, `Contract: ${o.label}`);
+      if (known) {
+        state.obligations![key]!.checkedWeek = state.week;
+        state.obligations![key]!.held = false;
+      } else identifyObligations(state, content, c.id, 'complaint', o.id);
     }
   }
 }

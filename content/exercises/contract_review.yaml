@@ -1,0 +1,13 @@
+id: contract_review
+name: Contract review
+kind: contract_review
+from: lead
+description: >
+  Read one client's contract line by line, list every "shall" that needs something from us, and check
+  each against today's settings. What it finds goes on the obligations register under Documents. Once
+  for each client; a client you never review can still complain about a clause you didn't know about.
+hours: 3
+min_level: 5
+nothing_found: "Nothing in this contract asks anything of us."
+refs:
+  iso27001_2022: ["A.5.31"] # TODO verify

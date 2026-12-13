@@ -29,3 +29,8 @@ term. The Supplier shall co-operate in good faith.
 
 5.2 Each week in which the Supplier is in breach of clauses 2 to 4 shall be recorded, and repeated
 breaches may lead the Customer to terminate this agreement on notice.
+
+## 6. Breaches
+
+6.1 The Supplier shall tell the Customer of any breach affecting Patient Data within 24 hours of
+becoming aware of it.

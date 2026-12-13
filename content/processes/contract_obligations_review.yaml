@@ -1,8 +1,10 @@
 id: contract_obligations_review
 name: Contract obligations review
 description: >
-  Read every requirement document in force, list each "shall", and check it against today's
-  configuration. A person has to read the contract, so this can't be automated.
+  Check client contract obligations against today's configuration and record the result. With several
+  clients (level 5 up), it checks what is on the obligations register, and notes any client whose
+  contract has never had a contract review. A person has to read the contract, so this can't be automated.
+checks_obligations: true
 cadences: [none, monthly, quarterly]
 manual_hours: 2
 outcome:

@@ -38,6 +38,9 @@ fat_fingers:
 clients:
   - id: kestrel
     name: Kestrel Freight
+    review_notes:
+      - "Clause 9.1, sub-processors: 30 days' notice before adding a supplier that handles Kestrel data. No work unless you add one."
+      - "Clause 7.2, security review: Kestrel may review our environment. Co-operate; nothing to configure."
     trust: 65
     main: true
     signed: true
@@ -63,6 +66,8 @@ clients:
             require: { path: $.mode, eq: warm }
   - id: hollin
     name: Hollin Health
+    review_notes:
+      - "Clause 5.1, review: Hollin's information governance lead may look at our environment. Co-operate; nothing to configure."
     trust: 65
     signed: true
     revenue_monthly: 9000
@@ -88,6 +93,9 @@ clients:
             require: { path: $.backup_retention, eq: "35" }
   - id: marrowby
     name: Marrowby Insurance
+    review_notes:
+      - "Clause 2.2, recovery tests: test recovery once a quarter and keep a record. Restore tests or failover drills cover it while they run."
+      - "Clause 3.1, regulator access: co-operate if Marrowby's regulator asks. Nothing to configure."
     trust: 60
     signed: true
     revenue_monthly: 11000

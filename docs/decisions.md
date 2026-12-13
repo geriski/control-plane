@@ -158,8 +158,9 @@ true` (pass or fail text shown in the message, no effects, no post-mortem); audi
     inside its level's week range.
 39. **Outside-world slots are shared** (`content/outside_world/`). An option can carry `min_level`
     (Kettlecrack needs the level 4 application stack). Shared events give trust to the `main` client
-    instead of naming Kestrel; their text still mentions Kestrel and needs a `{client}` pass before a
-    non-Kestrel scenario reaches level 2.
+    instead of naming Kestrel. Their text still mentions Kestrel, which is safe because every
+    event that does so arrives from level 3, and every level 3+ scenario has Kestrel. A test
+    (`src/engine/placeholders.test.ts`) fails if an event names a client its scenario doesn't have.
 40. **Existing scenarios:** Tabletop drill is level 1 and First enterprise client level 3, both with
     exactly the same items as before. Growing pains (level 4) now also gets the level 3 extras it
     used to leave out (13 more processes, 7 more threats, 3 more outside events) apart from the
@@ -286,3 +287,15 @@ true` (pass or fail text shown in the message, no effects, no post-mortem); audi
     (week 1 by default); it is reserved in that week, or the first week after it that has the hours.
     Automation unlock costs are 2.5 times what they were (now 10h to 50h), so automating is a real
     investment of most of a week rather than a quick win.
+60. **Client obligations are found, then checked.** In scenarios with client obligations (level 5
+    up), they start off the obligations register under Documents. A one-time Contract review
+    exercise (3h, once per signed client) puts that client's obligations on the register with
+    whether each is met today, and lists clauses that need no work (`review_notes`). The register
+    only shows what the last check found: the contract obligations review process
+    (`checks_obligations`), the delivery status check and a contract review refresh it. Broken
+    obligations cost trust every week whether or not they are on the register; after
+    `NOTICE_WEEKS` (2) in a row the client writes in, which adds an unknown one to the register.
+    The review process records an exception while any signed client's contract is unreviewed.
+    Ostrander now has a contract (monthly access review, approved changes). Processes-first plays
+    run the reviews in week 1; its clean rate moved 86% to 83% (L5) and 86% to 79% (L6), and is
+    unchanged elsewhere.

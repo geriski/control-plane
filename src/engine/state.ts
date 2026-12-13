@@ -279,7 +279,19 @@ export interface ExerciseReport {
   auditId?: string;
   /** Hint second opinions: the hint that was checked. */
   hintId?: string;
+  /** Contract reviews: the client whose contract was read. */
+  clientId?: string;
   findings: ExerciseFinding[];
+}
+
+export interface ObligationRecord {
+  /** The week it went on the register. */
+  identifiedWeek: number;
+  /** A contract review found it, or the client complained about it. */
+  how: 'review' | 'complaint';
+  /** The last check: when, and whether it held then. */
+  checkedWeek: number;
+  held: boolean;
 }
 
 export interface SeenConcept {
@@ -337,6 +349,13 @@ export interface GameState {
   hints?: GivenHint[];
   /** One-time exercises run so far, with their reports (absent in older saves). */
   exercises?: ExerciseReport[];
+  /**
+   * The obligations register: client obligations the player has found, keyed
+   * `<client>.<obligation>`, with what the last check said (absent in older saves).
+   */
+  obligations?: Record<string, ObligationRecord>;
+  /** Weeks in a row each obligation has been broken, keyed like `obligations`. */
+  breaches?: Record<string, number>;
   /** Concept cards unlocked so far (absent in older saves). */
   concepts?: SeenConcept[];
   gameOver: { reason: string } | null;

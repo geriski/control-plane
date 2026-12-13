@@ -496,7 +496,7 @@ function CreateForm({
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. kestrel-exports"
+              placeholder={`e.g. ${exampleName(game.scenarioId, type.id)}`}
               className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 font-mono"
             />
             {id && id !== name && (
@@ -629,4 +629,12 @@ function describe(game: GameState, c: ConfigChange): string {
   const r = game.resources[c.resourceId];
   const f = r ? content.resources[r.type]?.fields.find((x) => x.id === c.field) : undefined;
   return `${r?.name}: ${f?.label ?? c.field} → ${formatValue(f, c.value)}`;
+}
+
+/** A name hint for a new resource, using this scenario's main client: "orchard-bucket". */
+function exampleName(scenarioId: string, typeId: string): string {
+  const clients = content.scenarios[scenarioId]?.clients ?? [];
+  const main = clients.find((c) => c.main) ?? clients[0];
+  const prefix = main?.name.split(' ')[0]?.toLowerCase() ?? 'customer';
+  return `${prefix}-${typeId.replace(/_/g, '-')}`;
 }

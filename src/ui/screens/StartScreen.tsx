@@ -87,7 +87,7 @@ export function StartScreen() {
           ))}
         </div>
         <p className="mt-10 text-xs text-slate-500">
-          Every company, person and cloud provider in this game is fictional. Placeholder content.
+          Every company, person and cloud provider in this game is fictional.
         </p>
       </div>
     </div>

@@ -17,7 +17,9 @@ import {
   setApplicability,
   queueChange,
   respondToEvent,
+  runExercise,
   setProcessCadence,
+  unreviewedClients,
   type ConfigChange,
   type GameState,
   type AuditResult,
@@ -170,6 +172,9 @@ export const processesFirst: Strategy = (s, content) => {
     if (s.resources['app-cluster'])
       s = tryApply(s, setProcessCadence(s, content, 'hardening_managed_images', 'monthly'));
   }
+  // Read each signed client's contract once, when there are hours for it.
+  for (const clientId of unreviewedClients(s, content))
+    s = tryApply(s, runExercise(s, content, 'contract_review', { clientId }));
   // Read the scope emails and run whatever the auditor added for this run.
   for (const [flag, pid] of Object.entries(EXTRA_SCOPE)) {
     if (s.flags[flag] === true && s.processes[pid]?.cadence === 'none')

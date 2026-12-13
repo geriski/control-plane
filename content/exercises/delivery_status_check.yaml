@@ -4,8 +4,9 @@ kind: delivery_status
 from: lead
 description: >
   Before the assessment, go through what it will ask for: which periods have no record or only exceptions,
-  which changes have no approval, what would fail inspection today. Also lists open tasks and client
-  obligations that are broken or about to start. Once for each assessment, after it is announced.
+  which changes have no approval, what would fail inspection today. Also lists open tasks, broken or
+  upcoming obligations on the register, and contracts nobody has reviewed. Once for each assessment,
+  after it is announced. It also re-checks the register.
 hours: 4
 min_level: 1
 nothing_found: "Everything the assessment will ask for is in the locker so far, and nothing is owed to clients."
