@@ -5,7 +5,7 @@ description: >
   nobody claims. This is the control that catches services someone set up for a demo and forgot.
 cadences: [none, monthly, quarterly]
 manual_hours: 3
-automation: { unlock_hours: 8, hours_per_run: 0.5 }
+automation: { unlock_hours: 20, hours_per_run: 0.5 }
 outcome:
   exception_when:
     for_each: { type: [bucket, database, secret_store, edge_network, message_queue, function_app, data_warehouse, ml_notebook, managed_ai, device_hub, ground_station, media_transcoding, container_cluster, load_balancer, managed_streaming, selfhosted_streaming, test_environment], require_any: { path: $.owner, eq: unassigned } }

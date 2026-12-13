@@ -7,7 +7,7 @@
 import { produce } from 'immer';
 import type { Cadence, ContentPack, Process } from '../content/schemas.ts';
 import { evaluate, instancesOf } from './predicates.ts';
-import type { GameState, Result } from './state.ts';
+import type { GameState, ProcessState, Result } from './state.ts';
 import { fail, ok } from './state.ts';
 import { hours, hoursLeft, log, money, nextId, template } from './util.ts';
 
@@ -25,6 +25,15 @@ export function periodRange(
 ): { from: number; to: number } {
   const len = PERIOD_WEEKS[cadence];
   return { from: index * len + 1, to: (index + 1) * len };
+}
+
+/** Weeks a monthly process can be scheduled on (a month is 4 weeks). */
+export const MONTH_WEEKS = [1, 2, 3, 4] as const;
+
+/** Has the chosen week of the month arrived? Only monthly processes have a chosen week. */
+export function chosenWeekReached(ps: ProcessState, week: number): boolean {
+  if (ps.cadence !== 'monthly') return true;
+  return ((week - 1) % PERIOD_WEEKS.monthly) + 1 >= (ps.week ?? 1);
 }
 
 export function runHours(def: Process, automated: boolean): number {
@@ -66,6 +75,7 @@ export function scheduleDueProcesses(state: GameState, content: ContentPack): vo
     if (!def || ps.cadence === 'none' || ps.cadence === 'per_change') continue;
     if (!processAvailable(state, content, id)) continue;
     if (ranThisPeriod(state, id, ps.cadence)) continue;
+    if (!chosenWeekReached(ps, state.week)) continue;
     const h = runHours(def, ps.automated);
     if (h > hoursLeft(state)) {
       log(
@@ -131,6 +141,7 @@ export function runDueProcesses(state: GameState, content: ContentPack): void {
   }
   state.dueProcesses = {};
   state.toilHours = 0;
+  for (const ps of Object.values(state.processes)) delete ps.runOnce;
 }
 
 export function setProcessCadence(
@@ -149,11 +160,7 @@ export function setProcessCadence(
   return ok(
     produce(state, (d) => {
       const p = d.processes[processId]!;
-      const reserved = d.dueProcesses[processId];
-      if (reserved !== undefined) {
-        delete d.dueProcesses[processId];
-        d.toilHours -= reserved;
-      }
+      unreserve(d, processId);
       p.cadence = cadence;
       log(d, 'process_set', `${def.name} set to ${cadence.replace('_', ' ')}.`, {
         processId,
@@ -164,12 +171,22 @@ export function setProcessCadence(
   );
 }
 
+/** Drop this week's reserved run, unless the player asked for a one-off run. */
+function unreserve(d: GameState, processId: string): void {
+  const reserved = d.dueProcesses[processId];
+  if (reserved === undefined || d.processes[processId]!.runOnce) return;
+  delete d.dueProcesses[processId];
+  d.toilHours -= reserved;
+}
+
 /** After a cadence change, reserve this week's run if the process is due and hours allow. */
 function reserveIfDue(d: GameState, content: ContentPack, processId: string): void {
   const def = content.processes[processId]!;
   const p = d.processes[processId]!;
   const cadence = p.cadence;
   if (cadence !== 'monthly' && cadence !== 'quarterly') return;
+  if (d.dueProcesses[processId] !== undefined) return;
+  if (!chosenWeekReached(p, d.week)) return;
   if (ranThisPeriod(d, processId, cadence) || !processAvailable(d, content, processId)) return;
   const h = runHours(def, p.automated);
   if (h <= hoursLeft(d)) {
@@ -184,6 +201,85 @@ function reserveIfDue(d: GameState, content: ContentPack, processId: string): vo
       true,
     );
   }
+}
+
+/** Choose which week of each month (1 to 4) a monthly process runs in. */
+export function setProcessWeek(
+  state: GameState,
+  content: ContentPack,
+  processId: string,
+  week: number,
+): Result<GameState> {
+  const def = content.processes[processId];
+  const ps = state.processes[processId];
+  if (!def || !ps) return fail(`Unknown process "${processId}".`);
+  if (!def.cadences.includes('monthly')) return fail(`${def.name} doesn't run monthly.`);
+  if (!(MONTH_WEEKS as readonly number[]).includes(week))
+    return fail('Pick week 1, 2, 3 or 4 of the month.');
+  if (state.phase !== 'playing') return fail('The game is not in the playing phase.');
+  if ((ps.week ?? 1) === week) return ok(state);
+  return ok(
+    produce(state, (d) => {
+      unreserve(d, processId);
+      d.processes[processId]!.week = week;
+      log(d, 'process_set', `${def.name} set to run in week ${week} of each month.`, {
+        processId,
+        week,
+      });
+      reserveIfDue(d, content, processId);
+    }),
+  );
+}
+
+/** Run a process once at the end of this week, whatever its cadence. */
+export function runProcessOnce(
+  state: GameState,
+  content: ContentPack,
+  processId: string,
+): Result<GameState> {
+  const def = content.processes[processId];
+  const ps = state.processes[processId];
+  if (!def || !ps) return fail(`Unknown process "${processId}".`);
+  if (!def.cadences.some((c) => c === 'monthly' || c === 'quarterly'))
+    return fail(`${def.name} only runs with each change.`);
+  if (state.phase !== 'playing') return fail('The game is not in the playing phase.');
+  if (!processAvailable(state, content, processId))
+    return fail(`${def.name} doesn't apply to anything you run yet.`);
+  if (state.dueProcesses[processId] !== undefined)
+    return fail(`${def.name} already runs at the end of this week.`);
+  const h = runHours(def, ps.automated);
+  if (h > hoursLeft(state))
+    return fail(
+      `Running ${def.name} takes ${hours(h)}; you have ${hours(hoursLeft(state))} left this week.`,
+    );
+  return ok(
+    produce(state, (d) => {
+      d.dueProcesses[processId] = h;
+      d.toilHours += h;
+      d.processes[processId]!.runOnce = true;
+      log(d, 'process_set', `${def.name} will run once at the end of this week.`, { processId });
+    }),
+  );
+}
+
+/** Take back a one-off run booked this week. */
+export function cancelRunOnce(
+  state: GameState,
+  content: ContentPack,
+  processId: string,
+): Result<GameState> {
+  const def = content.processes[processId];
+  const ps = state.processes[processId];
+  if (!def || !ps) return fail(`Unknown process "${processId}".`);
+  if (!ps.runOnce) return fail(`${def.name} has no one-off run booked.`);
+  return ok(
+    produce(state, (d) => {
+      delete d.processes[processId]!.runOnce;
+      unreserve(d, processId);
+      log(d, 'process_set', `Cancelled the one-off run of ${def.name}.`, { processId });
+      reserveIfDue(d, content, processId);
+    }),
+  );
 }
 
 export function automateProcess(

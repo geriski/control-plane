@@ -3,7 +3,7 @@ name: Backup restore test
 description: Restore a recent backup to a scratch environment and check the data is usable.
 cadences: [none, monthly, quarterly]
 manual_hours: 6
-automation: { unlock_hours: 16, hours_per_run: 1 }
+automation: { unlock_hours: 40, hours_per_run: 1 }
 outcome:
   exception_when:
     for_each: { type: database, require_any: { path: $.backup_retention, eq: "0" } }

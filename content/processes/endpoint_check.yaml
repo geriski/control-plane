@@ -3,7 +3,7 @@ name: Laptop security check
 description: Confirm every company laptop has disk encryption, a screen lock and current anti-malware.
 cadences: [none, monthly]
 manual_hours: 2
-automation: { unlock_hours: 8, hours_per_run: 0.25 }
+automation: { unlock_hours: 20, hours_per_run: 0.25 }
 outcome:
   pass_details: "Week {week}: all laptops encrypted, locked and protected."
 refs:

@@ -3,7 +3,7 @@ name: Patching
 description: Apply security patches to databases, functions, self-hosted services and the application's runtime in a maintenance window.
 cadences: [none, monthly, quarterly]
 manual_hours: 5
-automation: { unlock_hours: 12, hours_per_run: 0.5 }
+automation: { unlock_hours: 30, hours_per_run: 0.5 }
 outcome:
   pass_details: "Week {week}: all databases and runtimes patched to the current level."
 run_effects:

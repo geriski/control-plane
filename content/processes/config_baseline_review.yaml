@@ -5,7 +5,7 @@ description: >
   restricted admin access. The manual version of config scanning.
 cadences: [none, monthly]
 manual_hours: 2
-automation: { unlock_hours: 6, hours_per_run: 0.5 }
+automation: { unlock_hours: 15, hours_per_run: 0.5 }
 outcome:
   exception_when:
     any:
