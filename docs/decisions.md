@@ -287,3 +287,15 @@ true` (pass or fail text shown in the message, no effects, no post-mortem); audi
     (week 1 by default); it is reserved in that week, or the first week after it that has the hours.
     Automation unlock costs are 2.5 times what they were (now 10h to 50h), so automating is a real
     investment of most of a week rather than a quick win.
+60. **Client obligations are found, then checked.** In scenarios with client obligations (level 5
+    up), they start off the obligations register under Documents. A one-time Contract review
+    exercise (3h, once per signed client) puts that client's obligations on the register with
+    whether each is met today, and lists clauses that need no work (`review_notes`). The register
+    only shows what the last check found: the contract obligations review process
+    (`checks_obligations`), the delivery status check and a contract review refresh it. Broken
+    obligations cost trust every week whether or not they are on the register; after
+    `NOTICE_WEEKS` (2) in a row the client writes in, which adds an unknown one to the register.
+    The review process records an exception while any signed client's contract is unreviewed.
+    Ostrander now has a contract (monthly access review, approved changes). Processes-first plays
+    run the reviews in week 1; its clean rate moved 86% to 83% (L5) and 86% to 79% (L6), and is
+    unchanged elsewhere.

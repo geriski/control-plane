@@ -1,4 +1,4 @@
-import { obligationStatus } from '../../engine/index.ts';
+import { hasObligations, obligationRegister, unreviewedClients } from '../../engine/index.ts';
 import { content, useGame } from '../../store/game.ts';
 import { Badge, Card, Empty, Markdown, ScreenTitle, cx } from '../components.tsx';
 
@@ -47,29 +47,57 @@ export function DocumentsScreen() {
   );
 }
 
-/** Each client's contract obligations and whether they hold right now. */
+/**
+ * The obligations register: what contract reviews (or client complaints) have
+ * found, and what the last check said. Not live: things may have changed since.
+ */
 function Obligations() {
-  const { game } = useGame();
-  if (!game) return null;
-  const list = obligationStatus(game, content);
-  if (!list.length) return null;
+  const { game, go } = useGame();
+  if (!game || !hasObligations(content, game.scenarioId)) return null;
+  const list = obligationRegister(game, content).filter((o) => game.clients[o.clientId]?.signed);
+  const unread = unreviewedClients(game, content).map(
+    (id) => content.scenarios[game.scenarioId]!.clients.find((c) => c.id === id)!.name,
+  );
   return (
     <Card className="mb-6 px-6 py-4">
-      <h2 className="font-semibold">Contract obligations</h2>
+      <h2 className="font-semibold">Obligations register</h2>
       <p className="mt-1 text-sm text-slate-600">
-        Checked at the end of every week. Each week one is broken costs that client trust.
+        What your contract reviews have found, and what the last check said. A broken obligation
+        costs that client trust every week, whether or not it is on here. Contract reviews and the
+        delivery status check are under{' '}
+        <button type="button" className="text-indigo-700 underline" onClick={() => go('exercises')}>
+          Exercises
+        </button>
+        ; the contract obligations review process re-checks the register on its schedule.
       </p>
-      <ul className="mt-3 space-y-1 text-sm">
-        {list.map((o) => (
-          <li key={`${o.clientId}.${o.id}`} className="flex items-center gap-3">
-            <Badge tone={!o.active ? 'neutral' : o.holds ? 'good' : 'bad'}>
-              {!o.active ? 'Not yet checked' : o.holds ? 'Kept' : 'Broken'}
-            </Badge>
-            <span className="text-slate-500">{o.client}</span>
-            <span>{o.label}</span>
-          </li>
-        ))}
-      </ul>
+      {list.length > 0 && (
+        <ul className="mt-3 space-y-1 text-sm">
+          {list.map((o) => (
+            <li key={`${o.clientId}.${o.id}`} className="flex items-center gap-3">
+              <Badge tone={o.checkedWeek < o.fromWeek ? 'neutral' : o.held ? 'good' : 'bad'}>
+                {game.week < o.fromWeek
+                  ? `From week ${o.fromWeek}`
+                  : o.checkedWeek < o.fromWeek
+                    ? 'Not checked since it started'
+                    : o.held
+                      ? 'Kept'
+                      : 'Broken'}
+              </Badge>
+              <span className="text-slate-500">{o.client}</span>
+              <span>{o.label}</span>
+              <span className="ml-auto text-xs text-slate-500">
+                {o.checkedWeek === game.week
+                  ? 'checked this week'
+                  : `last checked week ${o.checkedWeek}`}
+                {o.how === 'complaint' && ' · found by complaint'}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {unread.length > 0 && (
+        <p className="mt-3 text-sm text-amber-700">Not reviewed yet: {unread.join(', ')}.</p>
+      )}
     </Card>
   );
 }

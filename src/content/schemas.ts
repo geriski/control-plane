@@ -292,6 +292,12 @@ export const ProcessSchema = z
       .optional(),
     /** Who signs off, for processes that approve things (e.g. change approval). */
     approver: z.string().optional(),
+    /**
+     * Checks the client obligations on the register (see engine/clients.ts):
+     * an exception when one is broken or no contract has been reviewed yet. In
+     * scenarios without client obligations, `outcome` applies as written.
+     */
+    checks_obligations: z.boolean().optional(),
     /** Only offered once a field option with `adds_process: <id>` is in use. */
     optional: z.boolean().optional(),
     outcome: z
@@ -730,6 +736,11 @@ export const ScenarioSchema = z
                   .strict(),
               )
               .default([]),
+            /**
+             * What a contract review says about clauses that need no work (decoys,
+             * things that only matter later). Shown in the review's report.
+             */
+            review_notes: z.array(z.string()).default([]),
           })
           .strict(),
       )
@@ -833,6 +844,8 @@ export type Hint = z.infer<typeof HintSchema>;
  * - `delivery_status`: gaps in the evidence the next assessment will ask for,
  *   open tasks and client obligations.
  * - `hint_check`: whether one colleague's hint is sound.
+ * - `contract_review`: reads one client's contract and puts its obligations on
+ *   the register, with whether each is met today. Once per client.
  * - `checklist`: the content's own `checks`.
  * - `provision`: builds the resources in `creates` (queued like console
  *   creations, applied at the end of the week). Its report lists what it built.
@@ -842,6 +855,7 @@ export const EXERCISE_KINDS = [
   'threat_briefing',
   'delivery_status',
   'hint_check',
+  'contract_review',
   'checklist',
   'provision',
 ] as const;

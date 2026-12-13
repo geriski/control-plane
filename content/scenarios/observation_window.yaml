@@ -37,6 +37,9 @@ fat_fingers:
 clients:
   - id: kestrel
     name: Kestrel Freight
+    review_notes:
+      - "Clause 9.1, sub-processors: 30 days' notice before adding a supplier that handles Kestrel data. No work unless you add one."
+      - "Clause 7.2, security review: Kestrel may review our environment. Co-operate; nothing to configure."
     trust: 65
     main: true
     signed: true
@@ -61,6 +64,8 @@ clients:
             require: { path: $.mode, eq: warm }
   - id: hollin
     name: Hollin Health
+    review_notes:
+      - "Clause 5.1, review: Hollin's information governance lead may look at our environment. Co-operate; nothing to configure."
     trust: 65
     signed: true
     revenue_monthly: 9000
@@ -86,11 +91,25 @@ clients:
             require: { path: $.backup_retention, eq: "35" }
   - id: ostrander
     name: Ostrander Logistics
+    review_notes:
+      - "Clause 4.1, assurance: a fresh Type 2 report every year. That is the assessment you are already working towards."
     trust: 50
     signed: false
     revenue_monthly: 18000
+    obligations:
+      - id: access_monthly
+        label: Access to production reviewed every month (schedule A, 2.1)
+        holds_when: { path: processes.access_review.cadence, eq: monthly }
+        why: Ostrander's auditors ask for a monthly access review from every supplier that holds their shipment data.
+      - id: changes_approved
+        label: Every production change approved before it goes live (schedule A, 3.1)
+        holds_when: { path: processes.change_approval.cadence, eq: per_change }
+        why: An unapproved change is how most supplier outages start, so Ostrander's contract asks for a record of each one.
   - id: marrowby
     name: Marrowby Insurance
+    review_notes:
+      - "Clause 2.2, recovery tests: test recovery once a quarter and keep a record. Restore tests or failover drills cover it while they run."
+      - "Clause 3.1, regulator access: co-operate if Marrowby's regulator asks. Nothing to configure."
     trust: 60
     signed: true
     revenue_monthly: 11000
@@ -201,6 +220,7 @@ documents:
   - { id: kestrel-contract, title: "Kestrel Freight — contract schedule 2" }
   - { id: hollin-contract, title: "Hollin Health — data processing schedule" }
   - { id: marrowby-contract, title: "Marrowby Insurance — outsourcing schedule" }
+  - { id: ostrander-contract, title: "Ostrander Logistics — supplier security schedule A" }
 audit_outcomes:
   unqualified:
     text: A clean report with no exceptions. Ostrander Logistics sign, and the other clients ask for a copy.

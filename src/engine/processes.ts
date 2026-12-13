@@ -7,6 +7,7 @@
 import { produce } from 'immer';
 import type { Cadence, ContentPack, Process } from '../content/schemas.ts';
 import { evaluate, instancesOf } from './predicates.ts';
+import { hasObligations, recordObligationChecks, unreviewedClients } from './clients.ts';
 import type { GameState, ProcessState, Result } from './state.ts';
 import { fail, ok } from './state.ts';
 import { hours, hoursLeft, log, money, nextId, template } from './util.ts';
@@ -97,13 +98,18 @@ export function runDueProcesses(state: GameState, content: ContentPack): void {
   for (const id of Object.keys(state.dueProcesses)) {
     const def = content.processes[id];
     if (!def) continue;
-    const exception = def.outcome.exception_when
-      ? evaluate(def.outcome.exception_when, state)
-      : false;
+    const register = def.checks_obligations ? obligationCheck(state, content) : null;
+    const exception = register
+      ? register.exception
+      : def.outcome.exception_when
+        ? evaluate(def.outcome.exception_when, state)
+        : false;
     const vars = { week: state.week };
-    const details = exception
-      ? template(def.outcome.exception_details ?? `${def.name} found an issue.`, vars)
-      : template(def.outcome.pass_details ?? `${def.name} completed with no issues.`, vars);
+    const details = register
+      ? register.details
+      : exception
+        ? template(def.outcome.exception_details ?? `${def.name} found an issue.`, vars)
+        : template(def.outcome.pass_details ?? `${def.name} completed with no issues.`, vars);
     const ev = {
       id: nextId(state, 'EV'),
       processId: id,
@@ -329,4 +335,33 @@ export function averageToil(def: Process, cadence: Cadence, automated: boolean):
   if (cadence === 'monthly') return runHours(def, automated) / 4;
   if (cadence === 'quarterly') return runHours(def, automated) / 12;
   return 0;
+}
+
+/**
+ * A process with `checks_obligations` in a scenario with client obligations:
+ * check everything on the register. An exception if one is broken, or if a
+ * signed client's contract has never been reviewed (nothing to check it against).
+ */
+function obligationCheck(
+  state: GameState,
+  content: ContentPack,
+): { exception: boolean; details: string } | null {
+  if (!hasObligations(content, state.scenarioId)) return null;
+  const checked = recordObligationChecks(state, content).filter(
+    (o) => state.clients[o.clientId]?.signed && o.active,
+  );
+  const broken = checked.filter((o) => !o.held);
+  const unread = unreviewedClients(state, content).map(
+    (id) => content.scenarios[state.scenarioId]!.clients.find((c) => c.id === id)!.name,
+  );
+  const parts: string[] = [];
+  if (broken.length)
+    parts.push(`not met: ${broken.map((o) => `${o.client}, ${o.label}`).join('; ')}`);
+  if (unread.length) parts.push(`no review of ${unread.join(', ')}'s contract on file`);
+  if (!parts.length)
+    return {
+      exception: false,
+      details: `Week ${state.week}: all ${checked.length} obligation${checked.length === 1 ? '' : 's'} in force on the register checked, and met.`,
+    };
+  return { exception: true, details: `Week ${state.week}: ${parts.join('. ')}.` };
 }

@@ -40,6 +40,9 @@ fat_fingers:
 clients:
   - id: kestrel
     name: Kestrel Freight
+    review_notes:
+      - "Clause 9.1, sub-processors: 30 days' notice before adding a supplier that handles Kestrel data. No work unless you add one."
+      - "Clause 7.2, security review: Kestrel may review our environment. Co-operate; nothing to configure."
     trust: 65
     main: true
     signed: true
@@ -57,6 +60,8 @@ clients:
         holds_when: { path: settings.log_retention, in: ["90", "365"] }
   - id: hollin
     name: Hollin Health
+    review_notes:
+      - "Clause 5.1, review: Hollin's information governance lead may look at our environment. Co-operate; nothing to configure."
     trust: 60
     signed: true
     revenue_monthly: 9000

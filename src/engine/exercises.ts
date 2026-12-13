@@ -11,7 +11,13 @@ import { produce } from 'immer';
 import type { Audit, AuditTest, ContentPack, Exercise } from '../content/schemas.ts';
 import { controlName, isExcluded, isIso, testIncluded } from './audit.ts';
 import { approvalProcess, defaultFields, fieldDef, formatValue } from './changes.ts';
-import { obligationStatus } from './clients.ts';
+import {
+  hasObligations,
+  identifyObligations,
+  obligationStatus,
+  recordObligationChecks,
+  unreviewedClients,
+} from './clients.ts';
 import { castName, hintPolicy } from './hints.ts';
 import { evaluate, implicatedResources, predicateFields } from './predicates.ts';
 import { periodIndex, periodRange } from './processes.ts';
@@ -61,6 +67,11 @@ function blocker(state: GameState, content: ContentPack, x: Exercise): string | 
     const audit = nextAssessment(state, content);
     if (!audit || state.week < audit.announce_week) return 'Once an assessment is announced.';
     if (ran.some((r) => r.auditId === audit.id)) return 'Already run for this assessment.';
+  } else if (x.kind === 'contract_review') {
+    if (!unreviewedClients(state, content).length)
+      return hasObligations(content, state.scenarioId)
+        ? "Every signed client's contract has been reviewed."
+        : 'No client contracts with obligations in this scenario.';
   } else if (ran.length) return 'Already run in this run.';
   if (x.kind === 'hint_check' && !(state.hints ?? []).length)
     return 'Once a colleague has given a hint.';
@@ -82,7 +93,7 @@ export function runExercise(
   state: GameState,
   content: ContentPack,
   exerciseId: string,
-  opts: { hintId?: string } = {},
+  opts: { hintId?: string; clientId?: string } = {},
 ): Result<GameState> {
   const x = content.exercises[exerciseId];
   const level = content.scenarios[state.scenarioId]?.level ?? 1;
@@ -96,6 +107,11 @@ export function runExercise(
     );
   if (x.kind === 'hint_check' && !(state.hints ?? []).some((h) => h.hintId === opts.hintId))
     return fail('Pick one of the hints you were given.');
+  if (
+    x.kind === 'contract_review' &&
+    !unreviewedClients(state, content).includes(opts.clientId ?? '')
+  )
+    return fail('Pick a signed client whose contract has not been reviewed.');
   return ok(
     produce(state, (d) => {
       const reasons = hintPolicy(content, d.scenarioId).reasons;
@@ -103,8 +119,13 @@ export function runExercise(
         exerciseId: x.id,
         week: d.week,
         from: castName(content, d.scenarioId, x.from),
-        findings: findingsFor(d, content, x, reasons, opts.hintId),
+        findings: findingsFor(d, content, x, reasons, opts.hintId, opts.clientId),
       };
+      if (x.kind === 'contract_review') {
+        report.clientId = opts.clientId;
+        identifyObligations(d, content, opts.clientId!, 'review');
+      }
+      if (x.kind === 'delivery_status') recordObligationChecks(d, content);
       if (x.kind === 'delivery_status') report.auditId = nextAssessment(d, content)?.id;
       if (x.kind === 'hint_check') report.hintId = opts.hintId;
       d.hoursSpent += x.hours;
@@ -147,6 +168,7 @@ function findingsFor(
   x: Exercise,
   reasons: boolean,
   hintId: string | undefined,
+  clientId: string | undefined,
 ): ExerciseFinding[] {
   const out = (() => {
     switch (x.kind) {
@@ -158,6 +180,8 @@ function findingsFor(
         return deliveryStatus(state, content);
       case 'hint_check':
         return hintCheck(content, hintId);
+      case 'contract_review':
+        return contractReview(state, content, clientId!);
       case 'provision':
         return provisionReport(content, x);
       case 'checklist':
@@ -173,6 +197,30 @@ function findingsFor(
   // A second opinion on a hint is all reasoning; elsewhere the why fades with the level.
   if (reasons || x.kind === 'hint_check') return out;
   return out.map(({ text }) => ({ text }));
+}
+
+/** One client's obligations, each with whether it is met today, plus the clauses that need no work. */
+function contractReview(
+  state: GameState,
+  content: ContentPack,
+  clientId: string,
+): ExerciseFinding[] {
+  const client = content.scenarios[state.scenarioId]?.clients.find((c) => c.id === clientId);
+  if (!client) return [];
+  const status = obligationStatus(state, content).filter((o) => o.clientId === clientId);
+  return [
+    ...client.obligations.map((o) => {
+      const holds = status.find((s) => s.id === o.id)?.holds ?? false;
+      const starts = o.from_week > state.week ? ` Applies from week ${o.from_week}.` : '';
+      return {
+        text: `${o.label}: ${holds ? 'met today' : 'not met today'}.${starts}`,
+        why:
+          o.why ??
+          'Each week it is broken costs that client trust, whether or not you know about it.',
+      };
+    }),
+    ...client.review_notes.map((n) => ({ text: n })),
+  ];
 }
 
 /** What a provision exercise builds, with the settings that matter, so the player can check them. */
@@ -284,8 +332,9 @@ function deliveryStatus(state: GameState, content: ContentPack): ExerciseFinding
       why: t.prevention ?? 'A missed deadline has consequences of its own.',
     });
   }
+  const known = state.obligations ?? {};
   for (const o of obligationStatus(state, content)) {
-    if (o.holds || !state.clients[o.clientId]?.signed) continue;
+    if (o.holds || !state.clients[o.clientId]?.signed || !known[`${o.clientId}.${o.id}`]) continue;
     out.push(
       o.active
         ? {
@@ -297,6 +346,13 @@ function deliveryStatus(state: GameState, content: ContentPack): ExerciseFinding
             why: o.why ?? 'Once it starts being checked, it costs that client trust every week.',
           },
     );
+  }
+  for (const id of unreviewedClients(state, content)) {
+    const name = content.scenarios[state.scenarioId]!.clients.find((c) => c.id === id)!.name;
+    out.push({
+      text: `${name}'s contract has not been reviewed, so its obligations are not on the register.`,
+      why: 'An obligation you have not found still costs trust every week it is broken. The client only tells you once it has gone on for a while.',
+    });
   }
   return out;
 }
