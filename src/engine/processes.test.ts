@@ -101,6 +101,23 @@ describe('automation', () => {
     expect(hoursLeft(s)).toBe(h - 14 + 3.5);
     expect(automateProcess(s, content, 'access_review').ok).toBe(false);
   });
+
+  it('switches a process that is not running on at its first cadence', () => {
+    let s = start();
+    const h = hoursLeft(s);
+    s = must(automateProcess(s, content, 'access_review'));
+    expect(s.processes.access_review!.cadence).toBe('monthly');
+    expect(s.dueProcesses.access_review).toBe(0.5);
+    expect(hoursLeft(s)).toBe(h - 14 - 0.5);
+    s = runWeeks(s, 1);
+    expect(s.evidence.some((e) => e.processId === 'access_review')).toBe(true);
+  });
+
+  it('keeps a cadence the player already chose', () => {
+    let s = must(setProcessCadence(start(), content, 'backup_restore_test', 'quarterly'));
+    s = must(automateProcess(s, content, 'backup_restore_test'));
+    expect(s.processes.backup_restore_test!.cadence).toBe('quarterly');
+  });
 });
 
 describe('optional processes', () => {
