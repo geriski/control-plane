@@ -1,0 +1,13 @@
+id: config_assurance_review
+name: Configuration assurance review
+kind: config_exposure
+from: engineer
+description: >
+  Someone walks the whole console once and writes down every setting that leaves a door open to an attack.
+  It doesn't say how likely each attack is, and it isn't the recurring baseline review an auditor wants to see.
+hours: 6
+min_level: 1
+nothing_found: "I went through every resource. Nothing in the current settings leaves an obvious door open."
+refs:
+  iso27001_2022: ["A.8.9"] # TODO verify
+  cis: ["4.1"] # TODO verify

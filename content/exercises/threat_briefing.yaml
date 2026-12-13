@@ -1,0 +1,12 @@
+id: threat_briefing
+name: Threat briefing
+kind: threat_briefing
+from: engineer
+description: >
+  Rank the attacks you are exposed to right now and name the three most likely, with rough odds (low, medium
+  or high each week).
+hours: 8
+min_level: 3
+nothing_found: "As things stand, none of the attacks we track has a way in."
+refs:
+  iso27001_2022: ["A.5.7"] # TODO verify

@@ -10,6 +10,7 @@ import {
   AuditorSchema,
   ConceptSchema,
   EventSchema,
+  ExerciseSchema,
   HintSchema,
   LevelSchema,
   OutsideSlotSchema,
@@ -43,6 +44,7 @@ const SCHEMAS = {
   levels: LevelSchema,
   outside_world: OutsideSlotSchema,
   hints: HintSchema,
+  exercises: ExerciseSchema,
   concepts: ConceptSchema,
   reference: ReferenceSchema,
 } as const;
@@ -69,6 +71,7 @@ export function loadContent(files: ContentFile[]): LoadResult {
     levels: {},
     outside_world: {},
     hints: {},
+    exercises: {},
     concepts: {},
     reference: {},
     docs: {},
@@ -199,6 +202,13 @@ export function crossCheck(pack: ContentPack): string[] {
     checkTypes(`hints/${h.id}.yaml`, 'when', h.when);
     for (const sc of h.scenarios ?? [])
       if (!pack.scenarios[sc]) err(`hints/${h.id}.yaml`, 'scenarios', `unknown scenario "${sc}"`);
+  }
+  for (const x of Object.values(pack.exercises)) {
+    checkTypes(`exercises/${x.id}.yaml`, 'available_when', x.available_when);
+    for (const c of x.checks) {
+      checkTypes(`exercises/${x.id}.yaml`, `checks.${c.id}`, c.passes_when);
+      checkTypes(`exercises/${x.id}.yaml`, `checks.${c.id}.applies_when`, c.applies_when);
+    }
   }
   for (const c of Object.values(pack.concepts)) {
     const file = `concepts/${c.id}.yaml`;

@@ -5,6 +5,7 @@ import { Badge, Button, cx } from '../components.tsx';
 const GROUPS: { title: string; kinds: LogEntry['kind'][] }[] = [
   { title: 'Changes applied', kinds: ['change', 'change_failed'] },
   { title: 'Processes', kinds: ['process_run', 'process_skipped', 'field_decay'] },
+  { title: 'Exercises', kinds: ['exercise'] },
   { title: 'Incidents', kinds: ['incident'] },
   {
     title: 'Clients and tasks',
