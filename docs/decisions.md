@@ -158,8 +158,9 @@ true` (pass or fail text shown in the message, no effects, no post-mortem); audi
     inside its level's week range.
 39. **Outside-world slots are shared** (`content/outside_world/`). An option can carry `min_level`
     (Kettlecrack needs the level 4 application stack). Shared events give trust to the `main` client
-    instead of naming Kestrel; their text still mentions Kestrel and needs a `{client}` pass before a
-    non-Kestrel scenario reaches level 2.
+    instead of naming Kestrel. Their text still mentions Kestrel, which is safe because every
+    event that does so arrives from level 3, and every level 3+ scenario has Kestrel. A test
+    (`src/engine/placeholders.test.ts`) fails if an event names a client its scenario doesn't have.
 40. **Existing scenarios:** Tabletop drill is level 1 and First enterprise client level 3, both with
     exactly the same items as before. Growing pains (level 4) now also gets the level 3 extras it
     used to leave out (13 more processes, 7 more threats, 3 more outside events) apart from the

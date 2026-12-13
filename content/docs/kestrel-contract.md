@@ -2,8 +2,6 @@
 
 **Agreement between Kestrel Freight Ltd ("the Customer") and Brightloop Ltd ("the Supplier")**
 
-*Placeholder text for the Stage 1 engine. To be replaced with final content.*
-
 This schedule forms part of the Master Services Agreement. Where this schedule conflicts with the main
 body of the Agreement, this schedule prevails. Defined terms have the meanings given in Schedule 1.
 
