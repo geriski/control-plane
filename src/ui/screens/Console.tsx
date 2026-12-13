@@ -3,6 +3,7 @@ import type { FieldDef, ResourceType } from '../../content/schemas.ts';
 import {
   creatable,
   approvalProcess,
+  defaultFields,
   fieldCost,
   formatValue,
   hours,
@@ -11,6 +12,7 @@ import {
   pendingValue,
   resourceCost,
   type ConfigChange,
+  type Environment,
   type FieldValue,
   type GameState,
   type ResourceInstance,
@@ -18,9 +20,51 @@ import {
 import { content, useGame } from '../../store/game.ts';
 import { Badge, Button, Card, CardHeader, Empty, ScreenTitle, cx } from '../components.tsx';
 
+/** Resource types a test environment is built from (others can still be created in production). */
+const TEST_TYPES = ['database', 'container_cluster', 'container_registry'];
+
+/** A resource's outgoing connections, flagging a test resource wired into production. */
+function connections(game: GameState, r: ResourceInstance) {
+  const type = content.resources[r.type];
+  return (type?.fields ?? [])
+    .filter((f) => f.type === 'link' && r.fields[f.id])
+    .map((f) => {
+      const target = String(r.fields[f.id]);
+      const t = game.resources[target];
+      return {
+        field: f.id,
+        label: f.label,
+        target,
+        crosses: envOf(r) === 'test' && !!t && envOf(t) === 'production',
+      };
+    });
+}
+
+/** Resources whose connections point at this one. */
+function connectedFrom(game: GameState, r: ResourceInstance) {
+  return game.resourceOrder
+    .map((id) => game.resources[id]!)
+    .filter(
+      (o) =>
+        o &&
+        (content.resources[o.type]?.fields ?? []).some(
+          (f) => f.type === 'link' && o.fields[f.id] === r.id,
+        ),
+    );
+}
+
+function envOf(r: ResourceInstance): Environment {
+  return r.environment ?? 'production';
+}
+
+/** Fields the console shows for a resource in this environment. */
+function visibleFields(type: ResourceType, env: Environment): FieldDef[] {
+  return type.fields.filter((f) => !f.only_in || f.only_in === env);
+}
+
 export function ConsoleScreen() {
   const { game, selectedResource, selectResource } = useGame();
-  const [creating, setCreating] = useState<string | null>(null);
+  const [creating, setCreating] = useState<{ type: string; env: Environment } | null>(null);
   if (!game) return null;
   const all = game.resourceOrder.map((id) => game.resources[id]!).filter(Boolean);
   // Types you already run first, then the catalogue of things you could create.
@@ -48,68 +92,140 @@ export function ConsoleScreen() {
       />
       <div className="grid grid-cols-[280px_1fr] gap-6">
         <div className="space-y-4">
-          {types.map((t) => {
-            const list = all.filter((r) => r.type === t.id);
-            const canCreate = creatable(content, game.scenarioId, t.id);
-            if (!list.length && !canCreate) return null;
+          {(['production', 'test', 'catalogue'] as const).map((group) => {
+            const env: Environment = group === 'test' ? 'test' : 'production';
+            const inEnv = all.filter((r) => envOf(r) === env);
+            const creatingHere = game.pending.filter(
+              (p) => p.change.kind === 'create' && (p.change.environment ?? 'production') === env,
+            );
+            const ownedHere = new Set([
+              ...inEnv.map((r) => r.type),
+              ...creatingHere.map((p) => (p.change.kind === 'create' ? p.change.type : '')),
+            ]);
+            const shownTypes =
+              group === 'production'
+                ? types.filter((t) => ownedHere.has(t.id))
+                : group === 'catalogue'
+                  ? types.filter((t) => !ownedHere.has(t.id))
+                  : types.filter(
+                      (t) =>
+                        ownedHere.has(t.id) ||
+                        (TEST_TYPES.includes(t.id) && creatable(content, game.scenarioId, t.id)),
+                    );
+            if (group !== 'production' && !shownTypes.length) return null;
             return (
-              <Card key={t.id} className="overflow-hidden">
-                <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2">
-                  <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-                    {t.kind === 'account' || t.name.includes('(') ? t.name : `${t.name}s`}
+              <div key={group} className="space-y-3">
+                <div className="flex items-baseline justify-between px-1">
+                  <span className="text-sm font-semibold text-slate-700">
+                    {group === 'production'
+                      ? 'Production'
+                      : group === 'test'
+                        ? 'Test environment'
+                        : 'More you could create'}
                   </span>
-                  {canCreate && game.phase === 'playing' && (
-                    <button
-                      type="button"
-                      className="text-xs font-medium text-indigo-600 hover:underline"
-                      onClick={() => setCreating(t.id)}
-                    >
-                      + Create
-                    </button>
+                  {env === 'test' && !inEnv.length && !creatingHere.length && (
+                    <span className="text-xs text-slate-500">nothing built yet</span>
                   )}
                 </div>
-                <ul>
-                  {list.map((r) => {
-                    const pend = game.pending.filter(
-                      (p) => p.change.kind === 'set' && p.change.resourceId === r.id,
-                    ).length;
-                    return (
-                      <li key={r.id}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setCreating(null);
-                            selectResource(r.id);
-                          }}
-                          className={cx(
-                            'flex w-full items-center justify-between px-4 py-2 text-left text-sm hover:bg-slate-50',
-                            current?.id === r.id && 'bg-indigo-50 font-medium text-indigo-700',
-                          )}
-                        >
-                          <span className="truncate font-mono text-[13px]">{r.name}</span>
-                          {pend > 0 && <Badge tone="accent">{pend} pending</Badge>}
-                        </button>
-                      </li>
-                    );
-                  })}
-                  {game.pending
-                    .filter((p) => p.change.kind === 'create' && p.change.type === t.id)
-                    .map((p) => (
-                      <li
-                        key={p.id}
-                        className="px-4 py-2 font-mono text-[13px] text-slate-400 italic"
-                      >
-                        {p.change.kind === 'create' && p.change.name} (creating)
-                      </li>
-                    ))}
-                </ul>
-              </Card>
+                {env === 'test' && !inEnv.length && !creatingHere.length && (
+                  <p className="px-1 text-xs text-slate-500">
+                    Create a database, a registry and a cluster here and connect them, or run the
+                    test environment template from Exercises.
+                  </p>
+                )}
+                {shownTypes.map((t) => {
+                  const list = inEnv.filter((r) => r.type === t.id);
+                  const pendingHere = creatingHere.filter(
+                    (p) => p.change.kind === 'create' && p.change.type === t.id,
+                  );
+                  const canCreate = creatable(content, game.scenarioId, t.id);
+                  if (!list.length && !pendingHere.length && !canCreate) return null;
+                  return (
+                    <Card
+                      key={t.id}
+                      className={cx('overflow-hidden', env === 'test' && 'border-dashed')}
+                    >
+                      <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2">
+                        <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                          {t.kind === 'account' || t.name.includes('(')
+                            ? t.name
+                            : t.name.endsWith('y')
+                              ? `${t.name.slice(0, -1)}ies`
+                              : `${t.name}s`}
+                        </span>
+                        {canCreate && game.phase === 'playing' && (
+                          <button
+                            type="button"
+                            className="text-xs font-medium text-indigo-600 hover:underline"
+                            onClick={() => setCreating({ type: t.id, env })}
+                          >
+                            + Create
+                          </button>
+                        )}
+                      </div>
+                      <ul>
+                        {list.map((r) => {
+                          const pend = game.pending.filter(
+                            (p) => p.change.kind === 'set' && p.change.resourceId === r.id,
+                          ).length;
+                          const links = connections(game, r);
+                          return (
+                            <li key={r.id}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCreating(null);
+                                  selectResource(r.id);
+                                }}
+                                className={cx(
+                                  'flex w-full flex-col px-4 py-2 text-left text-sm hover:bg-slate-50',
+                                  current?.id === r.id &&
+                                    'bg-indigo-50 font-medium text-indigo-700',
+                                )}
+                              >
+                                <span className="flex w-full items-center justify-between">
+                                  <span className="truncate font-mono text-[13px]">{r.name}</span>
+                                  {pend > 0 && <Badge tone="accent">{pend} pending</Badge>}
+                                </span>
+                                {links.map((l) => (
+                                  <span
+                                    key={l.field}
+                                    className={cx(
+                                      'truncate font-mono text-[11px]',
+                                      l.crosses ? 'font-semibold text-rose-600' : 'text-slate-400',
+                                    )}
+                                  >
+                                    → {l.target}
+                                    {l.crosses ? ' (production!)' : ''}
+                                  </span>
+                                ))}
+                              </button>
+                            </li>
+                          );
+                        })}
+                        {pendingHere.map((p) => (
+                          <li
+                            key={p.id}
+                            className="px-4 py-2 font-mono text-[13px] text-slate-400 italic"
+                          >
+                            {p.change.kind === 'create' && p.change.name} (creating)
+                          </li>
+                        ))}
+                      </ul>
+                    </Card>
+                  );
+                })}
+              </div>
             );
           })}
         </div>
         <div className="space-y-6">
           {creating ? (
-            <CreateForm type={content.resources[creating]!} onDone={() => setCreating(null)} />
+            <CreateForm
+              type={content.resources[creating.type]!}
+              env={creating.env}
+              onDone={() => setCreating(null)}
+            />
           ) : current ? (
             <ResourceForm game={game} r={current} />
           ) : (
@@ -130,7 +246,10 @@ function ResourceForm({ game, r }: { game: GameState; r: ResourceInstance }) {
     <Card>
       <div className="flex items-start justify-between border-b border-slate-200 px-6 py-4">
         <div>
-          <div className="text-xs text-slate-500">{type.name}</div>
+          <div className="flex items-center gap-2 text-xs text-slate-500">
+            {type.name}
+            {envOf(r) === 'test' && <Badge tone="warn">Test environment</Badge>}
+          </div>
           <h2 className="font-mono text-lg font-semibold">{r.name}</h2>
           <p className="mt-1 text-sm text-slate-500">{type.description}</p>
         </div>
@@ -140,10 +259,26 @@ function ResourceForm({ game, r }: { game: GameState; r: ResourceInstance }) {
         </div>
       </div>
       <div className="divide-y divide-slate-100">
-        {type.fields.map((f) => (
-          <FieldRow key={f.id} game={game} r={r} f={f} />
-        ))}
+        {visibleFields(type, envOf(r))
+          .filter((f) => f.type !== 'link' || envOf(r) === 'test' || r.fields[f.id])
+          .map((f) => (
+            <FieldRow key={f.id} game={game} r={r} f={f} />
+          ))}
       </div>
+      {connectedFrom(game, r).length > 0 && (
+        <div className="border-t border-slate-200 px-6 py-3 text-sm">
+          <span className="font-medium">Connected from: </span>
+          {connectedFrom(game, r).map((o, i) => (
+            <span key={o.id} className="font-mono text-[13px]">
+              {i > 0 && ', '}
+              {o.name}
+              {envOf(o) !== envOf(r) && (
+                <span className="font-sans font-semibold text-rose-600"> ({envOf(o)})</span>
+              )}
+            </span>
+          ))}
+        </div>
+      )}
     </Card>
   );
 }
@@ -153,7 +288,9 @@ function FieldRow({ game, r, f }: { game: GameState; r: ResourceInstance; f: Fie
   const current = r.fields[f.id]!;
   const pending = pendingValue(game, r.id, f.id);
   const shown = pending ?? current;
-  const disabled = f.readonly || game.phase !== 'playing';
+  const disabled =
+    f.readonly || game.phase !== 'playing' || (f.type === 'link' && envOf(r) === 'production');
+  const linkTarget = f.type === 'link' ? game.resources[String(shown)] : undefined;
   const set = (value: FieldValue) => queue({ kind: 'set', resourceId: r.id, field: f.id, value });
   const delta = (v: FieldValue) => fieldCost(f, v) - fieldCost(f, current);
 
@@ -170,7 +307,16 @@ function FieldRow({ game, r, f }: { game: GameState; r: ResourceInstance; f: Fie
         </div>
         <div className="text-xs text-slate-500">
           {f.description ? `${f.description} ` : ''}
-          {f.readonly ? 'Read-only.' : `Change: ${hours(f.change_hours)}.`}
+          {f.readonly
+            ? 'Read-only.'
+            : f.type === 'link' && envOf(r) === 'production'
+              ? 'Production wiring is fixed.'
+              : `Change: ${hours(f.change_hours)}.`}
+          {linkTarget && envOf(r) === 'test' && envOf(linkTarget) === 'production' && (
+            <span className="ml-1 font-semibold text-rose-600">
+              This test resource is connected to production.
+            </span>
+          )}
         </div>
       </div>
       <div>
@@ -184,18 +330,30 @@ function FieldRow({ game, r, f }: { game: GameState; r: ResourceInstance; f: Fie
               set(opt.value);
             }}
           >
-            {f.options!.map((o) => {
-              const d = delta(o.value);
-              return (
-                <option key={String(o.value)} value={String(o.value)}>
-                  {o.label}
-                  {d !== 0 && o.value !== current
-                    ? ` (${d > 0 ? '+' : ''}${money(d * game.priceMultiplier)}/mo)`
-                    : ''}
-                </option>
-              );
-            })}
+            {f
+              .options!.filter((o) => !o.only_in || o.only_in === envOf(r))
+              .map((o) => {
+                const d = delta(o.value);
+                return (
+                  <option key={String(o.value)} value={String(o.value)}>
+                    {o.label}
+                    {d !== 0 && o.value !== current
+                      ? ` (${d > 0 ? '+' : ''}${money(d * game.priceMultiplier)}/mo)`
+                      : ''}
+                  </option>
+                );
+              })}
           </select>
+        )}
+        {f.type === 'link' && (
+          <LinkSelect
+            game={game}
+            f={f}
+            value={String(shown)}
+            disabled={disabled}
+            exclude={r.id}
+            onChange={set}
+          />
         )}
         {f.type === 'bool' && (
           <label className={cx('flex items-center gap-3 text-sm', disabled && 'opacity-60')}>
@@ -248,7 +406,57 @@ function FieldRow({ game, r, f }: { game: GameState; r: ResourceInstance; f: Fie
   );
 }
 
-function CreateForm({ type, onDone }: { type: ResourceType; onDone: () => void }) {
+/** A select of every resource (and pending creation) a link field can point at. */
+function LinkSelect({
+  game,
+  f,
+  value,
+  disabled,
+  exclude,
+  onChange,
+}: {
+  game: GameState;
+  f: FieldDef;
+  value: string;
+  disabled?: boolean;
+  exclude?: string;
+  onChange: (v: string) => void;
+}) {
+  const existing = game.resourceOrder
+    .map((id) => game.resources[id]!)
+    .filter((t) => t && t.type === f.target && t.id !== exclude)
+    .map((t) => ({ id: t.id, env: envOf(t) }));
+  const pending = game.pending.flatMap((p) =>
+    p.change.kind === 'create' && p.change.type === f.target
+      ? [{ id: p.change.resourceId, env: p.change.environment ?? ('production' as Environment) }]
+      : [],
+  );
+  return (
+    <select
+      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm disabled:bg-slate-50 disabled:text-slate-500"
+      value={value}
+      disabled={disabled}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <option value="">Not connected</option>
+      {[...existing, ...pending].map((t) => (
+        <option key={t.id} value={t.id}>
+          {t.id} ({t.env})
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function CreateForm({
+  type,
+  env,
+  onDone,
+}: {
+  type: ResourceType;
+  env: Environment;
+  onDone: () => void;
+}) {
   const { game, queueChange } = useGame();
   const [name, setName] = useState('');
   const [client, setClient] = useState('');
@@ -261,7 +469,8 @@ function CreateForm({ type, onDone }: { type: ResourceType; onDone: () => void }
     .replace(/^-+|-+$/g, '');
   const approval = approvalProcess(game, content);
   const total = (type.create_hours ?? 0) + (approval?.hours ?? 0);
-  const editable = type.fields.filter((f) => !f.readonly);
+  const editable = visibleFields(type, env).filter((f) => !f.readonly);
+  const defaults = defaultFields(type, env);
   const submit = () => {
     const change: ConfigChange = {
       kind: 'create',
@@ -269,6 +478,7 @@ function CreateForm({ type, onDone }: { type: ResourceType; onDone: () => void }
       resourceId: id,
       name: id,
       client: client || null,
+      ...(env === 'test' ? { environment: 'test' as const } : {}),
       fields,
     };
     if (queueChange(change)) onDone();
@@ -276,7 +486,7 @@ function CreateForm({ type, onDone }: { type: ResourceType; onDone: () => void }
   return (
     <Card>
       <CardHeader
-        title={`Create ${type.name.toLowerCase()}`}
+        title={`Create ${env === 'test' ? 'test ' : ''}${type.name.toLowerCase()}`}
         aside={<span className="text-sm text-slate-500">{hours(total)}</span>}
       />
       <div className="space-y-4 px-6 py-4">
@@ -314,11 +524,18 @@ function CreateForm({ type, onDone }: { type: ResourceType; onDone: () => void }
         </p>
         <div className="grid grid-cols-2 gap-4">
           {editable.map((f) => {
-            const v = fields[f.id] ?? f.default;
+            const v = fields[f.id] ?? defaults[f.id] ?? f.default;
             return (
               <label key={f.id} className="text-sm">
                 <span className="font-medium">{f.label}</span>
-                {f.type === 'enum' ? (
+                {f.type === 'link' ? (
+                  <LinkSelect
+                    game={game}
+                    f={f}
+                    value={String(v)}
+                    onChange={(x) => setFields({ ...fields, [f.id]: x })}
+                  />
+                ) : f.type === 'enum' ? (
                   <select
                     value={String(v)}
                     onChange={(e) =>
@@ -329,11 +546,13 @@ function CreateForm({ type, onDone }: { type: ResourceType; onDone: () => void }
                     }
                     className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2 py-1.5"
                   >
-                    {f.options!.map((o) => (
-                      <option key={String(o.value)} value={String(o.value)}>
-                        {o.label}
-                      </option>
-                    ))}
+                    {f
+                      .options!.filter((o) => !o.only_in || o.only_in === env)
+                      .map((o) => (
+                        <option key={String(o.value)} value={String(o.value)}>
+                          {o.label}
+                        </option>
+                      ))}
                   </select>
                 ) : f.type === 'bool' ? (
                   <select
@@ -406,7 +625,7 @@ function PendingCard() {
 
 function describe(game: GameState, c: ConfigChange): string {
   if (c.kind === 'create')
-    return `Create ${content.resources[c.type]?.name.toLowerCase()} ${c.name}`;
+    return `Create ${c.environment === 'test' ? 'test ' : ''}${content.resources[c.type]?.name.toLowerCase()} ${c.name}`;
   const r = game.resources[c.resourceId];
   const f = r ? content.resources[r.type]?.fields.find((x) => x.id === c.field) : undefined;
   return `${r?.name}: ${f?.label ?? c.field} → ${formatValue(f, c.value)}`;

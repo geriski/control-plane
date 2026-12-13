@@ -19,6 +19,7 @@ fields:
     change_hours: 3
     default: small
     options:
+      - { value: x_small, label: "Extra small", cost_add: -700, only_in: test }
       - { value: small, label: "Small", cost_add: 0 }
       - { value: medium, label: "Medium", cost_add: 900 }
       - { value: large, label: "Large", cost_add: 2700 }
@@ -83,6 +84,32 @@ fields:
     refs:
       iso27001_2022: ["A.8.8"]
       cis: ["7.3", "7.4"]
+  - id: data
+    label: Data
+    type: enum
+    only_in: test
+    description: Cloning production is the quick way to start a test database. It also makes this a home for customer data.
+    change_hours: 3
+    default: live
+    test_default: full_copy
+    options:
+      - { value: live, label: "Its own live data" }
+      - { value: synthetic, label: "Synthetic", adds_process: test_environment_review }
+      - { value: masked, label: "Masked copy of production", adds_process: test_environment_review }
+      - { value: full_copy, label: "Full production copy", adds_process: test_environment_review }
+    refs:
+      iso27001_2022: ["A.8.33"] # TODO verify
+  - id: admins
+    label: Admin access
+    type: enum
+    only_in: test
+    change_hours: 2
+    default: production
+    options:
+      - { value: production, label: "Same admins as production" }
+      - { value: separate, label: "Separate, fewer admins" }
+    refs:
+      iso27001_2022: ["A.8.31"] # TODO verify
   - id: classification
     label: Data classification
     type: enum

@@ -1,0 +1,27 @@
+id: test_image_overwrite
+name: Test build reached production
+headline: A half-finished test build was pushed over the production image, and production picked it up on restart
+exposed_when:
+  for_each:
+    type: container_cluster
+    environment: test
+    require_any:
+      all:
+        - { path: $.registry.environment, eq: production }
+        - { path: $.registry.tag_policy, eq: mutable }
+weekly_chance: 0.05
+modifiers:
+  - when: { evidence_within: { process: test_environment_review, weeks: 4 } }
+    multiply: 0.5
+    label: "The test environment review flagged the shared registry"
+consequences: { cash: -1500, trust: { main: -4 } }
+downtime_hours: 3
+postmortem:
+  summary: >
+    Test and production pulled from the same registry, and its tags could be overwritten. A test
+    build pushed as "latest" became what production deployed next.
+  prevention: >
+    Give the test environment its own registry, or make production's tags immutable so a push can't
+    replace what is already released.
+refs:
+  iso27001_2022: ["A.8.31", "A.8.32"] # TODO verify

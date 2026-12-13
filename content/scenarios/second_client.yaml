@@ -118,6 +118,10 @@ resources:
     type: load_balancer
     name: app-lb
     fields: { region: uk-south, owner: engineering }
+  - id: app-registry
+    type: container_registry
+    name: app-registry
+    fields: { tag_policy: mutable, owner: engineering }
   - { id: app_stack, type: app_stack, name: Application stack, fields: {} }
   - { id: identity, type: identity, name: Identity, fields: { mfa: admins, admin_users: 4 } }
   - { id: network, type: network, name: Network, fields: { admin_access: allowlist } }

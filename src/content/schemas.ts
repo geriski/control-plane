@@ -53,6 +53,11 @@ export type LeafPredicate = {
 
 export type ForEach = {
   type: string | string[];
+  /**
+   * Which environment's instances to look at. Defaults to production, so rules
+   * written before test environments existed ignore test resources.
+   */
+  environment?: 'production' | 'test' | 'any';
   where?: Predicate;
   /** Every matching instance must satisfy this (true when there are none). */
   require?: Predicate;
@@ -96,6 +101,7 @@ export const PredicateSchema: z.ZodType<Predicate> = z.lazy(() =>
         for_each: z
           .object({
             type: z.union([id, z.array(id).min(1)]),
+            environment: z.enum(['production', 'test', 'any']).optional(),
             where: PredicateSchema.optional(),
             require: PredicateSchema.optional(),
             require_any: PredicateSchema.optional(),
@@ -178,6 +184,8 @@ const OptionSchema = z
     cost_add: z.number().optional(),
     adds_process: id.optional(),
     description: z.string().optional(),
+    /** Only offered for resources in this environment. */
+    only_in: z.enum(['production', 'test']).optional(),
   })
   .strict();
 export type FieldOption = z.infer<typeof OptionSchema>;
@@ -195,8 +203,15 @@ const FieldSchema = z
   .object({
     id,
     label: z.string(),
-    type: z.enum(['enum', 'bool', 'int']),
+    /** `link` fields hold the id of another resource (of type `target`), or "" when not connected. */
+    type: z.enum(['enum', 'bool', 'int', 'link']),
     description: z.string().optional(),
+    /** link fields: the resource type this connects to. */
+    target: id.optional(),
+    /** Only shown in the console for resources in this environment. */
+    only_in: z.enum(['production', 'test']).optional(),
+    /** Default for resources created in the test environment, when it differs. */
+    test_default: z.union([z.string(), z.boolean(), z.number()]).optional(),
     change_hours: z.number().min(0),
     default: z.union([z.string(), z.boolean(), z.number()]),
     options: z.array(OptionSchema).optional(),
@@ -225,6 +240,16 @@ const FieldSchema = z
       ctx.addIssue({ code: 'custom', message: 'bool fields need a true/false default' });
     if (f.type === 'int' && typeof f.default !== 'number')
       ctx.addIssue({ code: 'custom', message: 'int fields need a numeric default' });
+    if (f.type === 'link') {
+      if (!f.target) ctx.addIssue({ code: 'custom', message: 'link fields need a target type' });
+      if (f.default !== '') ctx.addIssue({ code: 'custom', message: 'link fields default to ""' });
+    }
+    if (
+      f.test_default !== undefined &&
+      f.type === 'enum' &&
+      !f.options?.some((o) => o.value === f.test_default)
+    )
+      ctx.addIssue({ code: 'custom', message: `test_default "${String(f.test_default)}" is not an option` });
   });
 export type FieldDef = z.infer<typeof FieldSchema>;
 
@@ -668,6 +693,8 @@ export const ScenarioSchema = z
         z
           .object({
             type: id,
+            /** Which environment's instances can be hit. Defaults to production. */
+            environment: z.enum(['production', 'test', 'any']).optional(),
             field: id,
             value: Scalar,
             message: z.string(),
@@ -716,6 +743,7 @@ export const ScenarioSchema = z
           type: id,
           name: z.string(),
           client: id.optional(),
+          environment: z.enum(['production', 'test']).optional(),
           fields: z.record(id, Scalar).default({}),
         })
         .strict(),
@@ -806,6 +834,8 @@ export type Hint = z.infer<typeof HintSchema>;
  *   open tasks and client obligations.
  * - `hint_check`: whether one colleague's hint is sound.
  * - `checklist`: the content's own `checks`.
+ * - `provision`: builds the resources in `creates` (queued like console
+ *   creations, applied at the end of the week). Its report lists what it built.
  */
 export const EXERCISE_KINDS = [
   'config_exposure',
@@ -813,6 +843,7 @@ export const EXERCISE_KINDS = [
   'delivery_status',
   'hint_check',
   'checklist',
+  'provision',
 ] as const;
 export type ExerciseKind = (typeof EXERCISE_KINDS)[number];
 
@@ -828,6 +859,8 @@ export const ExerciseSchema = z
     /** Engineer hours, spent in the week it runs. */
     hours: z.number().positive(),
     min_level: z.number().int().min(1).max(10).default(1),
+    /** Listed at all only while this holds (e.g. a version for one difficulty). */
+    offered_when: PredicateSchema.optional(),
     /** Offered only while this holds. */
     available_when: PredicateSchema.optional(),
     /** The report's text when there is nothing to flag. */
@@ -849,11 +882,27 @@ export const ExerciseSchema = z
           .strict(),
       )
       .default([]),
+    /** For `provision`: the resources it creates. */
+    creates: z
+      .array(
+        z
+          .object({
+            id,
+            type: id,
+            environment: z.enum(['production', 'test']).default('production'),
+            fields: z.record(id, Scalar).default({}),
+          })
+          .strict(),
+      )
+      .default([]),
     refs: Refs.optional(),
   })
   .strict()
   .refine((e) => e.kind !== 'checklist' || e.checks.length > 0, {
     message: 'a checklist exercise needs checks',
+  })
+  .refine((e) => e.kind !== 'provision' || e.creates.length > 0, {
+    message: 'a provision exercise needs creates',
   });
 export type Exercise = z.infer<typeof ExerciseSchema>;
 

@@ -10,15 +10,15 @@
 import { produce } from 'immer';
 import type { Audit, AuditTest, ContentPack, Exercise } from '../content/schemas.ts';
 import { controlName, isExcluded, isIso, testIncluded } from './audit.ts';
-import { fieldDef, formatValue } from './changes.ts';
+import { approvalProcess, defaultFields, fieldDef, formatValue } from './changes.ts';
 import { obligationStatus } from './clients.ts';
 import { castName, hintPolicy } from './hints.ts';
 import { evaluate, implicatedResources, predicateFields } from './predicates.ts';
 import { periodIndex, periodRange } from './processes.ts';
 import { threatOdds } from './threats.ts';
 import { fail, ok } from './state.ts';
-import type { ExerciseFinding, ExerciseReport, GameState, Result } from './state.ts';
-import { hours, hoursLeft, log } from './util.ts';
+import type { ExerciseFinding, ExerciseReport, FieldValue, GameState, Result } from './state.ts';
+import { hours, hoursLeft, log, nextId } from './util.ts';
 
 export interface ExerciseStatus {
   id: string;
@@ -44,7 +44,7 @@ export function nextAssessment(state: GameState, content: ContentPack): Audit | 
 export function exerciseStatuses(state: GameState, content: ContentPack): ExerciseStatus[] {
   const level = content.scenarios[state.scenarioId]?.level ?? 1;
   return Object.values(content.exercises)
-    .filter((x) => level >= x.min_level)
+    .filter((x) => level >= x.min_level && (!x.offered_when || evaluate(x.offered_when, state)))
     .sort((a, b) => a.hours - b.hours || a.name.localeCompare(b.name))
     .map((x) => {
       const reports = (state.exercises ?? []).filter((r) => r.exerciseId === x.id);
@@ -65,6 +65,12 @@ function blocker(state: GameState, content: ContentPack, x: Exercise): string | 
   if (x.kind === 'hint_check' && !(state.hints ?? []).length)
     return 'Once a colleague has given a hint.';
   if (x.available_when && !evaluate(x.available_when, state)) return 'Not available yet.';
+  for (const c of x.creates) {
+    const taken =
+      state.resources[c.id] ||
+      state.pending.some((p) => p.change.kind === 'create' && p.change.resourceId === c.id);
+    if (taken) return `Something called ${c.id} already exists.`;
+  }
   return null;
 }
 
@@ -80,7 +86,8 @@ export function runExercise(
 ): Result<GameState> {
   const x = content.exercises[exerciseId];
   const level = content.scenarios[state.scenarioId]?.level ?? 1;
-  if (!x || level < x.min_level) return fail(`Unknown exercise "${exerciseId}".`);
+  if (!x || level < x.min_level || (x.offered_when && !evaluate(x.offered_when, state)))
+    return fail(`Unknown exercise "${exerciseId}".`);
   const why = blocker(state, content, x);
   if (why) return fail(`${x.name}: ${why}`);
   if (x.hours > hoursLeft(state))
@@ -101,6 +108,28 @@ export function runExercise(
       if (x.kind === 'delivery_status') report.auditId = nextAssessment(d, content)?.id;
       if (x.kind === 'hint_check') report.hintId = opts.hintId;
       d.hoursSpent += x.hours;
+      if (x.kind === 'provision') {
+        // Queued like console creations: applied (and ticketed, if change
+        // approval is on) at the end of the week. The exercise's hours cover the work.
+        const approval = approvalProcess(d, content);
+        for (const c of x.creates)
+          d.pending.push({
+            id: nextId(d, 'q'),
+            change: {
+              kind: 'create',
+              type: c.type,
+              resourceId: c.id,
+              name: c.id,
+              environment: c.environment,
+              fields: Object.fromEntries(
+                Object.entries(c.fields).filter((e): e is [string, FieldValue] => e[1] !== null),
+              ),
+            },
+            hours: 0,
+            approvalHours: 0,
+            approvalProcessId: approval?.id ?? null,
+          });
+      }
       (d.exercises ??= []).push(report);
       log(
         d,
@@ -129,6 +158,8 @@ function findingsFor(
         return deliveryStatus(state, content);
       case 'hint_check':
         return hintCheck(content, hintId);
+      case 'provision':
+        return provisionReport(content, x);
       case 'checklist':
         return x.checks
           .filter(
@@ -142,6 +173,25 @@ function findingsFor(
   // A second opinion on a hint is all reasoning; elsewhere the why fades with the level.
   if (reasons || x.kind === 'hint_check') return out;
   return out.map(({ text }) => ({ text }));
+}
+
+/** What a provision exercise builds, with the settings that matter, so the player can check them. */
+function provisionReport(content: ContentPack, x: Exercise): ExerciseFinding[] {
+  return x.creates.map((c) => {
+    const type = content.resources[c.type];
+    const fields = defaultFields(type!, c.environment);
+    for (const [k, v] of Object.entries(c.fields)) if (v !== null) fields[k] = v;
+    const shown = (type?.fields ?? [])
+      .filter(
+        (f) =>
+          !f.readonly && (f.type === 'link' || f.id in c.fields || f.only_in === c.environment),
+      )
+      .map((f) => `${f.label}: ${formatValue(f, fields[f.id] ?? null)}`);
+    const env = c.environment === 'test' ? 'test ' : '';
+    return {
+      text: `${c.id} (${env}${type?.name.toLowerCase() ?? c.type}). ${shown.join('; ')}.`,
+    };
+  });
 }
 
 /** Resources whose current settings leave an attack possible, by setting, without the odds. */

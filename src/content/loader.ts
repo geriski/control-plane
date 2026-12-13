@@ -149,6 +149,8 @@ export function crossCheck(pack: ContentPack): string[] {
 
   for (const r of Object.values(pack.resources)) {
     for (const f of r.fields) {
+      if (f.type === 'link' && f.target && !pack.resources[f.target])
+        err(`resources/${r.id}.yaml`, `fields.${f.id}.target`, `unknown resource type "${f.target}"`);
       for (const d of [f.decays ?? []].flat())
         checkTypes(`resources/${r.id}.yaml`, `fields.${f.id}.decays`, d.when);
       for (const o of f.options ?? []) {
@@ -205,9 +207,27 @@ export function crossCheck(pack: ContentPack): string[] {
   }
   for (const x of Object.values(pack.exercises)) {
     checkTypes(`exercises/${x.id}.yaml`, 'available_when', x.available_when);
+    checkTypes(`exercises/${x.id}.yaml`, 'offered_when', x.offered_when);
     for (const c of x.checks) {
       checkTypes(`exercises/${x.id}.yaml`, `checks.${c.id}`, c.passes_when);
       checkTypes(`exercises/${x.id}.yaml`, `checks.${c.id}.applies_when`, c.applies_when);
+    }
+    const made = new Map(x.creates.map((c) => [c.id, c.type]));
+    for (const c of x.creates) {
+      const file = `exercises/${x.id}.yaml`;
+      const type = pack.resources[c.type];
+      if (!type) {
+        err(file, `creates.${c.id}.type`, `unknown resource type "${c.type}"`);
+        continue;
+      }
+      for (const [k, v] of Object.entries(c.fields)) {
+        const f = type.fields.find((y) => y.id === k);
+        if (!f) err(file, `creates.${c.id}.fields.${k}`, `type "${c.type}" has no field "${k}"`);
+        else if (f.type === 'enum' && !f.options?.some((o) => o.value === v))
+          err(file, `creates.${c.id}.fields.${k}`, `"${String(v)}" is not an option`);
+        else if (f.type === 'link' && v !== '' && made.get(String(v)) !== f.target)
+          err(file, `creates.${c.id}.fields.${k}`, `"${String(v)}" is not a ${f.target ?? '?'} this exercise creates`);
+      }
     }
   }
   for (const c of Object.values(pack.concepts)) {
@@ -276,6 +296,12 @@ export function crossCheck(pack: ContentPack): string[] {
         if (!f) err(file, `resources.${i}.fields.${k}`, `type "${r.type}" has no field "${k}"`);
         else if (f.type === 'enum' && !f.options?.some((o) => o.value === v))
           err(file, `resources.${i}.fields.${k}`, `"${String(v)}" is not an option`);
+        else if (
+          f.type === 'link' &&
+          v &&
+          s.resources.find((x) => x.id === v)?.type !== f.target
+        )
+          err(file, `resources.${i}.fields.${k}`, `"${String(v)}" is not a ${f.target ?? '?'} in this scenario`);
       }
       if (r.client && !clientIds.has(r.client))
         err(file, `resources.${i}.client`, `unknown client "${r.client}"`);

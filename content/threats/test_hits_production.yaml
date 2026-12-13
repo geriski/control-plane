@@ -1,0 +1,27 @@
+id: test_hits_production
+name: Test run against production
+headline: A migration tried out on the test cluster ran against the production database
+exposed_when:
+  for_each:
+    type: container_cluster
+    environment: test
+    require_any:
+      all:
+        - { path: $.state, eq: running }
+        - { path: $.database.environment, eq: production }
+weekly_chance: 0.08
+modifiers:
+  - when: { evidence_within: { process: test_environment_review, weeks: 4 } }
+    multiply: 0.4
+    label: "The test environment review flagged the connection to production"
+consequences: { cash: -3000, trust: { main: -6 } }
+downtime_hours: 4
+postmortem:
+  summary: >
+    The test cluster's connection string still pointed at the production database. A schema change
+    that was only meant to be tried out locked and rewrote a live table.
+  prevention: >
+    Connect test app instances only to test databases, and check the wiring whenever the environment
+    is rebuilt or copied.
+refs:
+  iso27001_2022: ["A.8.31"] # TODO verify
